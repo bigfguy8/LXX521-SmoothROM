@@ -1,29 +1,29 @@
 # ============================================================
-# PC COMMANDS - SmoothROM v2.1 (LXX521 / MT6878 / Android 15)
-# Repo: https://github.com/bigfguy8/LXX521-SmoothROM-v2.1
+# SmoothROM v21 — commands you can copy and paste
+# LXX521 / MT6878 / Android 15 / KernelSU
+# Repo: https://github.com/bigfguy8/LXX521-SmoothROM
 # TWRP tree: https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521
 # ============================================================
 
 # ------------------------------------------------------------
-# 1. PULL PROJECT FROM PHONE
+# 1. Get the project off the phone
 # ------------------------------------------------------------
 adb pull /sdcard/LXX521_SmoothROM_v21_Complete_Project/ C:\Users\bigf\LXX521_SmoothROM_v21_Complete_Project\
 
 # ------------------------------------------------------------
-# 2. VERIFY ALL CHECKSUMS
+# 2. Check the hashes before doing anything else
 # ------------------------------------------------------------
 cd C:\Users\bigf\LXX521_SmoothROM_v21_Complete_Project
 
-# Git Bash:
+# Git Bash (all six should say OK):
 sha256sum -c SHA256SUMS.txt
-# 6/6 lines: OK
 
-# PowerShell:
+# PowerShell (check one file by hand):
 certutil -hashfile LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip SHA256
-# Expected: 252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
+# Expect: 252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
 
 # ------------------------------------------------------------
-# 3. EXPECTED SHA-256 (all 6 ZIPs)
+# 3. All six expected hashes, in one place
 # ------------------------------------------------------------
 # fixed_v21                3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127
 # all_in_one               4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532
@@ -31,42 +31,44 @@ certutil -hashfile LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip SHA256
 # root_module              022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd
 # FULL_FEATURES_KSU_module 252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
 # Stock_Rollback           584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53
+# ios-glass-overlay-1.0.zip b1a145b63aa58fedb6eb086d86c3d6efb428a305c149d3e661707473707f1083
 
 # ------------------------------------------------------------
-# 4. FLASH
+# 4. Flash
 # ------------------------------------------------------------
-adb sideload LXX521_SmoothROM_20261202_fixed_v21.zip
-adb sideload LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip
-adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip
-adb sideload LXX521_Stock_Rollback_20261202.zip
-# KernelSU module: KernelSU app -> Modules -> Install from storage ->
+adb sideload LXX521_SmoothROM_20261202_fixed_v21.zip              # full ROM
+adb sideload LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip  # after an OTA
+adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip         # auto-detect
+adb sideload LXX521_Stock_Rollback_20261202.zip                   # if you need to go back
+
+# Modules: KernelSU app -> Modules -> Install from storage ->
 #   LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip -> reboot
-# iOS glass overlay: KernelSU app -> Modules -> Install from storage ->
 #   ios-glass-overlay-1.0.zip -> reboot (systemless, no /system writes)
-# Check overlays: adb shell "cmd overlay list | grep ios_glass"
+# Check the overlays:
+adb shell "cmd overlay list | grep ios_glass"
 
 # ------------------------------------------------------------
-# 5. POST-FLASH VERIFICATION
+# 5. After the reboot — quick health check
 # ------------------------------------------------------------
 adb shell getprop sys.boot_completed
 adb shell "cat /proc/swaps | grep zram0"
 adb shell "pm list packages -e | grep -E 'mediatek.telephony|mediatek.ims|mms.service'"
-adb shell "cat /cache/display_freq_cap.log | tail"
-adb shell "dmesg | grep -i erofs.*error"
-adb shell "ps -A | grep smoothrom-v21/system/bin"
+adb shell "cat /cache/display_freq_cap.log | tail"     # 1.5 doze / 2.5 awake
+adb shell "dmesg | grep -i erofs.*error"               # should be empty
+adb shell "ps -A | grep smoothrom-v21/system/bin"      # one copy of each
 
 # ------------------------------------------------------------
-# 6. GIT (SSH already configured on Termux)
+# 6. Git (SSH is already set up in Termux)
 # ------------------------------------------------------------
 cd /sdcard/LXX521_SmoothROM_v21_Complete_Project
 git remote -v
-# origin  git@github.com:bigfguy8/LXX521-SmoothROM-v2.1.git
+# origin  git@github.com:bigfguy8/LXX521-SmoothROM.git
 git add README.md RELEASE_NOTES.md PC_COMMANDS.txt SHA256SUMS.txt
-git commit -m "docs: align technical README and release notes"
+git commit -m "docs: rewrite docs in plain language"
 git push origin main
 
 # ------------------------------------------------------------
-# 7. ARCH LINUX HOST - FULL TWRP BUILD (not on phone)
+# 7. Full TWRP build — Arch Linux host, not the phone
 # ------------------------------------------------------------
 # repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1
 # repo sync -j$(nproc)
@@ -75,15 +77,18 @@ git push origin main
 # Apply recovery-patches/0001-prepdecrypt-before-decrypt.patch to bootable/recovery
 # Wire in recovery-patches/prepdecrypt.sh + PATCH_B_chcon_snippet.sh
 # lunch twrp_lxx521-ap2a-eng && mka recoveryimage vendorbootimage -j$(nproc)
+# sha256sum the output before you flash it
 
 # ------------------------------------------------------------
-# 8. NOTES
+# 8. Things worth remembering
 # ------------------------------------------------------------
-# - display_freq_cap.sh: 1.5GHz doze / 2.5GHz awake
-# - run_script_once(): full-path guard, single instance only
-# - telephony preserved in debloat
-# - recovery-patches/: Patches A-C + 16 verified SW_V13 TEE blobs
+# - display_freq_cap.sh: 1.5 GHz on doze, 2.5 GHz awake
+# - run_script_once(): full-path guard, one instance only
+# - debloat leaves telephony packages alone
+# - recovery-patches/: Patches A-C, 16 blobs checked against SW_V13
 # - test recovery: LXX521_test_recovery_20261203.img
 #   SHA256: ecc14a2181c93457757bec72214afae33a7fdab411bb00f416903d5e7f99026c
 # - .gitignore excludes *.img *.zip *.tar* *.bin *.apk *.ko *.lz4 *.cpio
+# - never flash preloader / nvram / nvdata / modem / persist
+# - copy /sdcard/lxx521_backup/ to your PC before flashing
 # ============================================================

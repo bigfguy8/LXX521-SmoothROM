@@ -1,98 +1,99 @@
-# SmoothROM v2.1 — Release Notes
+# SmoothROM v21 — Release Notes
 
-**Device:** Lava Play Ultra 5G (lxx521 / MT6878) · Android 15 (API 35) · KernelSU  
-**Base:** Stock SW_V13 (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`)  
-**Source repo:** https://github.com/bigfguy8/LXX521-SmoothROM-v2.1  
-**TWRP tree:** https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521
+For the Lava Play Ultra 5G (`lxx521`, MT6878, Android 15, KernelSU). Built from
+stock SW_V13 (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`).
 
-See `README.md` for full technical documentation, build boundaries and safety
-precautions.
+Repo: https://github.com/bigfguy8/LXX521-SmoothROM  
+Recovery tree: https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521  
+Full technical write-up is in `README.md`.
 
----
+## What you get
 
-## Packages (6 ZIPs)
+Six ZIPs. Hashes are in `SHA256SUMS.txt` — `sha256sum -c SHA256SUMS.txt` gives
+6/6 OK.
 
-| Package | SHA-256 | Purpose |
-|---------|---------|---------|
-| `LXX521_SmoothROM_20261202_fixed_v21.zip` | `3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127` | Full ROM — 7 stock partitions + system mods |
-| `LXX521_SmoothROM_20261202_v21_all_in_one.zip` | `4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532` | Auto-detects KSU/Magisk/recovery ($3) |
-| `LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip` | `1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e` | OTA-independent, no partition images |
-| `LXX521_SmoothROM_20261202_v21_root_module.zip` | `022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd` | Basic Magisk/KernelSU module |
-| `LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip` | `252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa` | Full-feature KernelSU module |
-| `LXX521_Stock_Rollback_20261202.zip` | `584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53` | Emergency rollback — 7 stock partitions |
+| ZIP | SHA-256 | What it does |
+|-----|---------|--------------|
+| `LXX521_SmoothROM_20261202_fixed_v21.zip` | `3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127` | Full ROM, 7 stock partitions + mods |
+| `LXX521_SmoothROM_20261202_v21_all_in_one.zip` | `4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532` | Detects KernelSU / Magisk / recovery |
+| `LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip` | `1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e` | OTA-safe, no partition images |
+| `LXX521_SmoothROM_20261202_v21_root_module.zip` | `022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd` | Basic root module |
+| `LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip` | `252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa` | The full KernelSU module |
+| `LXX521_Stock_Rollback_20261202.zip` | `584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53` | Emergency rollback, 7 stock partitions |
 
-`sha256sum -c SHA256SUMS.txt` → 6/6 OK.
+There's a seventh file on Releases too — `ios-glass-overlay-1.0.zip`,
+SHA-256 `b1a145b63aa58fedb6eb086d86c3d6efb428a305c149d3e661707473707f1083`.
 
----
+## The good bits
 
-## Highlights
+**The KernelSU module.** `display_freq_cap.sh` drops the big cluster to 1.5 GHz
+when the screen is off or dozing and puts it back to 2.5 GHz when you wake the
+phone. `run_script_once()` uses a PID lockfile plus full-path checks so
+`privacy_guard.sh` and the frequency daemon never double up. Around twenty
+scripts in total — battery, thermals, RAM, gaming, debloat (telephony left
+alone), network, privacy, UI and diagnostics.
 
-### iOS Glass Overlay (systemless)
-- `ios-glass-overlay/` module creates translucent framework tinting via
-  `cmd overlay fabricate` (`ios_glass_surface`, `ios_glass_surface2`,
-  `ios_glass_accent`, `ios_glass_bg`) — **no /system writes**.
-- Single-instance PID lockfile + full-path cmdline guard; `uninstall.sh`
-  cleans up `.frro`/idmap files. Log: `/cache/ios_glass_overlay.log`.
-- Release ZIP: `ios-glass-overlay-1.0.zip` (excluded from Git by `.gitignore`).
+**ios-glass-overlay.** A systemless module for the translucent iOS-style tint.
+It uses `cmd overlay fabricate`, so there's no APK and nothing written to
+`/system`. Four overlays — `ios_glass_surface`, `ios_glass_surface2`,
+`ios_glass_accent`, `ios_glass_bg` — with the same single-instance guard. The
+uninstall script disables them and clears the cached overlay files. Log:
+`/cache/ios_glass_overlay.log`.
 
-### KernelSU module
-- `display_freq_cap.sh`: `policy4` capped to **1.5 GHz** on display OFF/DOZE,
-  restored to stock **2.5 GHz** on AWAKE (log: `/cache/display_freq_cap.log`).
-- `run_script_once()`: full-path guard (PID lockfile + `pgrep -f` full path +
-  `ps` fallback) prevents duplicate `privacy_guard.sh` /
-  `display_freq_cap.sh` instances.
-- 20 scripts total: battery, RAM, perf, debloat (telephony-safe), network,
-  privacy, UI, diagnostics. All run from the module bin path.
+**Recovery decryption patches.** `recovery-patches/` has three pieces:
+`prepdecrypt.sh` (Patch A — `set -eu`, PID lockfile, full-path `pgrep -f`
+guard, cleanup trap), `PATCH_B_chcon_snippet.sh` (Patch B — SELinux
+`vendor_file` contexts for the injected TEE files), and Patch C — the 16
+TrustKernel TEE blobs, SHA-256 matched against stock SW_V13 with zero
+mismatches. The test recovery image
+`LXX521_test_recovery_20261203.img` (`ecc14a2181c93457757bec72214afae33a7fdab411bb00f416903d5e7f99026c`)
+was only built for verification; it was never flashed.
 
-### Recovery decryption patches (`recovery-patches/`)
-- **Patch A** — `prepdecrypt.sh`: `set -eu`, PID lockfile, `pgrep -f` full-path
-  guard on TEE daemon starts, cleanup trap.
-- **Patch B** — `PATCH_B_chcon_snippet.sh`: `chcon u:object_r:vendor_file:s0`
-  on injected TrustKernel binaries/libraries.
-- **Patch C** — 16 TrustKernel TEE blobs SHA-256 verified against stock SW_V13
-  device blobs — **0 mismatches**.
-- Test recovery image: `LXX521_test_recovery_20261203.img` — SHA-256
-  `ecc14a2181c93457757bec72214afae33a7fdab411bb00f416903d5e7f99026c`
-  (verification artifact, not flashed).
-
----
-
-## Flashing
+## Installing
 
 ```bash
-adb sideload LXX521_SmoothROM_20261202_fixed_v21.zip          # full ROM
-adb sideload LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip  # OTA-safe
-adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip     # auto-detect
-adb sideload LXX521_Stock_Rollback_20261202.zip               # rollback
+adb sideload LXX521_SmoothROM_20261202_fixed_v21.zip              # full ROM
+adb sideload LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip  # after OTA
+adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip         # auto-detect
 ```
-KernelSU module: KernelSU app → Modules → Install from storage →
-`LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip` → reboot.
 
----
+Modules: KernelSU app → Modules → Install from storage → choose the ZIP →
+reboot. That covers both `LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip` and
+`ios-glass-overlay-1.0.zip`.
 
-## Verification History (all PASS)
+## Backup and rollback
 
-| Check | Status |
+Copy `/sdcard/lxx521_backup/` to your PC before you flash anything — it has
+the stock images and their own checksums. If you need to go back:
+
+```bash
+adb sideload LXX521_Stock_Rollback_20261202.zip
+# or fastboot flash boot, init_boot, vendor_boot, dtbo,
+#             vbmeta, vbmeta_system, vbmeta_vendor  (stock images)
+```
+
+Never flash `preloader`, `nvram`, `nvdata`, `modem` or `persist`. Unlocking the
+bootloader wipes user data. Battery at 70% or better.
+
+## Checks we actually ran
+
+| Check | Result |
 |-------|--------|
-| `sys.boot_completed = 1` | PASS |
-| ZRAM active | PASS |
-| Telephony packages enabled | PASS |
-| Module scripts active / zero EROFS errors | PASS |
-| Inert overlay removed | PASS |
-| Single `privacy_guard.sh` instance | PASS |
-| 1.5 GHz doze / 2.5 GHz awake cap+restore | PASS |
-| 6 ZIP integrity + SHA-256 | PASS |
-| 16 TEE blobs vs stock SW_V13 | PASS (0 mismatches) |
+| `sys.boot_completed = 1` | pass |
+| ZRAM active | pass |
+| Telephony packages still enabled | pass |
+| Module scripts running, no EROFS errors | pass |
+| One `privacy_guard.sh` instance | pass |
+| 1.5 GHz doze / 2.5 GHz awake and restore | pass |
+| Four `ios_glass` overlays `[x]` after reboot | pass |
+| Six ZIP hashes and 16 TEE blobs | pass |
 
----
+## Build boundary
 
-## Build Boundary
+On the phone (Termux): text sources, ramdisk test images with `magiskboot`,
+runtime checks, git over SSH. On an Arch Linux host: the full TWRP 14.1 build
+with `repo sync`, the lxx521 device tree and kernel, the patches applied, and
+`mka recoveryimage vendorbootimage`. Binaries stay out of Git and go on
+GitHub Releases.
 
-Phone (Termux): text sources, ramdisk-level test images (`magiskboot`),
-runtime verification, git over SSH.  
-Arch Linux host: full TWRP `repo sync` + `mka recoveryimage`, apply patches,
-verify and repack release ZIPs. Binary artifacts are excluded by `.gitignore`
-and delivered as GitHub Releases.
-
-**Safety:** unlock erases data; never flash `preloader`/`nvram`/`nvdata`/
-`modem`/`persist`; keep stock `vendor_boot.img` backup; verify checksums first.
+Unofficial project — use at your own risk.

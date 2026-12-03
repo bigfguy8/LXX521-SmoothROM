@@ -255,13 +255,26 @@ The overlay log should be quiet after a clean boot.
 ## Repo layout
 
 ```
-README.md           this file
-RELEASE_NOTES.md    plain notes on what's in the release
-PC_COMMANDS.txt     copy-paste commands for Termux / Windows
-SHA256SUMS.txt      hashes for the six release ZIPs
-REPO_METADATA.txt   description and topics for GitHub About
-.gitignore          keeps binaries and local build trees out
-scripts/            the KernelSU module scripts
-ios-glass-overlay/  module.prop, service.sh, uninstall.sh
-recovery-patches/   prepdecrypt.sh, PATCH_B_chcon_snippet.sh
+README.md               this file
+RELEASE_NOTES.md        plain notes on what's in the release
+PC_COMMANDS.txt         copy-paste commands for Termux / Windows
+SHA256SUMS.txt          hashes for the six release ZIPs
+REPO_METADATA.txt       description and topics for GitHub About
+.gitignore              keeps binaries and local build trees out
+VERSION                 single source of truth for version number
+build.sh                build script (reads VERSION, creates module ZIP)
+scripts/                the KernelSU module scripts (incl. module.prop)
+ios-glass-overlay/      module.prop, service.sh, uninstall.sh
+recovery-patches/       prepdecrypt.sh, PATCH_B_chcon_snippet.sh
+.github/workflows/      CI/CD pipeline (build, test, release)
 ```
+
+## Building the module
+
+```bash
+# From repo root
+./build.sh
+# Output: LXX521_SmoothROM_YYYYMMDD_vXX_full_features_ksu_module.zip + .sha256
+```
+
+The `VERSION` file is the single source of truth. Update it, run `./build.sh`, and the ZIP name, `module.prop`, and internal `VERSION` file all stay in sync.

@@ -1,0 +1,56 @@
+name: Lint & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Run ShellCheck on scripts
+        run: |
+          shellcheck scripts/*.sh
+          shellcheck build.sh
+          shellcheck verify_flash.sh
+          shellcheck ios-glass-overlay/service.sh
+          shellcheck ios-glass-overlay/uninstall.sh
+          shellcheck recovery-patches/prepdecrypt.sh
+          shellcheck recovery-patches/PATCH_B_chcon_snippet.sh
+
+  build-test:
+    name: Build Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build module
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Verify build artifacts
+        run: |
+          ls -la *.zip *.sha256
+          sha256sum -c *.sha256
+
+      - name: Verify module structure
+        run: |
+          unzip -l LXX521_SmoothROM_*_full_features_ksu_module.zip
+          unzip -p LXX521_SmoothROM_*_full_features_ksu_module.zip module.prop
+          unzip -p LXX521_SmoothROM_*_full_features_ksu_module.zip VERSION
+
+      - name: Run verify_flash.sh on built artifact
+        run: |
+          chmod +x verify_flash.sh
+          ./verify_flash.sh LXX521_SmoothROM_*_full_features_ksu_module.zip SHA256SUMS.txt

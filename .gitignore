@@ -26,6 +26,8 @@ kernel/
 rom_source/
 MANIFEST.txt
 verify.sh
+out/
+*.sha256
 
 # GitHub release-page notes
 RELEASE_NOTES_v21.0.md

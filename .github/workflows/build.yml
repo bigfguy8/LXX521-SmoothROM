@@ -1,0 +1,105 @@
+name: Build & Release SmoothROM Module
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number (e.g., 21)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Module ZIP
+    runs-on: ubuntu-latest
+    outputs:
+      VERSION: ${{ steps.version.outputs.VERSION }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION="${{ github.ref_name#v }}"
+          else
+            VERSION=$(cat VERSION)
+          fi
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+
+      - name: Build module
+        run: |
+          chmod +x build.sh
+          ./build.sh
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+
+      - name: Verify build artifacts
+        run: |
+          ls -la *.zip *.sha256
+          sha256sum -c *.sha256
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoothrom-module-v${{ steps.version.outputs.VERSION }}
+          path: |
+            *.zip
+            *.sha256
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: smoothrom-module-v${{ needs.build.outputs.VERSION }}
+          path: release-assets
+
+      - name: Prepare release notes
+        id: notes
+        run: |
+          VERSION="${{ needs.build.outputs.VERSION }}"
+          DATE=$(date +%Y%m%d)
+          cat <<EOF > release_notes.md
+          ## SmoothROM v${VERSION} — LXX521
+          
+          **Date:** ${DATE}
+          **Base:** Stock SW_V13 (LAVA_LXX521_SW_V13_HW_V1.0_20260811)
+          **Device:** Lava Play Ultra 5G (MT6878/Dimensity 7300, Android 15)
+          **Root:** KernelSU (LKM, KMI android14-6.1)
+          
+          ### Module
+          - `LXX521_SmoothROM_${DATE}_v${VERSION}_full_features_ksu_module.zip`
+          
+          ### Checksums
+          EOF
+          cat release-assets/*.sha256 >> release_notes.md
+          cat release_notes.md
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.build.outputs.VERSION }}
+          name: "SmoothROM v${{ needs.build.outputs.VERSION }} — LXX521"
+          body_path: release_notes.md
+          files: |
+            release-assets/*.zip
+            release-assets/*.sha256
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

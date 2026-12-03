@@ -1,11 +1,19 @@
 #!/system/bin/sh
-# SmoothROM v2.1 KernelSU Module Service
+# SmoothROM KernelSU Module Service
 # Runs all tuning/debloat/monitoring scripts directly from the module path.
 # No dependency on /system/bin magic-mount (works even if module mount is off).
 
 MODDIR=${0%/*}
 MODPATH=$MODDIR
 BIN="$MODPATH/system/bin"
+
+# Read version from VERSION file (injected at build time)
+VERSION_FILE="$MODDIR/../VERSION"
+if [ -f "$VERSION_FILE" ]; then
+    SMOOTHROM_VERSION="v$(cat "$VERSION_FILE" 2>/dev/null || echo "unknown")"
+else
+    SMOOTHROM_VERSION="v21"
+fi
 
 log() {
     echo "[SmoothROM] $*"
@@ -53,7 +61,7 @@ acquire_service_lock() {
 }
 acquire_service_lock
 
-log "SmoothROM v2.1 module starting (MODPATH=$MODPATH)"
+log "SmoothROM $SMOOTHROM_VERSION module starting (MODPATH=$MODPATH)"
 
 # Wait for boot completion
 while [ "$(getprop sys.boot_completed)" != "1" ]; do
@@ -186,5 +194,5 @@ run_script "logcat_persistent.sh"
     fi
 ) &
 
-log "SmoothROM v2.1 all services started from module bin"
+log "SmoothROM $SMOOTHROM_VERSION all services started from module bin"
 exit 0

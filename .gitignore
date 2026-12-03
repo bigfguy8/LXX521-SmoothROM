@@ -1,0 +1,21 @@
+# Binary artifacts — never commit (releases live on GitHub Releases)
+*.img
+*.zip
+*.tar
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.tgz
+*.bin
+*.apk
+*.ko
+*.lz4
+*.cpio
+
+# Git/system noise
+.git/
+*.log
+.DS_Store
+Thumbs.db
+
+# Keep text sources, scripts, checksums, docs, and device tree text files

@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC2009
 # LXX521 TrustKernel prep: mount vendor + start TEE BEFORE TWRP decrypt
 # Run from partitionmanager.cpp after Setup_Fstab_Partitions, before Decrypt_Data
 # T6 paths on tmpfs - never touches encrypted /data

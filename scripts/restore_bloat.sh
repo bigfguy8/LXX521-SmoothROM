@@ -1,5 +1,6 @@
 #!/system/bin/sh
-set -euo pipefail
+# shellcheck shell=sh disable=SC3043
+set -eu
 echo "=== Restoring LXX521 packages ==="
 BLOAT_PACKAGES="
 com.google.android.apps.magazines

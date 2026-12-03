@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043,SC2162
 # ios-glass-overlay cleanup — runs on module removal/disable
 # Removes fabricated overlays and their .frro/idmap artifacts
 
@@ -14,7 +15,7 @@ for name in ios_glass_surface ios_glass_surface2 ios_glass_accent ios_glass_bg; 
 done
 
 # Remove fabricated overlay cache files
-find /data/resource-cache -iname "*ios_glass*" -type f 2>/dev/null | while read f; do
+find /data/resource-cache -iname "*ios_glass*" -type f 2>/dev/null | while read -r f; do
     rm -f "$f"
     log "removed: $f"
 done

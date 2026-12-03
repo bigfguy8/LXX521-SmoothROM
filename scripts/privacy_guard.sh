@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043,SC2162
 # Privacy guard — single instance, atomic mkdir lock.
 # service.sh hands over an already-created lock via SMOOTHROM_LOCK_OWNED=1;
 # a direct/manual launch creates the lock itself. Either way the lock is

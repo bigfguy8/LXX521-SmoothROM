@@ -1,7 +1,8 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043
 # Debloat Script for LXX521 - Run in recovery or via Magisk
 
-set -euo pipefail
+set -eu
 
 echo "=== Debloating LXX521 ==="
 

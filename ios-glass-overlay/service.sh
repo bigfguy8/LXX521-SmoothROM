@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043
 # ios-glass-overlay — Systemless Runtime Resource Overlay for LXX521 (MT6878, Android 15)
 # Uses `cmd overlay fabricate` — no /system writes (read-only EROFS safe).
 # Single-instance guarded via PID lockfile + full-path process match.

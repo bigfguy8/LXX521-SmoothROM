@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043,SC2046,SC2086
 # Display-Aware Big-Cluster Frequency Cap (single instance, guarded by run_script_once)
 # When display is OFF/DOZE  -> cap policy4 scaling_max_freq to ~1.5 GHz (mid-tier)
 # When display is ON/AWAKE  -> restore stock max (cpuinfo_max_freq, 2.5 GHz)
@@ -67,7 +68,7 @@ while true; do
         if [ "$NEW" = "OFF" ]; then
             if [ -f "$MAXF" ]; then
                 echo "$CAP" > "$MAXF" 2>/dev/null || true
-                log "display OFF/DOZE -> capped scaling_max_freq=$CAP (now $(cat $MAXF 2>/dev/null))"
+                log "display OFF/DOZE -> capped scaling_max_freq=$CAP (now $(cat "$MAXF" 2>/dev/null))"
             fi
         else
             restore_stock

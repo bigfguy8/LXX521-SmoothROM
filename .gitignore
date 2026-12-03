@@ -19,3 +19,10 @@
 Thumbs.db
 
 # Keep text sources, scripts, checksums, docs, and device tree text files
+
+# Local-only build trees (not part of source repo)
+device_tree/
+kernel/
+rom_source/
+MANIFEST.txt
+verify.sh

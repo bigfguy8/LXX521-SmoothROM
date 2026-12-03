@@ -91,8 +91,17 @@ State changes are logged to `/cache/display_freq_cap.log`.
 
 ### run_script_once()
 
-A couple of these daemons must never run twice. `service.sh` uses a helper
-that checks three ways before starting one:
+A couple of these daemons must never run twice. KernelSU-Next can fire the
+services stage twice at boot (`on nonencrypted` and
+`on property:vold.decrypt=trigger_restart_framework`), so `service.sh` first
+takes an entry-level atomic `mkdir` lock at
+`/data/local/tmp/smoothrom_service.lock`; a concurrent second run exits
+immediately.
+
+`run_script_once()` then uses an atomic `mkdir` lock per daemon
+(`/data/local/tmp/smoothrom_<name>.lock`) before launching, and hands that
+lock to the child, which releases it on EXIT. The older full-path checks are
+kept as a fallback for daemons started without the lock:
 
 1. A PID lockfile (`/data/local/tmp/smoothrom_<name>.pid`) — the PID has to be
    alive **and** `/proc/<pid>/cmdline` has to contain the exact script path.
@@ -100,7 +109,8 @@ that checks three ways before starting one:
 3. A `ps -A -o args | grep -F "$script_path"` fallback for when pgrep isn't
    around.
 
-This got rid of the duplicate `privacy_guard.sh` instances we were seeing.
+A stale lock is recovered only when its recorded owner PID is gone. This
+closes the race that allowed duplicate `privacy_guard.sh` instances.
 
 ### The rest of the scripts
 

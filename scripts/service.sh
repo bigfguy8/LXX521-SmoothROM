@@ -11,6 +11,48 @@ log() {
     echo "[SmoothROM] $*"
 }
 
+# ---------------------------------------------------------------------------
+# Entry-level guard.
+# KernelSU-Next injects "ksud services" on BOTH "on nonencrypted" and
+# "on property:vold.decrypt=trigger_restart_framework". On this device both
+# fire, so service.sh can be started twice at the same instant. Only the
+# winner may continue; the loser exits before spawning anything.
+# ---------------------------------------------------------------------------
+SERVICE_LOCK=/data/local/tmp/smoothrom_service.lock
+SERVICE_LOCK_HELD=0
+
+release_service_lock() {
+    if [ "$SERVICE_LOCK_HELD" = "1" ]; then
+        rm -rf "$SERVICE_LOCK"
+        SERVICE_LOCK_HELD=0
+    fi
+}
+trap release_service_lock EXIT INT TERM
+
+acquire_service_lock() {
+    if mkdir "$SERVICE_LOCK" 2>/dev/null; then
+        echo "$$" > "$SERVICE_LOCK/pid"
+        SERVICE_LOCK_HELD=1
+        return 0
+    fi
+    # Stale lock left by a killed previous run? Recover only if its PID is gone.
+    if [ -f "$SERVICE_LOCK/pid" ]; then
+        local old
+        old=$(cat "$SERVICE_LOCK/pid" 2>/dev/null)
+        if [ -z "$old" ] || [ ! -d "/proc/$old" ]; then
+            rm -rf "$SERVICE_LOCK"
+            if mkdir "$SERVICE_LOCK" 2>/dev/null; then
+                echo "$$" > "$SERVICE_LOCK/pid"
+                SERVICE_LOCK_HELD=1
+                return 0
+            fi
+        fi
+    fi
+    log "SKIP: another service.sh instance holds $SERVICE_LOCK"
+    exit 0
+}
+acquire_service_lock
+
 log "SmoothROM v2.1 module starting (MODPATH=$MODPATH)"
 
 # Wait for boot completion
@@ -31,30 +73,53 @@ run_script() {
     fi
 }
 
-# Helper: run a script only if no live instance exists.
-# Guards with BOTH a PID lockfile AND a full-path process match, so a bare
-# script name in some unrelated process can never suppress our script.
+# Helper: start a daemon only once.
+# mkdir is atomic, so two concurrent service.sh runs cannot both win.
+# The lock dir is handed to the child via SMOOTHROM_LOCK_OWNED=1 and removed
+# by the child's EXIT trap. A stale lock is recovered if its owner PID is dead.
 run_script_once() {
     local name="$1"
-    local script_path="$BIN/$name"                       # full module path
-    local lock="/data/local/tmp/smoothrom_${name%.sh}.pid"
+    local script_path="$BIN/$name"
+    local pidlock="/data/local/tmp/smoothrom_${name%.sh}.pid"
+    local lockdir="/data/local/tmp/smoothrom_${name%.sh}.lock"
 
     if [ ! -f "$script_path" ]; then
         log "SKIP $name (not found at $script_path)"
         return 0
     fi
 
-    # (a) PID lockfile: if the recorded PID is still alive AND its cmdline
-    #     still references our full script path, skip.
-    if [ -f "$lock" ]; then
+    # (a) Atomic lock — only one launcher can own this directory.
+    if ! mkdir "$lockdir" 2>/dev/null; then
+        if [ -f "$lockdir/pid" ]; then
+            local owner
+            owner=$(cat "$lockdir/pid" 2>/dev/null)
+            if [ -z "$owner" ] || [ ! -d "/proc/$owner" ]; then
+                rm -rf "$lockdir"
+                if ! mkdir "$lockdir" 2>/dev/null; then
+                    log "SKIP $name (lockdir re-check lost)"
+                    return 0
+                fi
+            else
+                log "SKIP $name (lockdir held by PID $owner)"
+                return 0
+            fi
+        else
+            log "SKIP $name (lockdir exists)"
+            return 0
+        fi
+    fi
+
+    # (b) PID lockfile: a daemon started the old way may still be alive.
+    if [ -f "$pidlock" ]; then
         local oldpid
-        oldpid=$(cat "$lock" 2>/dev/null)
+        oldpid=$(cat "$pidlock" 2>/dev/null)
         if [ -n "$oldpid" ] && [ -d "/proc/$oldpid" ]; then
             local cmdline
             cmdline=$(tr '\0' ' ' < "/proc/$oldpid/cmdline" 2>/dev/null)
             case "$cmdline" in
                 *"$script_path"*)
                     log "SKIP $name (lockfile PID $oldpid alive on full path)"
+                    rm -rf "$lockdir"
                     return 0
                     ;;
                 *)
@@ -64,24 +129,27 @@ run_script_once() {
         fi
     fi
 
-    # (b) Full-path process match via pgrep -f (not a bare script name).
+    # (c) Full-path process match via pgrep -f (not a bare script name).
     if command -v pgrep >/dev/null 2>&1; then
         if pgrep -f "$script_path" >/dev/null 2>&1; then
             log "SKIP $name (full-path match already running)"
+            rm -rf "$lockdir"
             return 0
         fi
     fi
 
-    # (c) Fallback: full-path match via ps (no pgrep dependency).
+    # (d) Fallback: full-path match via ps (no pgrep dependency).
     if ps -A -o args 2>/dev/null | grep -F "$script_path" | grep -v grep >/dev/null 2>&1; then
         log "SKIP $name (ps full-path match already running)"
+        rm -rf "$lockdir"
         return 0
     fi
 
-    # Launch and record PID
-    /system/bin/sh "$script_path" &
+    # Launch and hand the atomic lock to the child.
+    SMOOTHROM_LOCK_OWNED=1 /system/bin/sh "$script_path" &
     local newpid=$!
-    echo "$newpid" > "$lock"
+    echo "$newpid" > "$pidlock"
+    echo "$newpid" > "$lockdir/pid"
     log "Started $name (PID $newpid, path $script_path)"
 }
 
@@ -95,7 +163,7 @@ run_script "network_optimizer.sh"
 run_script "ui_enhancements.sh"
 run_script "network_privacy.sh"
 
-# Guarded: only ONE privacy_guard.sh instance allowed (full-path guarded)
+# Guarded: only ONE privacy_guard.sh instance allowed (atomic lock)
 run_script_once "privacy_guard.sh"
 
 # Guarded: display-aware big-cluster frequency cap (auto-restores on wake)

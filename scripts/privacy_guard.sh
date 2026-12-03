@@ -1,4 +1,25 @@
 #!/system/bin/sh
+# Privacy guard — single instance, atomic mkdir lock.
+# service.sh hands over an already-created lock via SMOOTHROM_LOCK_OWNED=1;
+# a direct/manual launch creates the lock itself. Either way the lock is
+# released on EXIT so a crash or kill cannot leave a stale instance running.
+
+LOCKDIR=/data/local/tmp/smoothrom_privacy_guard.lock
+
+if [ "${SMOOTHROM_LOCK_OWNED:-0}" = "1" ]; then
+    # Our launcher already acquired it; recover if it vanished in a race.
+    [ -d "$LOCKDIR" ] || mkdir "$LOCKDIR" 2>/dev/null || exit 0
+else
+    # Atomic: exactly one direct launcher can create this directory.
+    mkdir "$LOCKDIR" 2>/dev/null || {
+        echo "SKIP: privacy_guard.sh already running"
+        exit 0
+    }
+fi
+
+echo "$$" > "$LOCKDIR/pid"
+trap 'rm -rf "$LOCKDIR"' EXIT INT TERM
+
 cmd appops set --user 0 --uid 1000 RUN_IN_BACKGROUND ignore 2>/dev/null || true
 ( while true; do sleep 60; cmd clipboard set "" 2>/dev/null || true; done ) &
 settings put secure sensors_off_enabled 1 2>/dev/null || true

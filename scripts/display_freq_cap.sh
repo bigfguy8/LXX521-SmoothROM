@@ -24,6 +24,19 @@ fi
 STOCK=$(cat "$HWMAX" 2>/dev/null)
 [ -z "$STOCK" ] && STOCK=$(cat "$MAXF" 2>/dev/null)
 
+# Single-instance atomic lock (mirrors privacy_guard.sh). service.sh hands
+# over the lock via SMOOTHROM_LOCK_OWNED=1; a direct launch creates it here.
+LOCKDIR=/data/local/tmp/smoothrom_display_freq_cap.lock
+if [ "${SMOOTHROM_LOCK_OWNED:-0}" = "1" ]; then
+    [ -d "$LOCKDIR" ] || mkdir "$LOCKDIR" 2>/dev/null || exit 0
+else
+    mkdir "$LOCKDIR" 2>/dev/null || {
+        echo "SKIP: display_freq_cap.sh already running"
+        exit 0
+    }
+fi
+echo "$$" > "$LOCKDIR/pid"
+
 log() { echo "$(date): $*" >> "$LOG"; }
 
 restore_stock() {
@@ -34,7 +47,7 @@ restore_stock() {
 }
 
 # Always restore on exit so a killed daemon never leaves the device capped
-trap restore_stock EXIT INT TERM
+trap 'restore_stock; rm -rf "$LOCKDIR"' EXIT INT TERM
 
 log "=== display_freq_cap started (cap=$CAP, stock=$STOCK) ==="
 STATE=""

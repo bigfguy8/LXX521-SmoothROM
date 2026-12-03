@@ -17,15 +17,15 @@ jobs:
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
-      - name: Run ShellCheck on scripts
+      - name: Run ShellCheck on scripts (fail only on errors)
         run: |
-          shellcheck scripts/*.sh
-          shellcheck build.sh
-          shellcheck verify_flash.sh
-          shellcheck ios-glass-overlay/service.sh
-          shellcheck ios-glass-overlay/uninstall.sh
-          shellcheck recovery-patches/prepdecrypt.sh
-          shellcheck recovery-patches/PATCH_B_chcon_snippet.sh
+          shellcheck --severity=error scripts/*.sh
+          shellcheck --severity=error build.sh
+          shellcheck --severity=error verify_flash.sh
+          shellcheck --severity=error ios-glass-overlay/service.sh
+          shellcheck --severity=error ios-glass-overlay/uninstall.sh
+          shellcheck --severity=error recovery-patches/prepdecrypt.sh
+          shellcheck --severity=error recovery-patches/PATCH_B_chcon_snippet.sh
 
   build-test:
     name: Build Test

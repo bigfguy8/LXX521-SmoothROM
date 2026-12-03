@@ -2,6 +2,7 @@
 # SmoothROM KernelSU Module Service
 # Runs all tuning/debloat/monitoring scripts directly from the module path.
 # No dependency on /system/bin magic-mount (works even if module mount is off).
+# shellcheck shell=sh disable=SC3043,SC2009
 
 MODDIR=${0%/*}
 MODPATH=$MODDIR

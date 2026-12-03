@@ -30,7 +30,9 @@ jobs:
           if [ -n "${{ github.event.inputs.version }}" ]; then
             VERSION="${{ github.event.inputs.version }}"
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            VERSION="${{ github.ref_name#v }}"
+            # Extract version from tag (e.g., refs/tags/v21 -> 21)
+            VERSION="${{ github.ref }}"
+            VERSION="${VERSION#refs/tags/v}"
           else
             VERSION=$(cat VERSION)
           fi

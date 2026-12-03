@@ -1,12 +1,16 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043
+
 THERMAL_BASE="/sys/class/thermal"
 CPU_ZONE=""
 if [ -d "$THERMAL_BASE" ]; then
     for zone in "$THERMAL_BASE"/thermal_zone*; do
         if [ -f "$zone/type" ]; then
             type=$(cat "$zone/type" 2>/dev/null || echo "")
-            case "$type" in cpu*|CPU*|mtktscpu*|mtk_cpu*|cpu-thermal*)
-                CPU_ZONE="$zone"; break ;;
+            # More specific patterns first to avoid SC2221/SC2222
+            case "$type" in
+                mtktscpu*|mtk_cpu*|cpu-thermal*|CPU*|cpu*)
+                    CPU_ZONE="$zone"; break ;;
             esac
         fi
     done

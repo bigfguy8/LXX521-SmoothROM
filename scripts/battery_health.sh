@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043
 set -eu
 LOG_FILE="/cache/battery_health.log"
 log_battery() {

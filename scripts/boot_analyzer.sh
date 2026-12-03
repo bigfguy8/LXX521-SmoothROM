@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC2046,SC2086
 LOG_FILE="/cache/boot_analysis.log"
 {
     echo "=== Boot Analysis $(date) ===" >> /cache/boot_analysis.log

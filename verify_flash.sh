@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # Pre-flash verification script for SmoothROM LXX521
 # Verifies ZIP integrity before flashing via adb sideload or recovery
 # Usage: ./verify_flash.sh [ZIP_FILE] [SHA256SUMS_FILE]

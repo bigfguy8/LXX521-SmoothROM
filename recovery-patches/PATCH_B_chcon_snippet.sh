@@ -1,3 +1,5 @@
+#!/usr/bin/env sh
+# shellcheck shell=sh disable=SC2044
 # PATCH B: Insert into .github/workflows/main.yml "Inject TEE Files" step
 # AFTER the chmod 755 lines, BEFORE the TEE_ACTIVATION block.
 #

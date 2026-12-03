@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # Build script for SmoothROM LXX521 KernelSU Module
 # Reads version from VERSION file, creates module ZIP with proper naming
 

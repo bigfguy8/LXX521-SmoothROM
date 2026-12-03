@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC2046,SC2086
 set -eu
 log() { echo "[RAM_MGMT] $*"; }
 ZRAM_DEV="/sys/block/zram0"

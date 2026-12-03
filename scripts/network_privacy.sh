@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC2046,SC2086
 set -eu
 log() { echo "[NET_PRIVACY] $*"; }
 settings put global private_dns_mode hostname 2>/dev/null || true

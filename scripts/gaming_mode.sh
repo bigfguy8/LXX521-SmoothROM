@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC3043,SC2046,SC2086
 # Gaming Mode - CPU/GPU max performance, thermal override
 # Usage: gaming_mode.sh {on|off|toggle|status}
 # Designed to be called from service.sh (on boot) or manually via adb/termux

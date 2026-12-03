@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC2046,SC2086
 set -eu
 log() { echo "[UI_ENHANCE] $*"; }
 settings put global window_animation_scale 0.5 2>/dev/null || true

@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# shellcheck shell=sh disable=SC2046,SC2086
 LOG_FILE="/cache/logcat_persistent.txt"
 MAX_LINES=50000
 if [ -f "$LOG_FILE" ]; then

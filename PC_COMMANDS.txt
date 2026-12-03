@@ -1,84 +1,86 @@
 # ============================================================
-# PC COMMANDS - LXX521 SmoothROM v2.1
-# Device: Lava Play Ultra 5G (LXX521 / MT6878) - Android 15 / KernelSU
+# PC COMMANDS - SmoothROM v2.1 (LXX521 / MT6878 / Android 15)
 # Repo: https://github.com/bigfguy8/LXX521-SmoothROM-v2.1
+# TWRP tree: https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521
 # ============================================================
 
 # ------------------------------------------------------------
-# 1. PULL PROJECT FOLDER FROM PHONE TO PC
+# 1. PULL PROJECT FROM PHONE
 # ------------------------------------------------------------
 adb pull /sdcard/LXX521_SmoothROM_v21_Complete_Project/ C:\Users\bigf\LXX521_SmoothROM_v21_Complete_Project\
 
 # ------------------------------------------------------------
-# 2. VERIFY ALL HASHES (PowerShell / CMD)
+# 2. VERIFY ALL CHECKSUMS
 # ------------------------------------------------------------
 cd C:\Users\bigf\LXX521_SmoothROM_v21_Complete_Project
 
 # Git Bash:
 sha256sum -c SHA256SUMS.txt
-# All 6 lines: OK
+# 6/6 lines: OK
 
-# PowerShell (single file):
+# PowerShell:
 certutil -hashfile LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip SHA256
 # Expected: 252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
 
 # ------------------------------------------------------------
-# 3. EXPECTED SHA-256 HASHES (all 6 ZIPs)
+# 3. EXPECTED SHA-256 (all 6 ZIPs)
 # ------------------------------------------------------------
-# LXX521_SmoothROM_20261202_fixed_v21.zip           3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127
-# LXX521_SmoothROM_20261202_v21_all_in_one.zip      4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532
-# LXX521_SmoothROM_20261202_v21_root_module.zip     022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd
-# LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip  1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e
-# LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip     252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
-# LXX521_Stock_Rollback_20261202.zip                584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53
+# fixed_v21                3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127
+# all_in_one               4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532
+# universal_ota_safe       1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e
+# root_module              022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd
+# FULL_FEATURES_KSU_module 252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
+# Stock_Rollback           584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53
 
 # ------------------------------------------------------------
-# 4. FLASH INSTRUCTIONS
+# 4. FLASH
 # ------------------------------------------------------------
-# Full ROM:
 adb sideload LXX521_SmoothROM_20261202_fixed_v21.zip
-
-# OTA-safe (recommended after OTA):
 adb sideload LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip
-
-# All-in-one (auto-detects KSU/Magisk/Recovery):
 adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip
-
-# KernelSU Module:
-#   KernelSU App -> Modules -> Install from storage ->
-#   LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip
-
-# Emergency rollback:
 adb sideload LXX521_Stock_Rollback_20261202.zip
+# KernelSU module: KernelSU app -> Modules -> Install from storage ->
+#   LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip -> reboot
 
 # ------------------------------------------------------------
-# 5. POST-FLASH VERIFICATION (adb shell)
+# 5. POST-FLASH VERIFICATION
 # ------------------------------------------------------------
 adb shell getprop sys.boot_completed
 adb shell "cat /proc/swaps | grep zram0"
 adb shell "pm list packages -e | grep -E 'mediatek.telephony|mediatek.ims|mms.service'"
 adb shell "cat /cache/display_freq_cap.log | tail"
 adb shell "dmesg | grep -i erofs.*error"
+adb shell "ps -A | grep smoothrom-v21/system/bin"
 
 # ------------------------------------------------------------
-# 6. GIT (repo already on GitHub via SSH)
+# 6. GIT (SSH already configured on Termux)
 # ------------------------------------------------------------
-# From Termux (SSH configured):
 cd /sdcard/LXX521_SmoothROM_v21_Complete_Project
 git remote -v
-# origin  git@github.com:bigfguy8/LXX521-SmoothROM-v2.1.git (fetch/push)
+# origin  git@github.com:bigfguy8/LXX521-SmoothROM-v2.1.git
+git add README.md RELEASE_NOTES.md PC_COMMANDS.txt SHA256SUMS.txt
+git commit -m "docs: align technical README and release notes"
 git push origin main
 
 # ------------------------------------------------------------
-# 7. NOTES
+# 7. ARCH LINUX HOST - FULL TWRP BUILD (not on phone)
 # ------------------------------------------------------------
-# - KernelSU module: display_freq_cap.sh caps policy4 to 1.5GHz on
-#   display OFF/DOZE, restores 2.5GHz on AWAKE.
-# - service.sh uses hardened run_script_once(): PID lockfile + full-path
-#   pgrep/ps guard, single instance only.
-# - Telephony packages preserved in debloat (Patch from v2.1).
-# - TrustKernel prepdecrypt.sh Patches A-C + 16 verified SW_V13 TEE blobs
-#   in recovery-patches/ (for custom TWRP/OrangeFox build).
-# - Test recovery image: LXX521_test_recovery_20261203.img
+# repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1
+# repo sync -j$(nproc)
+# git clone https://github.com/fahimfrk/Dimensity7300-Device-Tree-Lava-Play-Ultra device/lava/lxx521
+# git clone https://github.com/SiliconxLab/android_device_lava_lxx521-kernel -b lineage-23.2 device/lava/lxx521-kernel
+# Apply recovery-patches/0001-prepdecrypt-before-decrypt.patch to bootable/recovery
+# Wire in recovery-patches/prepdecrypt.sh + PATCH_B_chcon_snippet.sh
+# lunch twrp_lxx521-ap2a-eng && mka recoveryimage vendorbootimage -j$(nproc)
+
+# ------------------------------------------------------------
+# 8. NOTES
+# ------------------------------------------------------------
+# - display_freq_cap.sh: 1.5GHz doze / 2.5GHz awake
+# - run_script_once(): full-path guard, single instance only
+# - telephony preserved in debloat
+# - recovery-patches/: Patches A-C + 16 verified SW_V13 TEE blobs
+# - test recovery: LXX521_test_recovery_20261203.img
 #   SHA256: ecc14a2181c93457757bec72214afae33a7fdab411bb00f416903d5e7f99026c
+# - .gitignore excludes *.img *.zip *.tar* *.bin *.apk *.ko *.lz4 *.cpio
 # ============================================================

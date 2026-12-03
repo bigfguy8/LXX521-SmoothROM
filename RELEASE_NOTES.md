@@ -87,6 +87,12 @@ bootloader wipes user data. Battery at 70% or better.
 | 1.5 GHz doze / 2.5 GHz awake and restore | pass |
 | Four `ios_glass` overlays `[x]` after reboot | pass |
 | Six ZIP hashes and 16 TEE blobs | pass |
+| Guarded daemons auto-start once each after reboot | pass |
+
+One small cleanup in the final pass: the module's unused legacy
+`system/bin/service.sh` copy was stale, so it was synced to the current root
+`service.sh`. KernelSU only executes the root one, so nothing was broken —
+this just keeps the module tidy.
 
 ## Build boundary
 

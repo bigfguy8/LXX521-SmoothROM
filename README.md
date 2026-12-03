@@ -208,6 +208,29 @@ adb shell "dmesg | grep -i erofs.*error"                   # empty
 Every one of those passed in the last audit, along with the six ZIP hashes
 and the 16 blob comparisons against SW_V13.
 
+### After flashing the updated module — quick end-to-end check
+
+KernelSU runs the module's **root** `service.sh`. That's the authoritative one,
+with the full-path `run_script_once()` guard. The `system/bin/service.sh` copy
+is a legacy leftover and isn't used at boot; it's harmless, but keeping it in
+sync avoids confusion.
+
+Once you've flashed and rebooted, check that the daemons really auto-started
+once each:
+
+```bash
+su
+cat /data/local/tmp/smoothrom_privacy_guard.pid     # live PID
+cat /data/local/tmp/smoothrom_display_freq_cap.pid  # live PID
+ps -A | grep -E 'privacy_guard|display_freq_cap' | grep -v grep
+cmd overlay list | grep ios_glass                   # four [x] lines
+: > /cache/ios_glass_overlay.log                    # optional: clear old log noise
+```
+
+Expected: exactly one of each script, both PIDs pointing at live processes,
+and a 1.5 GHz doze / 2.5 GHz awake pattern in `/cache/display_freq_cap.log`.
+The overlay log should be quiet after a clean boot.
+
 ## Safety stuff, honestly
 
 - Unlocking the bootloader **erases user data**. Back up first.

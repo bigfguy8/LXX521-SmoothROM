@@ -1,0 +1,26 @@
+#!/system/bin/sh
+# ios-glass-overlay cleanup — runs on module removal/disable
+# Removes fabricated overlays and their .frro/idmap artifacts
+
+LOG=/cache/ios_glass_overlay.log
+log() { echo "$(date): ios-glass uninstall: $*" >> "$LOG"; }
+
+log "=== cleanup started ==="
+
+# Disable all ios_glass overlays
+for name in ios_glass_surface ios_glass_surface2 ios_glass_accent ios_glass_bg; do
+    cmd overlay disable "com.android.shell:$name" 2>/dev/null || true
+    log "disabled: $name"
+done
+
+# Remove fabricated overlay cache files
+find /data/resource-cache -iname "*ios_glass*" -type f 2>/dev/null | while read f; do
+    rm -f "$f"
+    log "removed: $f"
+done
+
+# Remove lockfile
+rm -f /data/local/tmp/ios_glass_overlay.pid 2>/dev/null || true
+
+log "=== cleanup complete ==="
+exit 0

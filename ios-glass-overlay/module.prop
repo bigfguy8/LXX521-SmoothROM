@@ -1,0 +1,7 @@
+id=ios-glass-overlay
+name=iOS Glass Overlay (Systemless)
+version=1.0
+versionCode=10
+author=bigfguy8
+description=Systemless RRO via cmd overlay fabricate - translucent SystemUI/framework colors, no /system writes. LXX521 MT6878 Android 15.
+support=https://github.com/bigfguy8/LXX521-SmoothROM-v2.1

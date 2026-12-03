@@ -19,12 +19,13 @@ no partition is modified by the module itself.
 2. [Release Packages](#2-release-packages)
 3. [Checksum Verification](#3-checksum-verification)
 4. [KernelSU Module Internals](#4-kernelsu-module-internals)
-5. [Recovery Decryption Patches](#5-recovery-decryption-patches)
-6. [Build Boundaries (Phone vs Arch Linux Host)](#6-build-boundaries-phone-vs-arch-linux-host)
-7. [Flashing & Rollback](#7-flashing--rollback)
-8. [Post-Flash Verification](#8-post-flash-verification)
-9. [Repository Layout](#9-repository-layout)
-10. [Safety Precautions](#10-safety-precautions)
+5. [iOS Glass Overlay (Fabricated RRO)](#5-ios-glass-overlay-fabricated-rro)
+6. [Recovery Decryption Patches](#6-recovery-decryption-patches)
+7. [Build Boundaries (Phone vs Arch Linux Host)](#7-build-boundaries-phone-vs-arch-linux-host)
+8. [Flashing & Rollback](#8-flashing--rollback)
+9. [Post-Flash Verification](#9-post-flash-verification)
+10. [Repository Layout](#10-repository-layout)
+11. [Safety Precautions](#11-safety-precautions)
 
 ---
 
@@ -138,7 +139,31 @@ Logs are written under `/cache/` (`battery_health.log`, `thermal.log`,
 
 ---
 
-## 5. Recovery Decryption Patches (`recovery-patches/`)
+## 5. iOS Glass Overlay (Fabricated RRO)
+
+`ios-glass-overlay/` is a standalone, **systemless** KernelSU module that
+creates translucent iOS-style tinting via Android 15's **fabricated overlay**
+API — `cmd overlay fabricate`. No APK, no `/system` writes (safe on read-only
+EROFS), and the resource values genuinely change at runtime.
+
+| Property | Value |
+|----------|-------|
+| Target | `android` framework color resources |
+| Method | `cmd overlay fabricate --target android --name <name> android:color/<res> 0x1c 0xAARRGGBB` |
+| Overlays | `ios_glass_surface`, `ios_glass_surface2`, `ios_glass_accent`, `ios_glass_bg` |
+| Effects | Neutral surface tint `#ff101418`, secondary `#ff151a1f`, iOS-blue accent `#ff0a84ff`, dark bg `#ff080b0e` |
+| Single-instance guard | PID lockfile `/data/local/tmp/ios_glass_overlay.pid` + `/proc/<pid>/cmdline` full-path match; detects stale PIDs |
+| Cleanup | `uninstall.sh` disables overlays, removes `.frro`/idmap from `/data/resource-cache/`, clears lockfile |
+| Logging | `/cache/ios_glass_overlay.log` |
+| Release ZIP | `ios-glass-overlay-1.0.zip` (kept outside Git via `.gitignore`) |
+
+Verified on-device: all 4 overlays show `[x]` enabled, resource lookups return
+the new values, duplicate launch is skipped, and removal cleans up frro files.
+Flash the ZIP via KernelSU → Modules → Install from storage → reboot.
+
+---
+
+## 6. Recovery Decryption Patches (`recovery-patches/`)
 
 For custom TWRP/OrangeFox builds on Android 15 FBE. Applied to the recovery
 ramdisk before `Decrypt_Data()` in `partitionmanager.cpp`.
@@ -160,7 +185,7 @@ This is a verification artifact, not a flash recommendation.
 
 ---
 
-## 6. Build Boundaries (Phone vs Arch Linux Host)
+## 7. Build Boundaries (Phone vs Arch Linux Host)
 
 ### On the phone (Termux, this repo)
 - Text sources: scripts, patches, docs, checksums.
@@ -185,7 +210,7 @@ GitHub Releases, not in Git.
 
 ---
 
-## 7. Flashing & Rollback
+## 8. Flashing & Rollback
 
 ```bash
 # Full ROM (TWRP or adb sideload)
@@ -210,7 +235,7 @@ Stock images are backed up at `/sdcard/lxx521_backup/`.
 
 ---
 
-## 8. Post-Flash Verification
+## 9. Post-Flash Verification
 
 ```bash
 adb shell getprop sys.boot_completed                    # 1
@@ -228,7 +253,7 @@ matches).
 
 ---
 
-## 9. Repository Layout
+## 10. Repository Layout
 
 ```
 ├── README.md                 # this document
@@ -248,7 +273,7 @@ matches).
 
 ---
 
-## 10. Safety Precautions
+## 11. Safety Precautions
 
 - **Bootloader unlock erases user data** — back up first.
 - Keep a verified copy of stock `vendor_boot.img` (SHA-256 in

@@ -27,6 +27,14 @@ precautions.
 
 ## Highlights
 
+### iOS Glass Overlay (systemless)
+- `ios-glass-overlay/` module creates translucent framework tinting via
+  `cmd overlay fabricate` (`ios_glass_surface`, `ios_glass_surface2`,
+  `ios_glass_accent`, `ios_glass_bg`) — **no /system writes**.
+- Single-instance PID lockfile + full-path cmdline guard; `uninstall.sh`
+  cleans up `.frro`/idmap files. Log: `/cache/ios_glass_overlay.log`.
+- Release ZIP: `ios-glass-overlay-1.0.zip` (excluded from Git by `.gitignore`).
+
 ### KernelSU module
 - `display_freq_cap.sh`: `policy4` capped to **1.5 GHz** on display OFF/DOZE,
   restored to stock **2.5 GHz** on AWAKE (log: `/cache/display_freq_cap.log`).

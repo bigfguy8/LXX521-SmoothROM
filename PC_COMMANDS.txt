@@ -41,6 +41,9 @@ adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip
 adb sideload LXX521_Stock_Rollback_20261202.zip
 # KernelSU module: KernelSU app -> Modules -> Install from storage ->
 #   LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip -> reboot
+# iOS glass overlay: KernelSU app -> Modules -> Install from storage ->
+#   ios-glass-overlay-1.0.zip -> reboot (systemless, no /system writes)
+# Check overlays: adb shell "cmd overlay list | grep ios_glass"
 
 # ------------------------------------------------------------
 # 5. POST-FLASH VERIFICATION

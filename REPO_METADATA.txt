@@ -1,0 +1,26 @@
+# Repository Metadata — bigfguy8/LXX521-SmoothROM
+# ============================================================
+# Description and topics are set via GitHub CLI / API (SSH git auth
+# alone cannot change repo metadata). Commands below are exact.
+
+## Description
+SmoothROM v21 for Lava Play Ultra 5G (lxx521 / MT6878, Android 15, KernelSU): systemless tuning module, fabricated glass overlay, TrustKernel FBE decryption patches.
+
+## Topics
+lxx521, mt6878, android-15, kernelsu, erofs, trustkernel, twrp, orangefox
+
+## Apply with GitHub CLI (once authenticated)
+gh auth login
+gh repo edit bigfguy8/LXX521-SmoothROM \
+  --description "SmoothROM v21 for Lava Play Ultra 5G (lxx521 / MT6878, Android 15, KernelSU): systemless tuning module, fabricated glass overlay, TrustKernel FBE decryption patches." \
+  --add-topic lxx521 \
+  --add-topic mt6878 \
+  --add-topic android-15 \
+  --add-topic kernelsu \
+  --add-topic erofs \
+  --add-topic trustkernel \
+  --add-topic twrp \
+  --add-topic orangefox
+
+## Verify
+gh repo view bigfguy8/LXX521-SmoothROM --json description,repositoryTopics

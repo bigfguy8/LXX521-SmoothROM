@@ -5,8 +5,9 @@ Unofficial performance, debloat, battery and iOS-Liquid-Glass module set for the
 **KernelSU**. Packages are repacked from **stock SW_V13** partition images;
 no partition is modified by the module itself.
 
-- **Repository:** <https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521>
-- **Source repo:** <https://github.com/bigfguy8/LXX521-SmoothROM-v2.1>
+- **This repo:** <https://github.com/bigfguy8/LXX521-SmoothROM>
+- **Related TWRP/OrangeFox tree:** <https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521>
+- **KernelSU root project:** <https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521-KernelSU>
 - **Target device:** Lava Play Ultra 5G — lxx521, MediaTek Dimensity 7300 (MT6878)
 - **Platform:** Android 15 / AP3A.240905.015.A2 / kernel 6.1.115-android14-11 / KernelSU
 - **Base:** LAVA_LXX521_SW_V13_HW_V1.0_20260811 (stock)

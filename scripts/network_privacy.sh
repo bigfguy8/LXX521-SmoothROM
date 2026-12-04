@@ -1,12 +1,15 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC2046,SC2086
 set -eu
-# SDK detection (inherited from service.sh; re-detected on direct launch).
 [ -f "${0%/*}/sdk_compat.sh" ] && . "${0%/*}/sdk_compat.sh"
-smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk 2>/dev/null || echo 0)
-log() { echo "[NET_PRIVACY] SDK=$SMOOTHROM_SDK $*"; }
-settings put global private_dns_mode hostname 2>/dev/null || true
-settings put global private_dns_specifier dns.google 2>/dev/null || true
+smoothrom_detect_sdk 2>/dev/null || true
+[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
+[ -f "${0%/*}/network_common.sh" ] && . "${0%/*}/network_common.sh"
+LOG=/cache/network_privacy.log
+log() { smoothrom_log_rotate "$LOG" "[NET_PRIVACY] $* (SDK=${SMOOTHROM_SDK:-unknown})"; }
+
+# Share the user-selected DNS provider with network_optimizer.sh.
+DNS_PROVIDER=$(smoothrom_dns_apply)
 settings put global captive_portal_detection_enabled 0 2>/dev/null || true
 settings put global captive_portal_mode 0 2>/dev/null || true
 settings put global wifi_scan_always_enabled 0 2>/dev/null || true
@@ -19,8 +22,4 @@ if [ "${SMOOTHROM_SDK36:-0}" != "1" ]; then
 fi
 settings put secure wifi_scan_always_enabled 0 2>/dev/null || true
 settings put secure bluetooth_scan_always_enabled 0 2>/dev/null || true
-settings put global captive_portal_detection_enabled 0 2>/dev/null || true
-settings put global private_dns_mode hostname 2>/dev/null || true
-settings put global private_dns_specifier dns.google 2>/dev/null || true
-settings put global captive_portal_mode 0 2>/dev/null || true
-log "Network privacy configured"
+log "DNS provider=$DNS_PROVIDER, scanning/captive portal disabled"

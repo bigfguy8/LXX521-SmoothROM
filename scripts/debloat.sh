@@ -13,9 +13,11 @@ echo "=== Debloating LXX521 (SDK=$SMOOTHROM_SDK) ==="
 # Intentionally NOT debloated: Gmail (com.google.android.gm), Google Pay
 # (com.google.android.apps.nbu.paisa.user), Partner Setup and Setup Wizard —
 # kept enabled so sign-in, payments and first-boot setup keep working.
+# Also kept enabled by user request: Google Clock (com.google.android.deskclock),
+# Google Photos (com.google.android.apps.photos), Calculator
+# (com.google.android.calculator) and Calendar (com.google.android.calendar).
 BLOAT_PACKAGES="
 com.google.android.apps.magazines
-com.google.android.apps.photos
 com.google.android.music
 com.google.android.videos
 com.google.android.youtube
@@ -24,9 +26,6 @@ com.google.android.talk
 com.google.android.apps.docs
 com.google.android.apps.plus
 com.google.android.keep
-com.google.android.calendar
-com.google.android.deskclock
-com.google.android.calculator
 com.google.android.apps.wellbeing
 com.google.android.apps.wallet
 com.google.android.feedback

@@ -72,9 +72,14 @@ jobs:
           grep -F "$canonical" SHA256SUMS.txt
 
       - name: Verify build artifacts
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
-          ls -la *.zip SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
+          set -euo pipefail
+          CANON="LXX521_SmoothROM_v${VERSION}_module_ksu.zip"
+          ls -la "$CANON" SHA256SUMS.txt
+          # Verify only the canonical artifact we just built
+          grep -F "$CANON" SHA256SUMS.txt | sha256sum -c
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

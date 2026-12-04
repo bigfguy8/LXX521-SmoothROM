@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (e.g., 21)'
+        description: 'Version number (e.g., 2.1)'
         required: false
         type: string
 
@@ -30,7 +30,7 @@ jobs:
           if [ -n "${{ github.event.inputs.version }}" ]; then
             VERSION="${{ github.event.inputs.version }}"
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            # Extract version from tag (e.g., refs/tags/v21 -> 21)
+            # Extract version from tag (e.g., refs/tags/v2.1 -> 2.1)
             VERSION="${{ github.ref }}"
             VERSION="${VERSION#refs/tags/v}"
           else

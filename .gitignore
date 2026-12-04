@@ -30,4 +30,4 @@ out/
 *.sha256
 
 # GitHub release-page notes
-RELEASE_NOTES_v21.0.md
+RELEASE_NOTES_2.1.0.md

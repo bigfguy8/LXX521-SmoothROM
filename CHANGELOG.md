@@ -3,7 +3,7 @@
 All notable changes to SmoothROM LXX521 are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
-Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but release tags use `v{major}{minor}` (e.g., v21).
+Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but release tags use `v{major}{minor}` (e.g., v2.1).
 
 ## [Unreleased]
 
@@ -26,7 +26,7 @@ Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but releas
 ### Fixed
 - Removed duplicate code in gaming mode scripts (thermal trip points, cpu_boost settings)
 
-## [v21] — 2026-12-02
+## [2.1] — 2026-12-02
 
 ### Added
 - Atomic entry-level lock in `service.sh` to prevent KernelSU-Next double-invocation race

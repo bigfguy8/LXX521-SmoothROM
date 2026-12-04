@@ -13,7 +13,7 @@ VERSION_FILE="$MODDIR/../VERSION"
 if [ -f "$VERSION_FILE" ]; then
     SMOOTHROM_VERSION="v$(cat "$VERSION_FILE" 2>/dev/null || echo "unknown")"
 else
-    SMOOTHROM_VERSION="v21"
+    SMOOTHROM_VERSION="v2.1"
 fi
 
 log() {

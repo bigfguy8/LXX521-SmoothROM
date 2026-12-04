@@ -1,5 +1,5 @@
 # ============================================================
-# SmoothROM v21 — commands you can copy and paste
+# SmoothROM 2.1 — commands you can copy and paste
 # LXX521 / MT6878 / Android 15 / KernelSU
 # Repo: https://github.com/bigfguy8/LXX521-SmoothROM
 # TWRP tree: https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521
@@ -8,12 +8,12 @@
 # ------------------------------------------------------------
 # 1. Get the project off the phone
 # ------------------------------------------------------------
-adb pull /sdcard/LXX521_SmoothROM_v21_Complete_Project/ C:\Users\bigf\LXX521_SmoothROM_v21_Complete_Project\
+adb pull /sdcard/LXX521_SmoothROM_2.1_Complete_Project/ C:\Users\bigf\LXX521_SmoothROM_2.1_Complete_Project\
 
 # ------------------------------------------------------------
 # 2. Check the hashes before doing anything else
 # ------------------------------------------------------------
-cd C:\Users\bigf\LXX521_SmoothROM_v21_Complete_Project
+cd C:\Users\bigf\LXX521_SmoothROM_2.1_Complete_Project
 
 # Git Bash (all six should say OK):
 sha256sum -c SHA256SUMS.txt
@@ -25,7 +25,7 @@ certutil -hashfile LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip SHA256
 # ------------------------------------------------------------
 # 3. All six expected hashes, in one place
 # ------------------------------------------------------------
-# fixed_v21                3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127
+# fixed_2.1                3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127
 # all_in_one               4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532
 # universal_ota_safe       1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e
 # root_module              022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd
@@ -36,9 +36,9 @@ certutil -hashfile LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip SHA256
 # ------------------------------------------------------------
 # 4. Flash
 # ------------------------------------------------------------
-adb sideload LXX521_SmoothROM_20261202_fixed_v21.zip              # full ROM
-adb sideload LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip  # after an OTA
-adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip         # auto-detect
+adb sideload LXX521_SmoothROM_20261202_fixed_2.1.zip              # full ROM
+adb sideload LXX521_SmoothROM_20261202_2.1_universal_ota_safe.zip  # after an OTA
+adb sideload LXX521_SmoothROM_20261202_2.1_all_in_one.zip         # auto-detect
 adb sideload LXX521_Stock_Rollback_20261202.zip                   # if you need to go back
 
 # Modules: KernelSU app -> Modules -> Install from storage ->
@@ -55,12 +55,12 @@ adb shell "cat /proc/swaps | grep zram0"
 adb shell "pm list packages -e | grep -E 'mediatek.telephony|mediatek.ims|mms.service'"
 adb shell "cat /cache/display_freq_cap.log | tail"     # 1.5 doze / 2.5 awake
 adb shell "dmesg | grep -i erofs.*error"               # should be empty
-adb shell "ps -A | grep smoothrom-v21/system/bin"      # one copy of each
+adb shell "ps -A | grep smoothrom-2.1/system/bin"      # one copy of each
 
 # ------------------------------------------------------------
 # 6. Git (SSH is already set up in Termux)
 # ------------------------------------------------------------
-cd /sdcard/LXX521_SmoothROM_v21_Complete_Project
+cd /sdcard/LXX521_SmoothROM_2.1_Complete_Project
 git remote -v
 # origin  git@github.com:bigfguy8/LXX521-SmoothROM.git
 git add README.md RELEASE_NOTES.md PC_COMMANDS.txt SHA256SUMS.txt

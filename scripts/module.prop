@@ -1,7 +1,7 @@
 id=smoothrom-lxx521
 name=SmoothROM LXX521
-version=v21
-versionCode=21
+version=v2.1
+versionCode=210
 author=bigfguy8
 description=Systemless tuning module for Lava Play Ultra 5G (MT6878/Dimensity 7300, Android 15, KernelSU). Battery, thermal, RAM, gaming, debloat, network, privacy, UI enhancements, and diagnostics. No /system writes (EROFS safe).
 support=https://github.com/bigfguy8/LXX521-SmoothROM

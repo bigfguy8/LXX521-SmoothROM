@@ -1,4 +1,4 @@
-# SmoothROM v21 — Release Notes
+# SmoothROM 2.1 — Release Notes
 
 For the Lava Play Ultra 5G (`lxx521`, MT6878, Android 15, KernelSU). Built from
 stock SW_V13 (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`).
@@ -14,10 +14,10 @@ Six ZIPs. Hashes are in `SHA256SUMS.txt` — `sha256sum -c SHA256SUMS.txt` gives
 
 | ZIP | SHA-256 | What it does |
 |-----|---------|--------------|
-| `LXX521_SmoothROM_20261202_fixed_v21.zip` | `3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127` | Full ROM, 7 stock partitions + mods |
-| `LXX521_SmoothROM_20261202_v21_all_in_one.zip` | `4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532` | Detects KernelSU / Magisk / recovery |
-| `LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip` | `1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e` | OTA-safe, no partition images |
-| `LXX521_SmoothROM_20261202_v21_root_module.zip` | `022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd` | Basic root module |
+| `LXX521_SmoothROM_20261202_fixed_2.1.zip` | `3d1f259d837d217d56adff73412b1a7a980add29e232c630c56e6b614b3d0127` | Full ROM, 7 stock partitions + mods |
+| `LXX521_SmoothROM_20261202_2.1_all_in_one.zip` | `4b6fec71843a22a3708dc6b832e5bba481de16b482eb93f7eded5e5ab5c61532` | Detects KernelSU / Magisk / recovery |
+| `LXX521_SmoothROM_20261202_2.1_universal_ota_safe.zip` | `1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e` | OTA-safe, no partition images |
+| `LXX521_SmoothROM_20261202_2.1_root_module.zip` | `022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd` | Basic root module |
 | `LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip` | `252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa` | The full KernelSU module |
 | `LXX521_Stock_Rollback_20261202.zip` | `584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53` | Emergency rollback, 7 stock partitions |
 
@@ -52,9 +52,9 @@ was only built for verification; it was never flashed.
 ## Installing
 
 ```bash
-adb sideload LXX521_SmoothROM_20261202_fixed_v21.zip              # full ROM
-adb sideload LXX521_SmoothROM_20261202_v21_universal_ota_safe.zip  # after OTA
-adb sideload LXX521_SmoothROM_20261202_v21_all_in_one.zip         # auto-detect
+adb sideload LXX521_SmoothROM_20261202_fixed_2.1.zip              # full ROM
+adb sideload LXX521_SmoothROM_20261202_2.1_universal_ota_safe.zip  # after OTA
+adb sideload LXX521_SmoothROM_20261202_2.1_all_in_one.zip         # auto-detect
 ```
 
 Modules: KernelSU app → Modules → Install from storage → choose the ZIP →

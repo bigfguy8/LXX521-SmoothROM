@@ -12,6 +12,9 @@ cd "$SCRIPT_DIR"
 VERSION=$(cat VERSION 2>/dev/null || echo "21")
 DATE=$(date +%Y%m%d)
 
+# Compute versionCode from VERSION (e.g., 2.1 -> 210 by stripping dots and multiplying by 10)
+VERSION_CODE=$(( ${VERSION//./} * 10 ))
+
 echo "Building SmoothROM v${VERSION} (${DATE})"
 
 # Module directory structure
@@ -33,7 +36,7 @@ done
 
 # Copy module.prop and update version
 echo "Generating module.prop..."
-sed "s/version=v[0-9]*/version=v${VERSION}/; s/versionCode=[0-9]*/versionCode=${VERSION}/" scripts/module.prop > "$MODULE_PROP"
+sed "s/version=v.*/version=v${VERSION}/; s/versionCode=[0-9]*/versionCode=${VERSION_CODE}/" scripts/module.prop > "$MODULE_PROP"
 
 # Copy VERSION file
 cp VERSION "$VERSION_FILE"

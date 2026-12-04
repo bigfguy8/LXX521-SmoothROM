@@ -1,4 +1,4 @@
-# SmoothROM v21 — LXX521
+# SmoothROM 2.1 — LXX521
 
 Hey. This is a small, unofficial KernelSU module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300, Android 15). Built from stock SW_V13.
 
@@ -47,11 +47,11 @@ su -c "cat /data/local/tmp/smoothrom_privacy_guard.pid" # live PID
 
 ```bash
 # Update version
-echo 22 > VERSION
+echo 2.1 > VERSION
 
 # Build
 ./build.sh
-# Output: LXX521_SmoothROM_YYYYMMDD_v22_full_features_ksu_module.zip + .sha256
+# Output: LXX521_SmoothROM_YYYYMMDD_v2.1_full_features_ksu_module.zip + .sha256
 ```
 
 The `VERSION` file is the single source of truth. `build.sh` injects it into the ZIP name, `module.prop`, and the internal `VERSION` file.

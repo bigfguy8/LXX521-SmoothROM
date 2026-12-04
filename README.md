@@ -47,6 +47,13 @@ adb shell "cmd overlay list | grep ios_glass"           # four [x] lines
 su -c "cat /data/local/tmp/smoothrom_privacy_guard.pid" # live PID
 ```
 
+Or run the full on-device health check (all privileged commands wrapped in `su -c`):
+
+```bash
+./check_smoothrom.sh
+# Reports: module, 4 [x] overlays, daemons, live lock PIDs, log tail, telephony
+```
+
 ## Build your own
 
 ```bash

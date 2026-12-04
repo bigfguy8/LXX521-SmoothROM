@@ -1,11 +1,18 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC2046,SC2086,SC2221,SC2222
 set -eu
-log() { echo "[BATT_OPT] $*"; }
-for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -f "$cpu" ] && echo schedutil > "$cpu" 2>/dev/null || true; done
-[ -f /sys/devices/system/cpu/cpufreq/schedutil/up_rate_limit_us ] && echo 500000 > /sys/devices/system/cpu/cpufreq/schedutil/up_rate_limit_us 2>/dev/null || true
-[ -f /sys/devices/system/cpu/cpufreq/schedutil/down_rate_limit_us ] && echo 2000000 > /sys/devices/system/cpu/cpufreq/schedutil/down_rate_limit_us 2>/dev/null || true
-[ -f /sys/devices/system/cpu/cpufreq/schedutil/iowait_boost_enable ] && echo 0 > /sys/devices/system/cpu/cpufreq/schedutil/iowait_boost_enable 2>/dev/null || true
+[ -f "${0%/*}/sdk_compat.sh" ] && . "${0%/*}/sdk_compat.sh"
+smoothrom_detect_sdk 2>/dev/null || true
+[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
+LOG=/cache/battery_optimize.log
+log() { smoothrom_log_rotate "$LOG" "[BATT_OPT] $* (SDK=${SMOOTHROM_SDK:-unknown})"; }
+for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do smoothrom_write "$cpu" schedutil; done
+for g in $(smoothrom_governor_dirs); do
+    smoothrom_write "$g/rate_limit_us" 1000
+    smoothrom_write "$g/up_rate_limit_us" 500000
+    smoothrom_write "$g/down_rate_limit_us" 2000000
+    smoothrom_write "$g/iowait_boost_enable" 0
+done
 for gpu in /sys/class/devfreq/*/governor; do [ -f "$gpu" ] && echo simple_ondemand > "$gpu" 2>/dev/null || true; done
 for gpu in /sys/class/devfreq/*/max_freq; do [ -f "$gpu" ] && echo 600000000 > "$gpu" 2>/dev/null || true; done
 [ -f /sys/module/cpu_boost/parameters/enabled ] && echo 0 > /sys/module/cpu_boost/parameters/enabled 2>/dev/null || true

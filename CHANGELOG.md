@@ -26,6 +26,25 @@ Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but releas
 ### Fixed
 - Removed duplicate code in gaming mode scripts (thermal trip points, cpu_boost settings)
 
+## [2.1.4] — 2026-12-04
+
+### Added
+- New `scripts/tuning_compat.sh`: runtime discovery helpers for cpufreq policies, governor tuning dirs (`schedutil`/`sugov_ext`), charging state, max CPU thermal temperature, physical I/O queue selection, and size-capped log writes. No hardcoded cluster paths.
+- Charging-state awareness in `display_freq_cap.sh` and `thermal_monitor.sh`: the big-cluster cap relaxes when charging **and** CPU temp is below `SMOOTHROM_SAFE_TEMP_MC` (default 45000 mc); hot silicon keeps the conservative cap.
+
+### Changed / Fixed
+- `ram_management.sh`: dynamic ZRAM sizing from MemTotal (half of RAM, 512 MiB–6 GiB), lz4 selected dynamically, swapoff before reset/disksize (the old write silently failed while zram was active), charging-aware swappiness (10 charging / 20 battery), governor tuning across all discovered policies/dirs, and bfq/mq-deadline per physical I/O queue.
+- Fixed mksh 32-bit arithmetic overflow in ZRAM byte calculation (now computed via awk).
+- `gaming_mode.sh`, `99-battery-optimize`, `thermal_guard.sh`: dynamic policy/thermal discovery via shared helpers; removed hardcoded `schedutil` global path and `thermal_zone0` assumptions.
+- `build.sh`: package **all** scripts including extensionless `99-battery-optimize` and shared helpers — previously that script was silently omitted and never ran.
+- Log rotation at 256 KiB with one `.1` generation applied to `display_freq_cap.log`, `thermal.log`, `ram_management.log`, `battery_optimize.log`, `battery_health.log`, `wake_locks.log`, `boot_analysis.log`, `gaming_mode.log`, `crash_collector.log`; crash artifacts pruned after 7 days.
+- ZIP checksum: `34ecebf9a0ed302aa3d5db68dbbaa09e35ea26183ca32b0c5502252eeb9fb517`.
+
+### Verified (live, no reboot)
+- ShellCheck clean (warnings/errors) + `sh -n` on every script.
+- On SDK 35: daemons, lock PIDs, 4 `[x]` overlays intact; zram disksize 2850734080 bytes, swap active, swappiness 20, policy4 rate_limit 1000, `sda` scheduler `bfq`.
+- ZRAM fix applied live via `su -c` without rebooting the device.
+
 ## [2.1.3] — 2026-12-04
 
 ### Added

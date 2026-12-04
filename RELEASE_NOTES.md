@@ -1,15 +1,15 @@
-# SmoothROM 2.1 (v2.1.3 hotfix) — Release Notes
+# SmoothROM 2.1 (v2.1.4 hotfix) — Release Notes
 
 For the Lava Play Ultra 5G (`lxx521`, MT6878). Supports **Android 15 (SDK 35)** and **Android 16 (SDK 36+)** with SDK-aware guards. Built from
 stock SW_V13 (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`).
 
-> **Use the [v2.1.3 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.3).** It adds Android 16 support on top of the earlier hotfixes (root `service.sh`, single-instance locks, trap-exit on INT/TERM, correct VERSION path). Module version stays `v2.1` / `versionCode=210`.
+> **Use the [v2.1.4 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.4).** It adds dynamic MT6878 tuning (cpufreq governor params, ZRAM, I/O queues), charging-aware caps and log rotation on top of Android 15 + 16 support and earlier hotfixes. Module version stays `v2.1` / `versionCode=210`.
 
 ## Hotfix artifact (use this one)
 
 | ZIP | SHA-256 | What it does |
 |-----|---------|--------------|
-| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` | `74c99b7757cbc7068dacdf4693466c890f857dc76245eabb20c6b1b166b7745c` | Working KernelSU module — root `service.sh`, single-instance locks, trap fixes, correct VERSION path, Android 15 + 16 support |
+| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` | `34ecebf9a0ed302aa3d5db68dbbaa09e35ea26183ca32b0c5502252eeb9fb517` | Working KernelSU module — dynamic MT6878 tuning, charging-aware caps, rotating logs, Android 15 + 16 support |
 
 `ios-glass-overlay-1.0.zip` needs **no version upgrade** — version 1.0, four `[x]` overlays. Its `service.sh` was made SDK 36+ aware (overlay probe + `--user 0` enable fallback); updated source lives in `ios-glass-overlay/`.
 

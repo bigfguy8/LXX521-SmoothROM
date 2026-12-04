@@ -30,7 +30,7 @@ certutil -hashfile LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip SHA256
 # universal_ota_safe       1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e
 # root_module              022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd
 # FULL_FEATURES_KSU_module 252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
-# v2.1.3 FIXED module      74c99b7757cbc7068dacdf4693466c890f857dc76245eabb20c6b1b166b7745c  <-- use this one
+# v2.1.4 FIXED module      34ecebf9a0ed302aa3d5db68dbbaa09e35ea26183ca32b0c5502252eeb9fb517  <-- use this one
 # Stock_Rollback           584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53
 # ios-glass-overlay-1.0.zip b1a145b63aa58fedb6eb086d86c3d6efb428a305c149d3e661707473707f1083
 
@@ -43,7 +43,7 @@ adb sideload LXX521_SmoothROM_20261202_2.1_all_in_one.zip         # auto-detect
 adb sideload LXX521_Stock_Rollback_20261202.zip                   # if you need to go back
 
 # Modules: KernelSU app -> Modules -> Install from storage ->
-#   LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip (v2.1.3, Android 15+16) -> reboot
+#   LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip (v2.1.4, Android 15+16) -> reboot
 #   ios-glass-overlay-1.0.zip -> reboot (systemless, no /system writes, no upgrade needed)
 # Check the overlays:
 adb shell "cmd overlay list | grep ios_glass"

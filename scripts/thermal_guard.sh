@@ -1,6 +1,10 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043
 
+[ -f "${0%/*}/sdk_compat.sh" ] && . "${0%/*}/sdk_compat.sh"
+smoothrom_detect_sdk 2>/dev/null || true
+[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
+
 THERMAL_BASE="/sys/class/thermal"
 CPU_ZONE=""
 if [ -d "$THERMAL_BASE" ]; then
@@ -16,12 +20,13 @@ if [ -d "$THERMAL_BASE" ]; then
     done
 fi
 if [ -n "$CPU_ZONE" ] && [ -d "$CPU_ZONE" ]; then
-    [ -f "$CPU_ZONE/trip_point_0_temp" ] && echo 65000 > "$CPU_ZONE/trip_point_0_temp" 2>/dev/null || true
-    [ -f "$CPU_ZONE/trip_point_1_temp" ] && echo 70000 > "$CPU_ZONE/trip_point_1_temp" 2>/dev/null || true
-    echo "[THERMAL] Dynamic zone configured: 65°C/70°C"
+    smoothrom_write "$CPU_ZONE/trip_point_0_temp" 65000
+    smoothrom_write "$CPU_ZONE/trip_point_1_temp" 70000
+    smoothrom_log_rotate /cache/thermal.log "[THERMAL] Dynamic zone configured: 65C/70C ($CPU_ZONE, SDK=${SMOOTHROM_SDK:-unknown})"
 else
-    [ -f /sys/class/thermal/thermal_zone0/trip_point_0_temp ] && echo 65000 > /sys/class/thermal/thermal_zone0/trip_point_0_temp 2>/dev/null || true
-    [ -f /sys/class/thermal/thermal_zone0/trip_point_1_temp ] && echo 70000 > /sys/class/thermal/thermal_zone0/trip_point_1_temp 2>/dev/null || true
+    smoothrom_write /sys/class/thermal/thermal_zone0/trip_point_0_temp 65000
+    smoothrom_write /sys/class/thermal/thermal_zone0/trip_point_1_temp 70000
+    smoothrom_log_rotate /cache/thermal.log "[THERMAL] zone0 fallback configured"
 fi
-for gpu in /sys/class/devfreq/*/max_freq; do [ -f "$gpu" ] && echo 600000000 > "$gpu" 2>/dev/null || true; done
-echo "Thermal guard configured"
+for gpu in /sys/class/devfreq/*/max_freq; do smoothrom_write "$gpu" 600000000; done
+smoothrom_log_rotate /cache/thermal.log "Thermal guard configured"

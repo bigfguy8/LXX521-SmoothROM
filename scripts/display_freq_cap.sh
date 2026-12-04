@@ -1,33 +1,40 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043,SC2046,SC2086
 # Display-Aware Big-Cluster Frequency Cap (single instance, guarded by run_script_once)
-# When display is OFF/DOZE  -> cap policy4 scaling_max_freq to ~1.5 GHz (mid-tier)
-# When display is ON/AWAKE  -> restore stock max (cpuinfo_max_freq, 2.5 GHz)
+# Display OFF/DOZE -> cap the discovered big policy to ~1.5 GHz (mid-tier).
+# Display ON/AWAKE -> restore that policy's stock max (2.5 GHz on LXX521).
+# Charging + cool -> relax the cap; charging + hot -> keep normal capping.
 
 # SDK detection (inherited from service.sh; re-detected on direct launch).
 [ -f "${0%/*}/sdk_compat.sh" ] && . "${0%/*}/sdk_compat.sh"
-smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk 2>/dev/null || echo 0)
+smoothrom_detect_sdk 2>/dev/null || true
+# Dynamic policy / charging / thermal / log-rotation helpers.
+[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
 
 LOG=/cache/display_freq_cap.log
+SAFE_TEMP_MC=${SMOOTHROM_SAFE_TEMP_MC:-45000}
 
-# Capability-based cpufreq policy discovery: Android 16 kernels may expose a
-# different policy layout than policy4. Prefer policy4 (LXX521/Android 15),
-# otherwise pick the first usable policy. Never hard-fail if sysfs is absent.
-POLICY=/sys/devices/system/cpu/cpufreq/policy4
-if [ ! -f "$POLICY/scaling_max_freq" ] || [ ! -f "$POLICY/cpuinfo_max_freq" ]; then
-    for _p in /sys/devices/system/cpu/cpufreq/policy*; do
-        if [ -f "$_p/scaling_max_freq" ] && [ -f "$_p/cpuinfo_max_freq" ]; then
-            POLICY=$_p
-            break
-        fi
-    done
-    unset _p
+# Discover the big cluster by highest cpuinfo_max_freq — no hardcoded policy4.
+BIG=""
+BEST=0
+for _p in $(smoothrom_policies); do
+    _m=$(cat "$_p/cpuinfo_max_freq" 2>/dev/null || echo 0)
+    case "$_m" in ''|*[!0-9]*) continue ;; esac
+    if [ "$_m" -gt "$BEST" ]; then BEST=$_m; BIG=$_p; fi
+done
+[ -z "$BIG" ] && [ -f /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq ] && BIG=/sys/devices/system/cpu/cpufreq/policy4
+
+if [ -n "$BIG" ]; then
+    MAXF=$BIG/scaling_max_freq
+    HWMAX=$BIG/cpuinfo_max_freq
+    AVAIL=$BIG/scaling_available_frequencies
+else
+    MAXF=/sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq
+    HWMAX=/sys/devices/system/cpu/cpufreq/policy4/cpuinfo_max_freq
+    AVAIL=/sys/devices/system/cpu/cpufreq/policy4/scaling_available_frequencies
 fi
-MAXF=$POLICY/scaling_max_freq
-HWMAX=$POLICY/cpuinfo_max_freq
-AVAIL=$POLICY/scaling_available_frequencies
 
-# Pick the mid-tier cap from available frequencies (prefer 1500000, then 1400000)
+# Pick the mid-tier cap from available frequencies (prefer 1500000, then 1400000).
 CAP=0
 for f in $(cat "$AVAIL" 2>/dev/null); do
     if [ "$f" = "1500000" ]; then CAP=1500000; break; fi
@@ -37,7 +44,7 @@ if [ "$CAP" = "0" ]; then
         if [ "$f" = "1400000" ]; then CAP=1400000; break; fi
     done
 fi
-[ "$CAP" = "0" ] && CAP=1500000   # fallback
+[ "$CAP" = "0" ] && CAP=1500000
 
 STOCK=$(cat "$HWMAX" 2>/dev/null)
 [ -z "$STOCK" ] && STOCK=$(cat "$MAXF" 2>/dev/null)
@@ -55,12 +62,12 @@ else
 fi
 echo "$$" > "$LOCKDIR/pid"
 
-log() { echo "$(date): $*" >> "$LOG"; }
+log() { smoothrom_log_rotate "$LOG" "$(date): $*"; }
 
 restore_stock() {
     if [ -f "$MAXF" ] && [ -n "$STOCK" ]; then
-        echo "$STOCK" > "$MAXF" 2>/dev/null || true
-        log "display ON -> restored scaling_max_freq=$STOCK (cap=$CAP)"
+        printf '%s\n' "$STOCK" > "$MAXF" 2>/dev/null || true
+        log "display ON/charging -> restored scaling_max_freq=$STOCK (cap=$CAP)"
     fi
 }
 
@@ -70,7 +77,7 @@ restore_stock() {
 trap 'restore_stock; rm -rf "$LOCKDIR"' EXIT
 trap 'restore_stock; rm -rf "$LOCKDIR"; exit 0' INT TERM
 
-log "=== display_freq_cap started (cap=$CAP, stock=$STOCK, policy=$POLICY, SDK=$SMOOTHROM_SDK) ==="
+log "=== display_freq_cap started (cap=$CAP, stock=$STOCK, policy=$BIG, SDK=${SMOOTHROM_SDK:-unknown}, safe_temp=${SAFE_TEMP_MC}mc) ==="
 STATE=""
 
 # Wakefulness detection: Android 15 uses dumpsys power / mWakefulness.
@@ -96,17 +103,34 @@ detect_wake_state() {
 }
 
 while true; do
-    NEW=$(detect_wake_state)
+    # Charging while cool relaxes the cap; hot silicon keeps the normal cap.
+    if smoothrom_is_charging; then
+        _temp=$(smoothrom_max_cpu_temp_mc)
+        if [ "$_temp" -lt "$SAFE_TEMP_MC" ]; then
+            NEW=CHARGING_FAST
+        else
+            NEW=$(detect_wake_state)
+        fi
+    else
+        NEW=$(detect_wake_state)
+    fi
 
     if [ "$NEW" != "$STATE" ]; then
-        if [ "$NEW" = "OFF" ]; then
-            if [ -f "$MAXF" ]; then
-                echo "$CAP" > "$MAXF" 2>/dev/null || true
-                log "display OFF/DOZE -> capped scaling_max_freq=$CAP (now $(cat "$MAXF" 2>/dev/null))"
-            fi
-        else
-            restore_stock
-        fi
+        case "$NEW" in
+            OFF)
+                if [ -f "$MAXF" ]; then
+                    printf '%s\n' "$CAP" > "$MAXF" 2>/dev/null || true
+                    log "display OFF/DOZE -> capped scaling_max_freq=$CAP (now $(cat "$MAXF" 2>/dev/null))"
+                fi
+                ;;
+            CHARGING_FAST)
+                restore_stock
+                log "charging + CPU ${_temp}mc < ${SAFE_TEMP_MC}mc -> cap relaxed"
+                ;;
+            *)
+                restore_stock
+                ;;
+        esac
         STATE="$NEW"
     fi
 

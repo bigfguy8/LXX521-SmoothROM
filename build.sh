@@ -27,10 +27,12 @@ VERSION_FILE="${MODULE_DIR}/VERSION"
 rm -rf "$MODULE_DIR"
 mkdir -p "$BIN_DIR"
 
-# Copy scripts to module bin
+# Copy scripts to module bin (include extensionless scripts like
+# 99-battery-optimize and shared helpers; skip only module.prop).
 echo "Copying scripts..."
-for script in scripts/*.sh; do
+for script in scripts/*; do
     [ -f "$script" ] || continue
+    [ "$(basename "$script")" = "module.prop" ] && continue
     cp "$script" "$BIN_DIR/"
 done
 

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (e.g., 2.1)'
+        description: 'Version number (e.g., 2.2.0)'
         required: false
         type: string
 
@@ -30,7 +30,7 @@ jobs:
           if [ -n "${{ github.event.inputs.version }}" ]; then
             VERSION="${{ github.event.inputs.version }}"
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            # Extract version from tag (e.g., refs/tags/v2.1 -> 2.1)
+            # Extract version from tag (e.g., refs/tags/v2.2.0 -> 2.2.0)
             VERSION="${{ github.ref }}"
             VERSION="${VERSION#refs/tags/v}"
           else
@@ -46,18 +46,33 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
 
+      # build.sh creates a date-stamped ZIP and a .sha256 sidecar. Rename to a
+      # stable canonical name so every release has ONE module artifact whose
+      # filename matches SHA256SUMS.txt. Never publish both variants.
+      - name: Normalize release artifacts
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          set -euo pipefail
+          stamped=$(ls LXX521_SmoothROM_*_v${VERSION}_full_features_ksu_module.zip)
+          canonical="LXX521_SmoothROM_v${VERSION}_module_ksu.zip"
+          mv "$stamped" "$canonical"
+          rm -f ./*.sha256
+          sed -i "s/  ${stamped}\$/  ${canonical}/" SHA256SUMS.txt
+          grep -F "$canonical" SHA256SUMS.txt
+
       - name: Verify build artifacts
         run: |
-          ls -la *.zip *.sha256
-          sha256sum -c *.sha256
+          ls -la *.zip SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: smoothrom-module-v${{ steps.version.outputs.VERSION }}
           path: |
-            *.zip
-            *.sha256
+            LXX521_SmoothROM_v${{ steps.version.outputs.VERSION }}_module_ksu.zip
+            SHA256SUMS.txt
 
   release:
     name: Create GitHub Release
@@ -76,22 +91,27 @@ jobs:
         run: |
           VERSION="${{ needs.build.outputs.VERSION }}"
           DATE=$(date +%Y%m%d)
+          CANON="LXX521_SmoothROM_v${VERSION}_module_ksu.zip"
           cat <<EOF > release_notes.md
           ## SmoothROM v${VERSION} — LXX521
-          
+
           **Date:** ${DATE}
           **Base:** Stock SW_V13 (LAVA_LXX521_SW_V13_HW_V1.0_20260811)
           **Device:** Lava Play Ultra 5G (MT6878/Dimensity 7300, Android 15)
           **Root:** KernelSU (LKM, KMI android14-6.1)
-          
+
           ### Module
-          - `LXX521_SmoothROM_${DATE}_v${VERSION}_full_features_ksu_module.zip`
-          
+          - \`${CANON}\`
+
           ### Checksums
+          \`\`\`
           EOF
-          cat release-assets/*.sha256 >> release_notes.md
+          grep -F "$CANON" release-assets/SHA256SUMS.txt >> release_notes.md
+          echo '```' >> release_notes.md
           cat release_notes.md
 
+      # Publish ONLY the canonical ZIP and SHA256SUMS.txt. No timestamped
+      # ZIPs, no .sha256 sidecars -> no duplicate assets on the release.
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
@@ -99,8 +119,8 @@ jobs:
           name: "SmoothROM v${{ needs.build.outputs.VERSION }} — LXX521"
           body_path: release_notes.md
           files: |
-            release-assets/*.zip
-            release-assets/*.sha256
+            release-assets/LXX521_SmoothROM_v${{ needs.build.outputs.VERSION }}_module_ksu.zip
+            release-assets/SHA256SUMS.txt
           draft: false
           prerelease: false
         env:

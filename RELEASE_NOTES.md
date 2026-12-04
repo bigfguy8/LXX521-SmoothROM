@@ -2,7 +2,8 @@
 
 For the **Lava Play Ultra 5G** (`lxx521`, MT6878). Android 15 (SDK 35) and Android 16 (SDK 36+). Root: KernelSU-Next. Base firmware: **SW_V13** (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`) — required for the bundled patched `init_boot.img`.
 
-Repo: https://github.com/bigfguy8/LXX521-SmoothROM
+Repo: https://github.com/bigfguy8/LXX521-SmoothROM  
+**Release:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.0-clean — canonical artifacts (the old immutable `v2.2.0` release had duplicate CI ZIPs).
 
 ## Three ways to flash
 

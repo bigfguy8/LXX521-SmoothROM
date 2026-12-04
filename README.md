@@ -3,6 +3,8 @@
 Unofficial KernelSU-Next module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300). Supports **Android 15 (SDK 35)** and **Android 16 (SDK 36+)** with runtime guards. Built from stock **SW_V13** (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`) — **this firmware is required** for the bundled patched `init_boot.img`.
 
 > ⚠️ Use **v2.2.0**. The original v2.1 ZIP is broken (no root `service.sh`). Module version `v2.2.0`, `versionCode=2200`.
+>
+> **Download:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.0-clean — the canonical release with exactly the 6 artifacts in `SHA256SUMS.txt`. The old `v2.2.0` release was immutable and carried two duplicate CI ZIPs; do not use it.
 
 ## What you get
 

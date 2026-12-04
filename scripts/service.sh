@@ -202,7 +202,6 @@ run_script "battery_health_logger.sh"
 run_script "thermal_monitor.sh"
 run_script "wake_lock_detector.sh"
 run_script "boot_analyzer.sh"
-run_script "crash_collector.sh"
 run_script "logcat_persistent.sh"
 
 # Debloat runs after boot settles (30s)

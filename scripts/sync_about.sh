@@ -65,6 +65,8 @@ set_line() {
 rewrite_urls "$REPO_DIR/README.md"
 rewrite_urls "$REPO_DIR/RELEASE_NOTES.md"
 rewrite_urls "$SCRIPT_DIR/module.prop"
+rewrite_urls "$REPO_DIR/ios-glass-overlay/module.prop"
+rewrite_urls "$REPO_DIR/systemui-liquid-glass/module.prop"
 
 sed -i "1s|.*|# SmoothROM 2.2.0 — LXX521 ($TAG)|" "$REPO_DIR/README.md"
 sed -i "1s|.*|# SmoothROM 2.2.0 ($TAG) — Release Notes|" "$REPO_DIR/RELEASE_NOTES.md"
@@ -74,4 +76,29 @@ set_line "$REPO_DIR/README.md" '> **Download:**' \
 set_line "$REPO_DIR/RELEASE_NOTES.md" '**Release:**' "**Release:** $URL"
 set_line "$SCRIPT_DIR/module.prop" 'release=' "release=$URL"
 
-echo "Synced About/release metadata to $TAG ($URL)"
+# GitHub About / repository description. Always derive it from the active tag
+# and VERSION file so it can never go stale. Remote update is enabled by CI
+# via SMOOTHROM_SYNC_GH_DESCRIPTION=1; local runs stay harmless.
+VERSION=$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo '2.2.0')
+DESC="SmoothROM $VERSION ($TAG) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support."
+
+# Module metadata descriptions are derived from the same source of truth.
+set_line "$SCRIPT_DIR/module.prop" 'description=' \
+    "description=SmoothROM $VERSION ($TAG): systemless runtime/kernel tuning for LXX521 MT6878, Android 15 & 16+, KernelSU-Next. Battery/thermal/RAM/IO/network, idempotent SystemUI liquid glass overlays. No /system writes (EROFS safe)."
+set_line "$REPO_DIR/ios-glass-overlay/module.prop" 'description=' \
+    "description=SmoothROM $VERSION ($TAG): systemless iOS-style glass overlays via cmd overlay fabricate - SystemUI colors, no /system writes, reversible. LXX521 MT6878 Android 15 & 16+."
+set_line "$REPO_DIR/systemui-liquid-glass/module.prop" 'description=' \
+    "description=SmoothROM $VERSION ($TAG): safe SystemUI-only liquid glass colors via cmd overlay fabricate. No /system writes, no smali, fully reversible. Android 15 & 16+."
+
+if [ -f "$REPO_DIR/REPO_METADATA.txt" ]; then
+    set_line "$REPO_DIR/REPO_METADATA.txt" 'SmoothROM ' "$DESC"
+    set_line "$REPO_DIR/REPO_METADATA.txt" '  --description "SmoothROM' \
+        "  --description \"$DESC\" \\"
+fi
+
+if [ "${SMOOTHROM_SYNC_GH_DESCRIPTION:-0}" = "1" ] && command -v gh >/dev/null 2>&1; then
+    gh repo edit bigfguy8/LXX521-SmoothROM --description "$DESC" >/dev/null 2>&1 \
+        || echo "sync_about.sh: WARN - could not update remote description" >&2
+fi
+
+echo "Synced About/release metadata + descriptions to $TAG ($URL)"

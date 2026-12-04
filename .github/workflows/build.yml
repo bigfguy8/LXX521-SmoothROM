@@ -44,6 +44,8 @@ jobs:
       - name: Sync About & release metadata
         env:
           SMOOTHROM_RELEASE_TAG: v${{ steps.version.outputs.VERSION }}
+          SMOOTHROM_SYNC_GH_DESCRIPTION: '1'
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sh scripts/sync_about.sh
 

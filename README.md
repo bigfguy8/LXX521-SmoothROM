@@ -1,86 +1,63 @@
-# SmoothROM 2.1 — LXX521 (v2.1.4 hotfix release)
+# SmoothROM 2.2.0 — LXX521
 
-Hey. This is a small, unofficial KernelSU module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300). Supports **Android 15 (SDK 35)** and **Android 16 (SDK 36+)**. Built from stock SW_V13.
+Unofficial KernelSU-Next module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300). Supports **Android 15 (SDK 35)** and **Android 16 (SDK 36+)** with runtime guards. Built from stock **SW_V13** (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`) — **this firmware is required** for the bundled patched `init_boot.img`.
 
-> ⚠️ **Use the [v2.1.4 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.4).** It adds dynamic MT6878 tuning (cpufreq governor params, ZRAM, I/O queues), charging-aware frequency caps, and log rotation on top of Android 15 + 16 support and earlier hotfixes. The original v2.1 ZIP is broken — don't use it. Module version stays `v2.1` / `versionCode=210`.
-
-## Why this exists
-
-The phone's system partition is EROFS (read-only), so nothing here writes to `/system`. Root is KernelSU, all tuning runs as a module under `/data/adb`. We don't touch `persist`, `nvram`, `modem`, or `nvdata`. The "Full ROM" ZIP just restores stock partitions if something breaks.
+> ⚠️ Use **v2.2.0**. The original v2.1 ZIP is broken (no root `service.sh`). Module version `v2.2.0`, `versionCode=2200`.
 
 ## What you get
 
-| File | Purpose |
-|------|---------|
-| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` (from **[v2.1.4](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.4)**) | Main KernelSU module (battery, thermal, RAM, gaming, debloat, network, privacy, UI, diagnostics). SHA256 `34ecebf9a0ed302aa3d5db68dbbaa09e35ea26183ca32b0c5502252eeb9fb517` |
-| `ios-glass-overlay-1.0.zip` | Systemless iOS-style glass tint via `cmd overlay fabricate` — no version upgrade needed; SDK 36+ aware source in `ios-glass-overlay/` |
-| `SHA256SUMS.txt` | Checksums — verify before flashing |
+| Artifact | Purpose |
+|----------|---------|
+| `LXX521_SmoothROM_v2.2.0_ALL_IN_ONE_recovery.zip` | **One-click TWRP/OrangeFox flash**: patched `init_boot` (both slots) + both modules |
+| `init_boot.img` + `flash_init_boot_fastboot.sh` | Fastboot option: flash patched init_boot to both A/B slots |
+| `LXX521_SmoothROM_v2.2.0_module_ksu.zip` | KernelSU-Next module: battery, thermal, RAM, I/O, network, gaming, debloat, privacy, UI, diagnostics |
+| `LXX521_iOS_Glass_Overlay_v1.0_ksu.zip` | Systemless iOS-style glass tint (4 fabricated RRO overlays) |
+| `SHA256SUMS.txt` | Verify every artifact before flashing |
 
-**Module features (~20 scripts):**
-- `display_freq_cap.sh` — caps big cluster to 1.5 GHz when screen off, restores 2.5 GHz on wake
-- `gaming_mode.sh` — performance profile toggle (`on`/`off`/`toggle`/`status`)
-- Debloat that leaves telephony alone
-- ZRAM/ZSWAP/KSM tuned, persistent logcat, boot analyzer, crash collector, wakelock detector
-- Atomic locks everywhere — no double daemons, even with KernelSU-Next double-invocation
+## Flash options (choose ONE)
 
-**Recovery patches** (`recovery-patches/`) — TrustKernel TEE decryption for TWRP/OrangeFox (3 patches, 16 blobs verified against SW_V13).
+### Option 1 — All-in-one recovery ZIP (one click)
+1. Copy `LXX521_SmoothROM_v2.2.0_ALL_IN_ONE_recovery.zip` to the phone.
+2. Boot **TWRP/OrangeFox**.
+3. Install → select ZIP → swipe to flash.
+4. Reboot to system.
 
-## Quick start
+The installer verifies the `init_boot` SHA-256, checks that `/data` is **mounted and decrypted** (unlock it in recovery first), verifies both `init_boot_a` and `init_boot_b` block targets exist, then flashes both slots, installs both modules, removes the old conflicting `smoothrom-v21` module and cleans stale locks.
 
+### Option 2 — Fastboot + KernelSU-Next
 ```bash
-# Verify checksum (always) — from the v2.1.4 release
-sha256sum -c SHA256SUMS.txt
-# Expect: 34ecebf9a0ed302aa3d5db68dbbaa09e35ea26183ca32b0c5502252eeb9fb517
-#         LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip
+adb reboot bootloader
+./flash_init_boot_fastboot.sh       # flashes init_boot_a AND init_boot_b
+```
+Boot to system, then in **KernelSU-Next → Modules → Install from storage** install:
+1. `LXX521_SmoothROM_v2.2.0_module_ksu.zip`
+2. `LXX521_iOS_Glass_Overlay_v1.0_ksu.zip`
 
-# Flash module via KernelSU app → Modules → Install from storage
-# Or adb sideload (for full ROM zips)
-adb sideload LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip
+Reboot. The script verifies the checksum first and **does not auto-reboot**.
+
+### Option 3 — Modules only (root already working)
+Install just the two module ZIPs in KernelSU-Next Manager and reboot. No `init_boot` flashing needed.
+
+## Verify before flashing
+```bash
+sha256sum -c SHA256SUMS.txt     # all artifacts must say OK
 ```
 
-## After reboot, check it's alive
+## After boot — health check
+In Termux with `su`, run `check_smoothrom.sh` (included in the repo). It reports SDK/release, active module, four `[x]` iOS Glass overlays, daemon processes, live lock PIDs, log tail and telephony state.
 
-```bash
-adb shell getprop sys.boot_completed                    # 1
-adb shell "cat /cache/display_freq_cap.log | tail"      # 1.5 doze / 2.5 awake
-adb shell "cmd overlay list | grep ios_glass"           # four [x] lines
-su -c "cat /data/local/tmp/smoothrom_privacy_guard.pid" # live PID
-```
-
-Or run the full on-device health check (all privileged commands wrapped in `su -c`):
-
-```bash
-./check_smoothrom.sh
-# Reports: module, 4 [x] overlays, daemons, live lock PIDs, log tail, telephony
-```
-
-## Build your own
-
-```bash
-# Update version
-echo 2.1 > VERSION
-
-# Build
-./build.sh
-# Output: LXX521_SmoothROM_YYYYMMDD_v2.1_full_features_ksu_module.zip + .sha256
-```
-
-The `VERSION` file is the single source of truth. `build.sh` injects it into the ZIP name, `module.prop`, and the internal `VERSION` file. It also places `service.sh` at the **module root** — KernelSU only executes `<module>/service.sh` from there, not the copy in `system/bin`.
-
-## Links
-
-- **Repo:** https://github.com/bigfguy8/LXX521-SmoothROM
-- **TWRP tree:** https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521
-- **KernelSU kernel:** https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521-KernelSU
+## Tuning features (v2.2.0)
+- Dynamic MT6878 discovery: cpufreq policies, `schedutil`/`sugov_ext` governor dirs, I/O queues — **no hardcoded cluster paths**.
+- Governor rate limits + boost headroom; ZRAM sized from `MemTotal`, lz4, charging-aware swappiness; bfq/mq-deadline per physical queue.
+- Charging-aware big-cluster cap: relaxes when charging **and** CPU below 45 °C; conservative cap when hot.
+- 256 KiB log rotation (one `.1` generation) on all `/cache` telemetry logs; crash artifacts pruned after 7 days.
+- Android 15 + 16 SDK guards; atomic single-instance locks that exit on INT/TERM.
 
 ## Safety
-
-- Unlocking bootloader wipes data. Back up first.
-- Keep a verified `vendor_boot.img` (hash in `/sdcard/lxx521_backup/SHA256SUMS.txt`).
+- Only use this `init_boot` on **LXX521 with SW_V13**. Both slots are flashed by the AIO/fastboot paths; active slot is `_a`.
+- Unlocking the bootloader wipes data. Battery ≥ 70%.
 - Never flash `preloader`, `nvram`, `nvdata`, `modem`, `persist`.
-- Battery ≥ 70%. Active slot is `_a`.
-- Unofficial. Your risk.
+- Keep a verified `vendor_boot.img` backup in `/sdcard/lxx521_backup/`.
+- Unofficial — use at your own risk.
 
----
-
-*Built on the phone (Termux), tested on device, CI on GitHub Actions.*
+**Built on the phone (Termux), tested on device, CI on GitHub Actions.**

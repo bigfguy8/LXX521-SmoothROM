@@ -26,6 +26,20 @@ Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but releas
 ### Fixed
 - Removed duplicate code in gaming mode scripts (thermal trip points, cpu_boost settings)
 
+## [2.2.0] — 2026-12-04
+
+### Changed
+- Version bumped to 2.2.0: module `version=v2.2.0`, `versionCode=2200` (computed from VERSION by build.sh).
+- README and release notes rewritten with all three flash options (TWRP/OrangeFox AIO, Fastboot + KernelSU-Next, modules-only) and the SW_V13 firmware requirement.
+- `battery_health.sh` converted to the shared rotating logger; ShellCheck clean across all scripts.
+- AIO installer hardened: pre-flight artifact validation, SHA-256 check, explicit `/data` mounted/decrypted test, both `init_boot_a`/`init_boot_b` block-device existence checks before flashing.
+- GitHub v2.1.3 release is immutable — artifacts attached to the new v2.2.0 release instead.
+
+### Verified
+- Live via `su -c`, no reboot: ZRAM 2850734080 bytes + swap, swappiness 20, rmem/wmem 16 MiB, TFO 3, CUBIC, `sda` `bfq`, governor rate_limit 1000; single module, 4 `[x]` overlays, live lock PIDs.
+- AIO `update-binary` + fastboot script: ShellCheck clean, `sh -n` clean.
+- SD card folder `/sdcard/LXX521_SmoothROM_v2.1_ALL_IN_ONE/` cleaned (stage/ removed) with SHA256SUMS.txt for all 6 distributables.
+
 ## [2.1.4] — 2026-12-04
 
 ### Added

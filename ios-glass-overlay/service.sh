@@ -185,8 +185,9 @@ fabricate_framework() {
     log "fabricated+enabled: $name ($res=$value)"
 }
 fabricate_framework ios_glass_surface2 android:color/system_neutral1_900 0xff1a2433
-fabricate_framework ios_glass_accent   android:color/system_accent1_100  0xffd0e8ff
-fabricate_framework ios_glass_accent2  android:color/system_accent1_200  0xff9fd0ff
+fabricate_framework ios_glass_accent   android:color/system_accent1_100  0xffa6d5ff
+fabricate_framework ios_glass_accent2  android:color/system_accent1_200  0xff6db3f2
+fabricate_framework ios_glass_accent3  android:color/system_accent1_500  0xff0a84ff
 fabricate_framework ios_glass_bg       android:color/system_background_dark 0xff0e1520
 
 # Restart SystemUI ONLY when something actually changed. Never reboot the phone.

@@ -15,7 +15,8 @@ log() {
 log "=== cleanup started ==="
 
 # Disable all ios_glass overlays
-for name in ios_glass_surface ios_glass_surface2 ios_glass_accent ios_glass_accent2 ios_glass_bg \
+for name in ios_glass_surface ios_glass_surface2 ios_glass_accent ios_glass_accent2 \
+            ios_glass_accent3 ios_glass_bg \
             ios_glass_clock ios_glass_shade ios_glass_navbar ios_glass_notification; do
     cmd overlay disable "com.android.shell:$name" 2>/dev/null || true
     log "disabled: $name"

@@ -47,8 +47,11 @@ restore_stock() {
     fi
 }
 
-# Always restore on exit so a killed daemon never leaves the device capped
-trap 'restore_stock; rm -rf "$LOCKDIR"' EXIT INT TERM
+# Always restore on exit so a killed daemon never leaves the device capped.
+# INT/TERM must exit after cleanup — removing the lock without exiting leaves a
+# live daemon with no lock, so a second service.sh can start a duplicate.
+trap 'restore_stock; rm -rf "$LOCKDIR"' EXIT
+trap 'restore_stock; rm -rf "$LOCKDIR"; exit 0' INT TERM
 
 log "=== display_freq_cap started (cap=$CAP, stock=$STOCK) ==="
 STATE=""

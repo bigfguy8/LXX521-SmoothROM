@@ -19,7 +19,10 @@ else
 fi
 
 echo "$$" > "$LOCKDIR/pid"
-trap 'rm -rf "$LOCKDIR"' EXIT INT TERM
+# INT/TERM must exit after cleanup — removing the lock without exiting leaves a
+# live daemon with no lock, so a second service.sh can start a duplicate.
+trap 'rm -rf "$LOCKDIR"' EXIT
+trap 'rm -rf "$LOCKDIR"; exit 0' INT TERM
 
 cmd appops set --user 0 --uid 1000 RUN_IN_BACKGROUND ignore 2>/dev/null || true
 settings put secure sensors_off_enabled 1 2>/dev/null || true

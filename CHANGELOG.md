@@ -26,6 +26,20 @@ Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but releas
 ### Fixed
 - Removed duplicate code in gaming mode scripts (thermal trip points, cpu_boost settings)
 
+## [2.1.2] — 2026-12-04
+
+### Fixed
+- `VERSION_FILE="$MODDIR/../VERSION"` → `"$MODDIR/VERSION"` — the old path resolved to `/data/adb/modules/VERSION` (nonexistent), so the runtime version always fell back to the hardcoded string instead of reading the module's own `VERSION` file
+- `INT`/`TERM` traps in `service.sh`, `privacy_guard.sh` and `display_freq_cap.sh` now **exit** after cleanup. Previously the trap deleted the lock dir but the daemon kept running (zombie-with-no-lock), so a later `service.sh` invocation could start a duplicate instance
+- Removed the conflicting `smoothrom-v21` module from the device; only `smoothrom-lxx521` (id) remains
+- Corrected ZIP checksum: `02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899`
+
+### Verified on device (su -c)
+- Single SmoothROM module entry; no duplicate/conflicting module dirs
+- Daemons running with lock dirs whose PIDs match live processes
+- Four `ios_glass` overlays `[x]`
+- SIGTERM test: lock removed **and** process exits
+
 ## [2.1.1] — 2026-12-04
 
 ### Fixed

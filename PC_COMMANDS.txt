@@ -30,7 +30,7 @@ certutil -hashfile LXX521_SmoothROM_FULL_FEATURES_KSU_module.zip SHA256
 # universal_ota_safe       1e95cd5b3744a4b81b7f64ee1678ac1b112005e73648883e6b6ac0d761fd112e
 # root_module              022afd11e056c1ddc689ec1a8f6706f3eb1af9360e38f01492ef7cf06b2a0fdd
 # FULL_FEATURES_KSU_module 252199ede0583928278edc71b218979ec297d75bd94abebf54572acd4c70f7fa
-# v2.1.1 FIXED module      4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8  <-- use this one
+# v2.1.2 FIXED module      02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899  <-- use this one
 # Stock_Rollback           584c107eca9b5502b4938e4041916e950bc7564c0081cfcad463302f868fbf53
 # ios-glass-overlay-1.0.zip b1a145b63aa58fedb6eb086d86c3d6efb428a305c149d3e661707473707f1083
 

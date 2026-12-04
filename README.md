@@ -1,8 +1,8 @@
-# SmoothROM 2.1 — LXX521 (v2.1.1 hotfix release)
+# SmoothROM 2.1 — LXX521 (v2.1.2 hotfix release)
 
 Hey. This is a small, unofficial KernelSU module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300, Android 15). Built from stock SW_V13.
 
-> ⚠️ **Use the [v2.1.1 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.1).** The original v2.1 ZIP is broken — it installs a module whose `service.sh` sits only in `system/bin`, so KernelSU never starts its daemons. v2.1.1 fixes that and a `privacy_guard.sh` double-invocation bug. Module version stays `v2.1` / `versionCode=210`.
+> ⚠️ **Use the [v2.1.2 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.2).** The original v2.1 ZIP is broken (no root `service.sh`); v2.1.1 fixed that but its `INT/TERM` traps removed the lock dir without exiting the daemon, allowing a duplicate after a signal. v2.1.2 also fixes `VERSION_FILE="$MODDIR/../VERSION"` (pointed at the wrong path, forcing the hardcoded version string). Module version stays `v2.1` / `versionCode=210`.
 
 ## Why this exists
 
@@ -12,7 +12,7 @@ The phone's system partition is EROFS (read-only), so nothing here writes to `/s
 
 | File | Purpose |
 |------|---------|
-| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` (from **[v2.1.1](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.1)**) | Main KernelSU module (battery, thermal, RAM, gaming, debloat, network, privacy, UI, diagnostics). SHA256 `4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8` |
+| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` (from **[v2.1.2](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.2)**) | Main KernelSU module (battery, thermal, RAM, gaming, debloat, network, privacy, UI, diagnostics). SHA256 `02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899` |
 | `ios-glass-overlay-1.0.zip` | Systemless iOS-style glass tint via `cmd overlay fabricate` — no upgrade needed, works with v2.1.1 |
 | `SHA256SUMS.txt` | Checksums — verify before flashing |
 
@@ -30,7 +30,7 @@ The phone's system partition is EROFS (read-only), so nothing here writes to `/s
 ```bash
 # Verify checksum (always) — from the v2.1.1 release
 sha256sum -c SHA256SUMS.txt
-# Expect: 4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8
+# Expect: 02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899
 #         LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip
 
 # Flash module via KernelSU app → Modules → Install from storage

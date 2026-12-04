@@ -8,8 +8,10 @@ MODDIR=${0%/*}
 MODPATH=$MODDIR
 BIN="$MODPATH/system/bin"
 
-# Read version from VERSION file (injected at build time)
-VERSION_FILE="$MODDIR/../VERSION"
+# Read version from the module's own VERSION file (injected at build time).
+# MODDIR is the module root, so ../VERSION would point at /data/adb/modules/VERSION
+# which does not exist — that silently forced the hardcoded fallback every boot.
+VERSION_FILE="$MODDIR/VERSION"
 if [ -f "$VERSION_FILE" ]; then
     SMOOTHROM_VERSION="v$(cat "$VERSION_FILE" 2>/dev/null || echo "unknown")"
 else
@@ -36,7 +38,11 @@ release_service_lock() {
         SERVICE_LOCK_HELD=0
     fi
 }
-trap release_service_lock EXIT INT TERM
+# EXIT cleans up on normal exit; INT/TERM must ALSO exit, otherwise the lock is
+# removed while the process stays alive — a zombie-with-no-lock that allows a
+# second service.sh to start duplicate daemons.
+trap release_service_lock EXIT
+trap 'release_service_lock; exit 0' INT TERM
 
 acquire_service_lock() {
     if mkdir "$SERVICE_LOCK" 2>/dev/null; then

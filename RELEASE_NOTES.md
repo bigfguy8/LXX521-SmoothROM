@@ -1,4 +1,4 @@
-# SmoothROM 2.1 (v2.1.1 hotfix) — Release Notes
+# SmoothROM 2.1 (v2.1.2 hotfix) — Release Notes
 
 For the Lava Play Ultra 5G (`lxx521`, MT6878, Android 15, KernelSU). Built from
 stock SW_V13 (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`).
@@ -9,7 +9,7 @@ stock SW_V13 (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`).
 
 | ZIP | SHA-256 | What it does |
 |-----|---------|--------------|
-| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` | `4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8` | Working KernelSU module — root `service.sh` + single-instance privacy guard |
+| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` | `02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899` | Working KernelSU module — root `service.sh`, single-instance privacy guard, trap fixes, correct VERSION path |
 
 `ios-glass-overlay-1.0.zip` needs **no upgrade** — version 1.0, four `[x]` overlays, clean log. Only its stale `support` URL was corrected in source.
 

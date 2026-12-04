@@ -145,6 +145,8 @@ fabricate_systemui() {
 fabricate_systemui ios_glass_clock   com.android.systemui:color/status_bar_clock_color                        0x1c 0xF2E8F4FF
 fabricate_systemui ios_glass_shade   com.android.systemui:color/shade_scrim_background_dark                  0x1c 0xA6162232
 fabricate_systemui ios_glass_surface com.android.systemui:color/settingslib_materialColorSurfaceContainerHighest 0x1c 0xCC1E2D40
+fabricate_systemui ios_glass_navbar com.android.systemui:color/navigation_bar_home_handle_dark_color 0x1c 0xB3E8F4FF
+fabricate_systemui ios_glass_notification com.android.systemui:color/notification_legacy_background_color 0x1c 0xCC1A2430
 
 # Legacy framework tints (unchanged, kept for framework surfaces).
 fabricate_framework() {

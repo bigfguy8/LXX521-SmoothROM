@@ -8,6 +8,19 @@ MODDIR=${0%/*}
 MODPATH=$MODDIR
 BIN="$MODPATH/system/bin"
 
+# SDK detection is shared with all child scripts via exported env vars.
+# Android 15 (SDK 35) keeps existing behavior; SDK 36+ uses guarded paths.
+if [ -f "$BIN/sdk_compat.sh" ]; then
+    . "$BIN/sdk_compat.sh"
+    smoothrom_detect_sdk
+else
+    SMOOTHROM_SDK=$(getprop ro.build.version.sdk 2>/dev/null || echo 0)
+    case "$SMOOTHROM_SDK" in ''|*[!0-9]*) SMOOTHROM_SDK=0 ;; esac
+    export SMOOTHROM_SDK
+    if [ "$SMOOTHROM_SDK" -ge 36 ] 2>/dev/null; then SMOOTHROM_SDK36=1; else SMOOTHROM_SDK36=0; fi
+    export SMOOTHROM_SDK36
+fi
+
 # Read version from the module's own VERSION file (injected at build time).
 # MODDIR is the module root, so ../VERSION would point at /data/adb/modules/VERSION
 # which does not exist — that silently forced the hardcoded fallback every boot.
@@ -68,7 +81,7 @@ acquire_service_lock() {
 }
 acquire_service_lock
 
-log "SmoothROM $SMOOTHROM_VERSION module starting (MODPATH=$MODPATH)"
+log "SmoothROM $SMOOTHROM_VERSION module starting (MODPATH=$MODPATH, SDK=$SMOOTHROM_SDK, Android16=$([ "$SMOOTHROM_SDK36" = 1 ] && echo yes || echo no))"
 
 # Wait for boot completion
 while [ "$(getprop sys.boot_completed)" != "1" ]; do

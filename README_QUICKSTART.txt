@@ -2,11 +2,11 @@ LXX521 SmoothROM 2.1 - Complete Project Package
 =================================================
 
 DEVICE: Lava Play Ultra 5G (LXX521 / MT6878)
-Android: 15 | Chipset: MediaTek MT6878 (Dimensity 7300)
+Android: 15 + 16 (SDK 35/36+) | Chipset: MediaTek MT6878 (Dimensity 7300)
 
-USE THE FIXED v2.1.2 RELEASE: https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.2
+USE THE FIXED v2.1.3 RELEASE: https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.3
   LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip
-  SHA256: 02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899
+  SHA256: 74c99b7757cbc7068dacdf4693466c890f857dc76245eabb20c6b1b166b7745c
   (original v2.1 ZIP is broken - module never starts. Module version stays v2.1/210.)
   ios-glass-overlay-1.0.zip: no upgrade needed.
 

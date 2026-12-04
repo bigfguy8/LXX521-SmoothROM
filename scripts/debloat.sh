@@ -4,7 +4,11 @@
 
 set -eu
 
-echo "=== Debloating LXX521 ==="
+# SDK detection (inherited from service.sh; re-detected on direct launch).
+[ -f "${0%/*}/sdk_compat.sh" ] && . "${0%/*}/sdk_compat.sh"
+smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk 2>/dev/null || echo 0)
+
+echo "=== Debloating LXX521 (SDK=$SMOOTHROM_SDK) ==="
 
 BLOAT_PACKAGES="
 com.google.android.apps.magazines
@@ -87,21 +91,25 @@ for pkg in $BLOAT_PACKAGES; do
   pm disable-user --user 0 "$pkg" 2>/dev/null || true
 done
 
-settings put global device_config_ready 1
+# Legacy keys below are Android 15 behavior; skip them on SDK 36+.
+if [ "${SMOOTHROM_SDK36:-0}" != "1" ]; then
+    settings put global device_config_ready 1
+    settings put global send_action_app_error 0
+    settings put global usage_stats_enabled 0
+    settings put global backup_enabled 0
+    settings put secure location_mode 0
+fi
+
 settings put global development_settings_enabled 1
 settings put global adb_enabled 1
 settings put global verifier_verify_adb_installs 0
 settings put global package_verifier_enable 0
-settings put global send_action_app_error 0
-settings put global usage_stats_enabled 0
-settings put global backup_enabled 0
 settings put global auto_time 1
 settings put global auto_timezone 1
 settings put global wifi_scan_always_enabled 0
 settings put global bluetooth_scan_always_enabled 0
 settings put global nearby_scanning_enabled 0
 settings put global ble_scan_always_enabled 0
-settings put secure location_mode 0
 settings put secure wifi_scan_always_enabled 0
 settings put secure bluetooth_scan_always_enabled 0
 settings put secure location_history_enabled 0

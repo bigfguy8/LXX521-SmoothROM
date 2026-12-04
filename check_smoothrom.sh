@@ -3,12 +3,16 @@
 # Run in Termux:  ./check_smoothrom.sh
 # All privileged checks run via su -c (unrooted Android hides processes/overlay service).
 
+echo "=== 0. Android Version ==="
+echo "SDK=$(getprop ro.build.version.sdk 2>/dev/null) Release=$(getprop ro.build.version.release 2>/dev/null)"
+
+echo ""
 echo "=== 1. KernelSU / KernelSU-Next Module Check ==="
 su -c "ksud module list 2>/dev/null | grep -i smoothrom" || echo "No smoothrom module in ksud list"
 
 echo ""
 echo "=== 2. iOS Glass Overlays Check (need 4 [x]) ==="
-su -c "cmd overlay list 2>/dev/null | grep -i ios_glass" || echo "No ios_glass overlays found"
+su -c 'cmd overlay list 2>/dev/null | grep -i ios_glass' || echo "No ios_glass overlays found (overlay service may be unavailable on SDK 36+)"
 
 echo ""
 echo "=== 3. SmoothROM Processes Check ==="

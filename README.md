@@ -1,8 +1,8 @@
-# SmoothROM 2.1 — LXX521 (v2.1.2 hotfix release)
+# SmoothROM 2.1 — LXX521 (v2.1.3 hotfix release)
 
-Hey. This is a small, unofficial KernelSU module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300, Android 15). Built from stock SW_V13.
+Hey. This is a small, unofficial KernelSU module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300). Supports **Android 15 (SDK 35)** and **Android 16 (SDK 36+)**. Built from stock SW_V13.
 
-> ⚠️ **Use the [v2.1.2 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.2).** The original v2.1 ZIP is broken (no root `service.sh`); v2.1.1 fixed that but its `INT/TERM` traps removed the lock dir without exiting the daemon, allowing a duplicate after a signal. v2.1.2 also fixes `VERSION_FILE="$MODDIR/../VERSION"` (pointed at the wrong path, forcing the hardcoded version string). Module version stays `v2.1` / `versionCode=210`.
+> ⚠️ **Use the [v2.1.3 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.3).** It adds Android 16 support on top of the earlier hotfixes: root `service.sh`, locks that exit on INT/TERM, and a correct `VERSION_FILE` path. The original v2.1 ZIP is broken — don't use it. Module version stays `v2.1` / `versionCode=210`.
 
 ## Why this exists
 
@@ -12,8 +12,8 @@ The phone's system partition is EROFS (read-only), so nothing here writes to `/s
 
 | File | Purpose |
 |------|---------|
-| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` (from **[v2.1.2](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.2)**) | Main KernelSU module (battery, thermal, RAM, gaming, debloat, network, privacy, UI, diagnostics). SHA256 `02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899` |
-| `ios-glass-overlay-1.0.zip` | Systemless iOS-style glass tint via `cmd overlay fabricate` — no upgrade needed, works with v2.1.1 |
+| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` (from **[v2.1.3](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.3)**) | Main KernelSU module (battery, thermal, RAM, gaming, debloat, network, privacy, UI, diagnostics). SHA256 `74c99b7757cbc7068dacdf4693466c890f857dc76245eabb20c6b1b166b7745c` |
+| `ios-glass-overlay-1.0.zip` | Systemless iOS-style glass tint via `cmd overlay fabricate` — no version upgrade needed; SDK 36+ aware source in `ios-glass-overlay/` |
 | `SHA256SUMS.txt` | Checksums — verify before flashing |
 
 **Module features (~20 scripts):**
@@ -28,9 +28,9 @@ The phone's system partition is EROFS (read-only), so nothing here writes to `/s
 ## Quick start
 
 ```bash
-# Verify checksum (always) — from the v2.1.1 release
+# Verify checksum (always) — from the v2.1.3 release
 sha256sum -c SHA256SUMS.txt
-# Expect: 02365c4adaf83880413a9207462cea77f6d8323550189be658fb73ede696c899
+# Expect: 74c99b7757cbc7068dacdf4693466c890f857dc76245eabb20c6b1b166b7745c
 #         LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip
 
 # Flash module via KernelSU app → Modules → Install from storage

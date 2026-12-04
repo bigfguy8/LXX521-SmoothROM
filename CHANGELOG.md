@@ -26,6 +26,23 @@ Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but releas
 ### Fixed
 - Removed duplicate code in gaming mode scripts (thermal trip points, cpu_boost settings)
 
+## [2.1.3] — 2026-12-04
+
+### Added
+- Android 16 (SDK 36+) support alongside Android 15 (SDK 35). New shared helper `scripts/sdk_compat.sh` detects `ro.build.version.sdk` once in `service.sh`, exports `SMOOTHROM_SDK` / `SMOOTHROM_SDK36` to all child scripts, and re-detects on direct launch.
+
+### Changed / Guarded
+- `display_freq_cap.sh`: capability-based cpufreq policy discovery (prefers `policy4`, falls back to any usable `policy*`) instead of hardcoding `policy4`; dual wakefulness detection (`dumpsys power` → `dumpsys display` on SDK 36+), with safe default AWAKE so the cluster is never left capped when neither is readable.
+- `privacy_guard.sh`: deprecated sensor settings keys only applied on SDK < 36; appops guard unchanged.
+- `debloat.sh`, `network_privacy.sh`: deprecated settings keys (`device_config_ready`, `send_action_app_error`, `usage_stats_enabled`, `backup_enabled`, `secure location_mode`) skipped on SDK 36+.
+- `ios-glass-overlay/service.sh`: overlay-service availability probe, `--user 0` enable fallback on SDK 36+, SDK-aware logging. Overlay module carries its own `sdk_compat.sh`.
+- `check_smoothrom.sh`: reports SDK/release and guards overlay check when the overlay service is unavailable.
+- Module version stays `v2.1` / `versionCode=210`; ZIP checksum `74c99b7757cbc7068dacdf4693466c890f857dc76245eabb20c6b1b166b7745c`.
+
+### Verified
+- On SDK 35 (real device): all daemons, lock PIDs, four `[x]` overlays, logs with `SDK=35` — unchanged behavior.
+- SDK 36 simulated in isolation: helper reports `Android16/SDK36`, `smoothrom_is_a16` true, policy discovery OK, overlay enable uses `--user 0`.
+
 ## [2.1.2] — 2026-12-04
 
 ### Fixed

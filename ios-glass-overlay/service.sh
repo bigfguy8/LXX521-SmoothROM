@@ -9,7 +9,12 @@ MODDIR=${0%/*}
 LOG=/cache/ios_glass_overlay.log
 LOCK=/data/local/tmp/ios_glass_overlay.pid
 
-log() { echo "$(date): ios-glass: $*" >> "$LOG"; }
+# SDK detection: Android 15 (SDK 35) keeps existing fabricate/enable behavior;
+# SDK 36+ uses guarded overlay-service probes and user-scoped enable fallback.
+[ -f "$MODDIR/sdk_compat.sh" ] && . "$MODDIR/sdk_compat.sh"
+smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk 2>/dev/null || echo 0)
+
+log() { echo "$(date): ios-glass: $* (SDK=$SMOOTHROM_SDK)" >> "$LOG"; }
 
 # ---- Single-instance guard (PID lockfile + full-path process match) ----
 if [ -f "$LOCK" ]; then
@@ -58,22 +63,39 @@ while [ "$(getprop sys.boot_completed)" != "1" ]; do
 done
 sleep 8
 
+# SDK 36+ may restrict or relocate the overlay service. Probe once: if the
+# service is unavailable, exit cleanly instead of spamming failed fabrications.
+if ! cmd overlay list >/dev/null 2>&1; then
+    log "overlay service unavailable on SDK $SMOOTHROM_SDK - skipping"
+    exit 0
+fi
+
 # ---- Fabricated overlay definitions ----
 # Syntax: cmd overlay fabricate --target android --name <name> <res> <type-id> <value>
 # 0x1c = TYPE_INT_COLOR_ARGB8 (#AARRGGBB)
 # Glass tint palette — subtle translucent dark tints for framework surfaces
+enable_overlay() {
+    local n="$1"
+    if [ "${SMOOTHROM_SDK36:-0}" = "1" ]; then
+        cmd overlay enable --user 0 "com.android.shell:$n" 2>/dev/null || \
+        cmd overlay enable "com.android.shell:$n" 2>/dev/null || true
+    else
+        cmd overlay enable "com.android.shell:$n" 2>/dev/null || true
+    fi
+}
+
 fabricate_overlay() {
     local name="$1" res="$2" typeid="$3" value="$4"
     # Check if already fabricated & enabled
     if cmd overlay list 2>/dev/null | grep -q "com.android.shell:$name"; then
-        cmd overlay enable "com.android.shell:$name" 2>/dev/null || true
+        enable_overlay "$name"
         log "enabled existing overlay: $name"
         return 0
     fi
     cmd overlay fabricate --target android --name "$name" "$res" "$typeid" "$value" 2>/dev/null
     local rc=$?
     if [ $rc -eq 0 ]; then
-        cmd overlay enable "com.android.shell:$name" 2>/dev/null || true
+        enable_overlay "$name"
         log "fabricated+enabled: $name ($res=$value)"
     else
         log "FAILED fabricate: $name ($res) rc=$rc"

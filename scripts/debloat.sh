@@ -10,6 +10,9 @@ smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk
 
 echo "=== Debloating LXX521 (SDK=$SMOOTHROM_SDK) ==="
 
+# Intentionally NOT debloated: Gmail (com.google.android.gm), Google Pay
+# (com.google.android.apps.nbu.paisa.user), Partner Setup and Setup Wizard —
+# kept enabled so sign-in, payments and first-boot setup keep working.
 BLOAT_PACKAGES="
 com.google.android.apps.magazines
 com.google.android.apps.photos
@@ -17,7 +20,6 @@ com.google.android.music
 com.google.android.videos
 com.google.android.youtube
 com.google.android.apps.maps
-com.google.android.gm
 com.google.android.talk
 com.google.android.apps.docs
 com.google.android.apps.plus
@@ -27,10 +29,7 @@ com.google.android.deskclock
 com.google.android.calculator
 com.google.android.apps.wellbeing
 com.google.android.apps.wallet
-com.google.android.apps.nbu.paisa.user
 com.google.android.feedback
-com.google.android.partnersetup
-com.google.android.setupwizard
 com.google.android.syncadapters.contacts
 com.google.android.syncadapters.calendar
 com.android.chrome

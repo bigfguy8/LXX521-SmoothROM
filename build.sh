@@ -34,6 +34,12 @@ for script in scripts/*.sh; do
     cp "$script" "$BIN_DIR/"
 done
 
+# KernelSU executes <module>/service.sh at the module ROOT, not from system/bin.
+# Place it there so the module actually starts its daemons on boot.
+echo "Installing root service.sh..."
+cp scripts/service.sh "${MODULE_DIR}/service.sh"
+chmod 755 "${MODULE_DIR}/service.sh"
+
 # Copy module.prop and update version
 echo "Generating module.prop..."
 sed "s/version=v.*/version=v${VERSION}/; s/versionCode=[0-9]*/versionCode=${VERSION_CODE}/" scripts/module.prop > "$MODULE_PROP"

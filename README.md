@@ -4,7 +4,7 @@ Unofficial KernelSU-Next module for the **Lava Play Ultra 5G** (`lxx521`, MT6878
 
 > ⚠️ Use **v2.2.0**. The original v2.1 ZIP is broken (no root `service.sh`). Module version `v2.2.0`, `versionCode=2200`.
 >
-> **Download:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.0-clean — the canonical release with exactly the 6 artifacts in `SHA256SUMS.txt`. The old `v2.2.0` release was immutable and carried two duplicate CI ZIPs; do not use it.
+> **Download:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.0-clean-2 — the canonical release with exactly the 6 artifacts in `SHA256SUMS.txt`. The old `v2.2.0` release was immutable and carried two duplicate CI ZIPs; do not use it.
 
 ## What you get
 

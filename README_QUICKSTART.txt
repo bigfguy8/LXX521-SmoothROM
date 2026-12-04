@@ -53,6 +53,10 @@ adb sideload LXX521_Stock_Rollback_20261202.zip
 # All-in-One (auto-detects KSU/Magisk/Recovery):
 adb sideload LXX521_SmoothROM_20261202_2.1_all_in_one.zip
 
+# 🔧 CRITICAL: Clean stale locks from previous version (prevents double-invocation errors)
+rm -rf /data/local/tmp/smoothrom_*.lock
+echo "Stale locks cleaned"
+
 ==================================================
 VERIFICATION
 ==================================================

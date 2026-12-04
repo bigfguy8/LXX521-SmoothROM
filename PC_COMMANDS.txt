@@ -50,6 +50,9 @@ adb shell "cmd overlay list | grep ios_glass"
 # ------------------------------------------------------------
 # 5. After the reboot — quick health check
 # ------------------------------------------------------------
+# 🔧 CRITICAL: Before first boot, clean stale locks from any prior version
+# (prevents double-invocation errors with KernelSU-Next)
+adb shell "rm -rf /data/local/tmp/smoothrom_*.lock"
 adb shell getprop sys.boot_completed
 adb shell "cat /proc/swaps | grep zram0"
 adb shell "pm list packages -e | grep -E 'mediatek.telephony|mediatek.ims|mms.service'"

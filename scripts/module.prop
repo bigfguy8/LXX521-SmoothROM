@@ -7,3 +7,4 @@ description=Systemless tuning module for Lava Play Ultra 5G (MT6878/Dimensity 73
 support=https://github.com/bigfguy8/LXX521-SmoothROM
 minKernelSU=10610
 maxKernelSU=99999
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.0-clean-2

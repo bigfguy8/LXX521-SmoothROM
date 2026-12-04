@@ -39,6 +39,14 @@ jobs:
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
           echo "VERSION=$VERSION" >> $GITHUB_ENV
 
+      # Keep README/RELEASE_NOTES/module.prop About + release metadata synced
+      # to the active tag BEFORE build.sh regenerates SHA256SUMS.txt.
+      - name: Sync About & release metadata
+        env:
+          SMOOTHROM_RELEASE_TAG: v${{ steps.version.outputs.VERSION }}
+        run: |
+          sh scripts/sync_about.sh
+
       - name: Build module
         run: |
           chmod +x build.sh
@@ -109,6 +117,18 @@ jobs:
           grep -F "$CANON" release-assets/SHA256SUMS.txt >> release_notes.md
           echo '```' >> release_notes.md
           cat release_notes.md
+
+      # Never reuse or overwrite an existing (possibly immutable) release tag.
+      - name: Refuse immutable/reused release tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ needs.build.outputs.VERSION }}"
+          if gh release view "$TAG" --json isImmutable >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists; do not reuse an immutable tag"
+            exit 1
+          fi
+          echo "Tag $TAG is unused - safe to publish"
 
       # Publish ONLY the canonical ZIP and SHA256SUMS.txt. No timestamped
       # ZIPs, no .sha256 sidecars -> no duplicate assets on the release.

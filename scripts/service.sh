@@ -90,17 +90,9 @@ done
 
 sleep 5
 
-# Helper: run a module script if present (never hard-fail the service)
-run_script() {
-    local name="$1"
-    if [ -f "$BIN/$name" ]; then
-        /system/bin/sh "$BIN/$name" &
-        log "Started $name"
-    else
-        log "SKIP $name (not found)"
-    fi
-}
-
+# Helper: start a module script only once. ALL scripts use this guarded path:
+# the old unguarded run_script() allowed duplicate daemons when service.sh was
+# invoked twice (manual re-run or KernelSU-Next double-invocation).
 # Helper: start a daemon only once.
 # mkdir is atomic, so two concurrent service.sh runs cannot both win.
 # The lock dir is handed to the child via SMOOTHROM_LOCK_OWNED=1 and removed
@@ -184,25 +176,21 @@ run_script_once() {
 log "Starting SmoothROM services from module bin..."
 
 # Performance / battery / memory
-run_script "99-battery-optimize"
-run_script "ram_management.sh"
-run_script "thermal_guard.sh"
-run_script "network_optimizer.sh"
-run_script "ui_enhancements.sh"
-run_script "network_privacy.sh"
-
-# Guarded: only ONE privacy_guard.sh instance allowed (atomic lock)
+run_script_once "99-battery-optimize"
+run_script_once "ram_management.sh"
+run_script_once "thermal_guard.sh"
+run_script_once "network_optimizer.sh"
+run_script_once "ui_enhancements.sh"
+run_script_once "network_privacy.sh"
 run_script_once "privacy_guard.sh"
-
-# Guarded: display-aware big-cluster frequency cap (auto-restores on wake)
 run_script_once "display_freq_cap.sh"
 
-# Monitoring / logging daemons
-run_script "battery_health_logger.sh"
-run_script "thermal_monitor.sh"
-run_script "wake_lock_detector.sh"
-run_script "boot_analyzer.sh"
-run_script "logcat_persistent.sh"
+# Monitoring / logging daemons (all guarded - no duplicates)
+run_script_once "battery_health_logger.sh"
+run_script_once "thermal_monitor.sh"
+run_script_once "wake_lock_detector.sh"
+run_script_once "boot_analyzer.sh"
+run_script_once "logcat_persistent.sh"
 
 # Debloat runs after boot settles (30s)
 (

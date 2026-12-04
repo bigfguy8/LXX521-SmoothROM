@@ -16,6 +16,12 @@ REPO_DIR=$(dirname "$SCRIPT_DIR")
 RETIRED="$SCRIPT_DIR/retired_tags.txt"
 REPO_URL=https://github.com/bigfguy8/LXX521-SmoothROM
 
+# Never leave *.sr_tmp files behind if interrupted.
+cleanup_tmp() {
+    find "$REPO_DIR" -maxdepth 1 -name '*.sr_tmp' -delete 2>/dev/null || true
+}
+trap cleanup_tmp EXIT INT TERM
+
 TAG=${SMOOTHROM_RELEASE_TAG:-}
 if [ -z "$TAG" ] && [ -n "${GITHUB_REF:-}" ]; then
     case "$GITHUB_REF" in

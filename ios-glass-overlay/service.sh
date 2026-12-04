@@ -8,11 +8,18 @@ MODDIR=${0%/*}
 LOG=/cache/ios_glass_overlay.log
 LOCK=/data/local/tmp/ios_glass_overlay.pid
 
+# Size-capped log writes (256 KiB + one rotated generation).
+[ -f "$MODDIR/tuning_compat.sh" ] && . "$MODDIR/tuning_compat.sh"
+
 # SDK detection (inherited from service.sh; re-detected on direct launch).
 [ -f "$MODDIR/sdk_compat.sh" ] && . "$MODDIR/sdk_compat.sh"
 smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk 2>/dev/null || echo 0)
 
-log() { echo "$(date): ios-glass: $* (SDK=$SMOOTHROM_SDK)" >> "$LOG"; }
+log() {
+    if command -v smoothrom_log_rotate >/dev/null 2>&1; then
+        smoothrom_log_rotate "$LOG" "$(date): ios-glass: $* (SDK=$SMOOTHROM_SDK)"
+    fi
+}
 
 # ---- Single-instance guard (PID lockfile + full-path process match) ----
 if [ -f "$LOCK" ]; then
@@ -173,6 +180,6 @@ else
 fi
 
 log "=== Overlay state ==="
-cmd overlay list 2>/dev/null | grep -i ios_glass >> "$LOG" 2>&1 || true
+log "state: $(cmd overlay list 2>/dev/null | grep -i ios_glass | tr '\n' ' ')"
 log "=== service complete (changed=$CHANGED) ==="
 exit 0

@@ -4,7 +4,13 @@
 # Removes fabricated overlays and their .frro/idmap artifacts
 
 LOG=/cache/ios_glass_overlay.log
-log() { echo "$(date): ios-glass uninstall: $*" >> "$LOG"; }
+MODDIR=${0%/*}
+[ -f "$MODDIR/tuning_compat.sh" ] && . "$MODDIR/tuning_compat.sh"
+log() {
+    if command -v smoothrom_log_rotate >/dev/null 2>&1; then
+        smoothrom_log_rotate "$LOG" "$(date): ios-glass uninstall: $*"
+    fi
+}
 
 log "=== cleanup started ==="
 

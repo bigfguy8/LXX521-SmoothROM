@@ -1,54 +1,53 @@
 #!/system/bin/sh
-# shellcheck shell=sh disable=SC2046,SC2086,SC2221,SC2222
+# shellcheck shell=sh disable=SC2046,SC2086
 set -eu
 [ -f "${0%/*}/sdk_compat.sh" ] && . "${0%/*}/sdk_compat.sh"
 smoothrom_detect_sdk 2>/dev/null || true
 [ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
 LOG=/cache/battery_optimize.log
 log() { smoothrom_log_rotate "$LOG" "[BATT_OPT] $* (SDK=${SMOOTHROM_SDK:-unknown})"; }
-for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do smoothrom_write "$cpu" schedutil; done
+
+for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+    smoothrom_write "$cpu" schedutil
+done
 for g in $(smoothrom_governor_dirs); do
     smoothrom_write "$g/rate_limit_us" 1000
     smoothrom_write "$g/up_rate_limit_us" 500000
     smoothrom_write "$g/down_rate_limit_us" 2000000
     smoothrom_write "$g/iowait_boost_enable" 0
 done
-for gpu in /sys/class/devfreq/*/governor; do [ -f "$gpu" ] && echo simple_ondemand > "$gpu" 2>/dev/null || true; done
-for gpu in /sys/class/devfreq/*/max_freq; do [ -f "$gpu" ] && echo 600000000 > "$gpu" 2>/dev/null || true; done
-[ -f /sys/module/cpu_boost/parameters/enabled ] && echo 0 > /sys/module/cpu_boost/parameters/enabled 2>/dev/null || true
-[ -f /sys/module/cpu_boost/parameters/input_boost_enabled ] && echo 0 > /sys/module/cpu_boost/parameters/input_boost_enabled 2>/dev/null || true
-echo 1 > /proc/sys/kernel/sched_child_runs_first 2>/dev/null || true
-echo 0 > /proc/sys/kernel/sched_autogroup_enabled 2>/dev/null || true
-THERMAL_BASE="/sys/class/thermal"
+for gpu in /sys/class/devfreq/*/governor; do smoothrom_write "$gpu" simple_ondemand; done
+for gpu in /sys/class/devfreq/*/max_freq; do smoothrom_write "$gpu" 600000000; done
+smoothrom_write /sys/module/cpu_boost/parameters/enabled 0
+smoothrom_write /sys/module/cpu_boost/parameters/input_boost_enabled 0
+smoothrom_write /proc/sys/kernel/sched_child_runs_first 1
+smoothrom_write /proc/sys/kernel/sched_autogroup_enabled 0
+smoothrom_write /sys/module/wakelock/parameters/blocklist "*.backup;*.google*;*analytics*;*metrics*;*crash*;*tombstone*"
+
+# Thermal trip points: discover the CPU zone, never assume zone0.
+THERMAL_BASE=/sys/class/thermal
 CPU_ZONE=""
 if [ -d "$THERMAL_BASE" ]; then
     for zone in "$THERMAL_BASE"/thermal_zone*; do
-        if [ -f "$zone/type" ]; then
-            type=$(cat "$zone/type" 2>/dev/null || echo "")
-            case "$type" in
-                mtktscpu*|mtk_cpu*|cpu-thermal*|CPU*|cpu*)
-                    CPU_ZONE="$zone"; break ;;
-            esac
-        fi
+        [ -f "$zone/type" ] || continue
+        case "$(cat "$zone/type" 2>/dev/null || echo '')" in
+            mtktscpu*|mtk_cpu*|cpu-thermal*|CPU*|cpu*) CPU_ZONE="$zone"; break ;;
+        esac
     done
 fi
-if [ -n "$CPU_ZONE" ] && [ -d "$CPU_ZONE" ]; then
-    [ -f "$CPU_ZONE/trip_point_0_temp" ] && echo 65000 > "$CPU_ZONE/trip_point_0_temp" 2>/dev/null || true
-    [ -f "$CPU_ZONE/trip_point_1_temp" ] && echo 70000 > "$CPU_ZONE/trip_point_1_temp" 2>/dev/null || true
-    log "Thermal '$CPU_ZONE': 65°C/70°C"
+if [ -n "$CPU_ZONE" ]; then
+    smoothrom_write "$CPU_ZONE/trip_point_0_temp" 65000
+    smoothrom_write "$CPU_ZONE/trip_point_1_temp" 70000
+    log "Thermal $CPU_ZONE: 65C/70C"
 else
-    [ -f /sys/class/thermal/thermal_zone0/trip_point_0_temp ] && echo 65000 > /sys/class/thermal/thermal_zone0/trip_point_0_temp 2>/dev/null || true
-    [ -f /sys/class/thermal/thermal_zone0/trip_point_1_temp ] && echo 70000 > /sys/class/thermal/thermal_zone0/trip_point_1_temp 2>/dev/null || true
+    smoothrom_write /sys/class/thermal/thermal_zone0/trip_point_0_temp 65000
+    smoothrom_write /sys/class/thermal/thermal_zone0/trip_point_1_temp 70000
     log "Thermal zone0 fallback"
 fi
-[ -f /sys/module/cpu_boost/parameters/enabled ] && echo 0 > /sys/module/cpu_boost/parameters/enabled 2>/dev/null || true
-[ -f /sys/module/cpu_boost/parameters/input_boost_enabled ] && echo 0 > /sys/module/cpu_boost/parameters/input_boost_enabled 2>/dev/null || true
-echo 1 > /proc/sys/kernel/sched_child_runs_first 2>/dev/null || true
-echo 0 > /proc/sys/kernel/sched_autogroup_enabled 2>/dev/null || true
-echo "*.backup;*.google*;*analytics*;*metrics*;*crash*;*tombstone*" > /sys/module/wakelock/parameters/blocklist 2>/dev/null || true
+
 settings put global wifi_scan_always_enabled 0 2>/dev/null || true
 settings put global bluetooth_scan_always_enabled 0 2>/dev/null || true
 settings put secure location_mode 0 2>/dev/null || true
 cmd appops set com.google.android.gms RUN_IN_BACKGROUND ignore 2>/dev/null || true
 cmd appops set com.google.android.gms RUN_ANY_IN_BACKGROUND ignore 2>/dev/null || true
-log "Battery optimization v2.1 applied"
+log "Battery optimization applied"

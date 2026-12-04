@@ -8,9 +8,16 @@ MODDIR=${0%/*}
 LOG=/cache/sysui_liquid_glass.log
 LOCK=/data/local/tmp/sysui_liquid_glass.pid
 
+# Size-capped log writes (256 KiB + one rotated generation).
+[ -f "$MODDIR/tuning_compat.sh" ] && . "$MODDIR/tuning_compat.sh"
+
 [ -f "$MODDIR/sdk_compat.sh" ] && . "$MODDIR/sdk_compat.sh"
 smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk 2>/dev/null || echo 0)
-log() { echo "$(date): [SYSUI_GLASS] $* (SDK=$SMOOTHROM_SDK)" >> "$LOG"; }
+log() {
+    if command -v smoothrom_log_rotate >/dev/null 2>&1; then
+        smoothrom_log_rotate "$LOG" "$(date): [SYSUI_GLASS] $* (SDK=$SMOOTHROM_SDK)"
+    fi
+}
 
 # Single-instance guard, full-path process match.
 if [ -f "$LOCK" ]; then
@@ -97,6 +104,6 @@ else
     log "no changes - SystemUI left running"
 fi
 log "=== state ==="
-cmd overlay list 2>/dev/null | grep sysui_glass >> "$LOG" 2>&1 || true
+log "state: $(cmd overlay list 2>/dev/null | grep sysui_glass | tr '\n' ' ')"
 log "=== complete (changed=$CHANGED) ==="
 exit 0

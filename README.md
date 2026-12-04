@@ -1,6 +1,8 @@
-# SmoothROM 2.1 — LXX521
+# SmoothROM 2.1 — LXX521 (v2.1.1 hotfix release)
 
 Hey. This is a small, unofficial KernelSU module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300, Android 15). Built from stock SW_V13.
+
+> ⚠️ **Use the [v2.1.1 release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.1).** The original v2.1 ZIP is broken — it installs a module whose `service.sh` sits only in `system/bin`, so KernelSU never starts its daemons. v2.1.1 fixes that and a `privacy_guard.sh` double-invocation bug. Module version stays `v2.1` / `versionCode=210`.
 
 ## Why this exists
 
@@ -10,8 +12,8 @@ The phone's system partition is EROFS (read-only), so nothing here writes to `/s
 
 | File | Purpose |
 |------|---------|
-| `LXX521_SmoothROM_*_full_features_ksu_module.zip` | Main KernelSU module (battery, thermal, RAM, gaming, debloat, network, privacy, UI, diagnostics) |
-| `ios-glass-overlay-1.0.zip` | Systemless iOS-style glass tint via `cmd overlay fabricate` |
+| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` (from **[v2.1.1](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.1)**) | Main KernelSU module (battery, thermal, RAM, gaming, debloat, network, privacy, UI, diagnostics). SHA256 `4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8` |
+| `ios-glass-overlay-1.0.zip` | Systemless iOS-style glass tint via `cmd overlay fabricate` — no upgrade needed, works with v2.1.1 |
 | `SHA256SUMS.txt` | Checksums — verify before flashing |
 
 **Module features (~20 scripts):**
@@ -26,12 +28,14 @@ The phone's system partition is EROFS (read-only), so nothing here writes to `/s
 ## Quick start
 
 ```bash
-# Verify checksum (always)
+# Verify checksum (always) — from the v2.1.1 release
 sha256sum -c SHA256SUMS.txt
+# Expect: 4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8
+#         LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip
 
 # Flash module via KernelSU app → Modules → Install from storage
 # Or adb sideload (for full ROM zips)
-adb sideload LXX521_SmoothROM_*_full_features_ksu_module.zip
+adb sideload LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip
 ```
 
 ## After reboot, check it's alive
@@ -54,7 +58,7 @@ echo 2.1 > VERSION
 # Output: LXX521_SmoothROM_YYYYMMDD_v2.1_full_features_ksu_module.zip + .sha256
 ```
 
-The `VERSION` file is the single source of truth. `build.sh` injects it into the ZIP name, `module.prop`, and the internal `VERSION` file.
+The `VERSION` file is the single source of truth. `build.sh` injects it into the ZIP name, `module.prop`, and the internal `VERSION` file. It also places `service.sh` at the **module root** — KernelSU only executes `<module>/service.sh` from there, not the copy in `system/bin`.
 
 ## Links
 

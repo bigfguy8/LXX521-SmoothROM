@@ -26,6 +26,21 @@ Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but releas
 ### Fixed
 - Removed duplicate code in gaming mode scripts (thermal trip points, cpu_boost settings)
 
+## [2.1.1] — 2026-12-04
+
+### Fixed
+- `build.sh` now copies `service.sh` to the module root — the v2.1 ZIP only had it in `system/bin`, so KernelSU never started the module's daemons (module installed but did nothing)
+- `privacy_guard.sh` now waits on its single clipboard loop so the atomic mkdir lock lives for the whole daemon lifetime; removed the duplicate loop that allowed a second instance after the EXIT trap removed the lock
+- Stale-lock cleanup step (`rm -rf /data/local/tmp/smoothrom_*.lock`) documented in README/PC_COMMANDS for upgrades from v21
+- Corrected `SHA256SUMS.txt` entry for the working v2.1 module ZIP: `4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8`
+- `ios-glass-overlay/module.prop` support URL points to the real repo (`LXX521-SmoothROM`)
+
+### Verified on device (LXX521, KernelSU-Next)
+- Module `smoothrom-lxx521` active with `version=v2.1` / `versionCode=210`
+- Root `service.sh` running; both daemon lock dirs present with matching PIDs
+- One `privacy_guard.sh` daemon + its clipboard child (no duplicate daemon)
+- Four `ios_glass` overlays `[x]`, telephony intact, clean `display_freq_cap.log`
+
 ## [2.1] — 2026-12-02
 
 ### Added

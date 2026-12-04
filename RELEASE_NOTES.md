@@ -1,7 +1,17 @@
-# SmoothROM 2.1 — Release Notes
+# SmoothROM 2.1 (v2.1.1 hotfix) — Release Notes
 
 For the Lava Play Ultra 5G (`lxx521`, MT6878, Android 15, KernelSU). Built from
 stock SW_V13 (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`).
+
+> **Use the [v2.1.1 hotfix release](https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.1.1).** The original v2.1 module ZIP is broken: `service.sh` was only in `system/bin`, so KernelSU never ran the module. v2.1.1 puts `service.sh` at the module root and fixes a `privacy_guard.sh` double-invocation. Module version stays `v2.1` / `versionCode=210`.
+
+## Hotfix artifact (use this one)
+
+| ZIP | SHA-256 | What it does |
+|-----|---------|--------------|
+| `LXX521_SmoothROM_20261204_v2.1_full_features_ksu_module.zip` | `4fade849a1ca81138c84b4d3de72ba555e24bbac6d67f01291a9ce85b924baa8` | Working KernelSU module — root `service.sh` + single-instance privacy guard |
+
+`ios-glass-overlay-1.0.zip` needs **no upgrade** — version 1.0, four `[x]` overlays, clean log. Only its stale `support` URL was corrected in source.
 
 Repo: https://github.com/bigfguy8/LXX521-SmoothROM  
 Recovery tree: https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521  
@@ -89,10 +99,12 @@ bootloader wipes user data. Battery at 70% or better.
 | Six ZIP hashes and 16 TEE blobs | pass |
 | Guarded daemons auto-start once each after reboot | pass |
 
-One small cleanup in the final pass: the module's unused legacy
-`system/bin/service.sh` copy was stale, so it was synced to the current root
-`service.sh`. KernelSU only executes the root one, so nothing was broken —
-this just keeps the module tidy.
+Correction from device testing: KernelSU executes only the **root**
+`service.sh`. The original v2.1 ZIP had the script only in `system/bin`, so the
+module did nothing after install. The v2.1.1 hotfix places `service.sh` at the
+module root (and keeps the `system/bin` copy for the internal launcher). Also
+fixed `privacy_guard.sh` so its EXIT trap does not drop the lock while the
+clipboard loop is still running — this was causing a second daemon instance.
 
 ## Build boundary
 

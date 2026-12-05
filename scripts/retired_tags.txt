@@ -13,3 +13,5 @@ v2.2.0-glass
 v2.2.0-ultimate
 v2.2.0-ultimate-2
 v2.2.0-complete
+v2.2.0-flash-anywhere
+v2.2.1

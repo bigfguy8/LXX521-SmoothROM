@@ -74,8 +74,12 @@ rewrite_urls "$SCRIPT_DIR/module.prop"
 rewrite_urls "$REPO_DIR/ios-glass-overlay/module.prop"
 rewrite_urls "$REPO_DIR/systemui-liquid-glass/module.prop"
 
-sed -i "1s|.*|# SmoothROM 2.2.0 — LXX521 ($TAG)|" "$REPO_DIR/README.md"
-sed -i "1s|.*|# SmoothROM 2.2.0 ($TAG) — Release Notes|" "$REPO_DIR/RELEASE_NOTES.md"
+VERSION=$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo '2.2.0')
+sed -i "1s|.*|# SmoothROM $VERSION — LXX521 ($TAG)|" "$REPO_DIR/README.md"
+sed -i "1s|.*|# SmoothROM $VERSION ($TAG) — Release Notes|" "$REPO_DIR/RELEASE_NOTES.md"
+VC=$(printf '%s\n' "$VERSION" | awk -F. '{print $1*1000 + $2*100 + $3*10}')
+set_line "$REPO_DIR/README.md" '> ⚠️ Use ' \
+    "> ⚠️ Use **$VERSION**. The original v2.1 ZIP is broken (no root service.sh). Module version \`$VERSION\`, versionCode=$VC."
 
 set_line "$REPO_DIR/README.md" '> **Download:**' \
     "> **Download:** $URL — active release for $TAG (see SHA256SUMS.txt)."
@@ -85,7 +89,6 @@ set_line "$SCRIPT_DIR/module.prop" 'release=' "release=$URL"
 # GitHub About / repository description. Always derive it from the active tag
 # and VERSION file so it can never go stale. Remote update is enabled by CI
 # via SMOOTHROM_SYNC_GH_DESCRIPTION=1; local runs stay harmless.
-VERSION=$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo '2.2.0')
 DESC="SmoothROM $VERSION ($TAG) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support."
 
 # Module metadata descriptions are derived from the same source of truth.

@@ -42,7 +42,9 @@ jobs:
           else
             VERSION="$(cat VERSION)"
           fi
+          # Tag may carry a -full suffix; build VERSION never does.
           TAG="v${VERSION}"
+          VERSION="${VERSION%-full}"
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
           echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"

@@ -17,6 +17,25 @@ Unofficial KernelSU-Next module for the **Lava Play Ultra 5G** (`lxx521`, MT6878
 | `init_boot.img` + `flash_init_boot_fastboot.sh` | Fastboot option: verified patched init_boot to both A/B slots |
 | `SHA256SUMS.txt` | Verify every artifact before flashing |
 
+## Overlay ownership (single source of truth)
+Run `scripts/audit_overlays.sh` via `su -c` to verify no duplicates/overlaps.
+
+| Owner module | Target resource | Overlay | Value |
+|---|---|---|---|
+| `ios-glass-overlay` | `com.android.systemui:color/status_bar_clock_color` | `ios_glass_clock` | `#FFEAF6FF` |
+| `ios-glass-overlay` | `com.android.systemui:color/shade_scrim_background_dark` | `ios_glass_shade` | `#EB1A2433` |
+| `ios-glass-overlay` | `com.android.systemui:color/settingslib_materialColorSurfaceContainerHighest` | `ios_glass_surface` | `#F52A3B52` |
+| `ios-glass-overlay` | `com.android.systemui:color/navigation_bar_home_handle_dark_color` | `ios_glass_navbar` | `#FFEAF6FF` |
+| `ios-glass-overlay` | `com.android.systemui:color/notification_legacy_background_color` | `ios_glass_notification` | `#F51A2433` |
+| `ios-glass-overlay` | `android:color/system_neutral1_900` | `ios_glass_surface2` | `#FF1A2433` |
+| `ios-glass-overlay` | `android:color/system_accent1_100/200/500` | `ios_glass_accent{,2,3}` | `#FFA6D5FF` / `#FF6DB3F2` / `#FF0A84FF` |
+| `ios-glass-overlay` | `android:color/system_background_dark` | `ios_glass_bg` | `#FF0E1520` |
+| `systemui-liquid-glass` | `com.android.systemui:color/connected_network_primary_color` | `sysui_glass_speed` | `#FF0A84FF` |
+| `systemui-liquid-glass` | `com.android.systemui:color/qs_dialog_btn_filled_background` | `sysui_glass_qs_btn` | `#F50A84FF` |
+| `systemui-liquid-glass` | `com.android.systemui:color/notification_primary_text_color` | `sysui_glass_text` | `#FFF6FAFF` |
+
+`theme_customization_overlay_packages={}` and `com.android.systemui:neutral/accent/dynamic` remain disabled.
+
 ## Flash options (choose ONE)
 
 ### Option 1 — KernelSU / KernelSU-Next Manager

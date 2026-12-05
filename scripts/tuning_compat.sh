@@ -25,6 +25,8 @@ smoothrom_governor_dirs() {
 }
 
 # Write a value only when the sysfs node exists. Never fails the caller.
+# Android 16 (SDK 36+) may rename or remove MT6878 sysfs/proc nodes and enforce
+# stricter SELinux: a missing or denied node is an intentional safe no-op.
 smoothrom_write() {
     _sr_path=$1
     _sr_val=$2

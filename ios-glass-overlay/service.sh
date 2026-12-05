@@ -1,5 +1,6 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043
+set -eu
 # ios-glass-overlay — Systemless Runtime Resource Overlay for LXX521 (MT6878)
 # Android 15 (SDK 35) + Android 16 (SDK 36+). No /system writes (EROFS safe).
 # Fabricates SystemUI Liquid Glass color overlays idempotently.

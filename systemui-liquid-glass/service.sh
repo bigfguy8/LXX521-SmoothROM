@@ -3,6 +3,7 @@
 # SystemUI Liquid Glass (Safe) - standalone KernelSU module.
 # Only fabricates color overlays targeting com.android.systemui.
 # No /system writes, no APK edits, no smali, no reboot. Fully reversible.
+set -eu
 
 MODDIR=${0%/*}
 LOG=/cache/sysui_liquid_glass.log

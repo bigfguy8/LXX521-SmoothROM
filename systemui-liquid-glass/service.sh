@@ -97,8 +97,8 @@ fabricate() {
 # Keep the exact iOS-blue accent family; raise surface opacity to 95% so text
 # stays legible over both light and dark wallpapers.
 fabricate sysui_glass_speed com.android.systemui:color/connected_network_primary_color 0xFF0A84FF
-fabricate sysui_glass_qs_btn  com.android.systemui:color/qs_dialog_btn_filled_background 0xF20A84FF
-fabricate sysui_glass_text   com.android.systemui:color/notification_primary_text_color 0xFFF2F8FF
+fabricate sysui_glass_qs_btn  com.android.systemui:color/qs_dialog_btn_filled_background 0xF50A84FF
+fabricate sysui_glass_text   com.android.systemui:color/notification_primary_text_color 0xFFF6FAFF
 
 if [ "$CHANGED" = "1" ]; then
     log "colors changed - restarting com.android.systemui only (no phone reboot)"

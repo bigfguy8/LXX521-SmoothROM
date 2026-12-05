@@ -4,23 +4,28 @@
 # alone cannot change repo metadata). Commands below are exact.
 
 ## Description
-SmoothROM 2.2.3 (v2.2.3-full) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support.
+SmoothROM v2.2.3-fix for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support, iOS-blue accent palette, dynamic palette fix.
 
 ## Topics
-lxx521, mt6878, android-15, kernelsu, erofs, trustkernel, twrp, orangefox
+lxx521, mt6878, android-15, android-16, kernelsu, erofs, trustkernel, twrp, orangefox, glass-overlay, liquid-glass, ios-blue, dynamic-palette-fix
 
 ## Apply with GitHub CLI (once authenticated)
 gh auth login
 gh repo edit bigfguy8/LXX521-SmoothROM \
-  --description "SmoothROM 2.2.3 (v2.2.3-full) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support." \
+  --description "SmoothROM v2.2.3-fix for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support, iOS-blue accent palette, dynamic palette fix." \
   --add-topic lxx521 \
   --add-topic mt6878 \
   --add-topic android-15 \
+  --add-topic android-16 \
   --add-topic kernelsu \
   --add-topic erofs \
   --add-topic trustkernel \
   --add-topic twrp \
-  --add-topic orangefox
+  --add-topic orangefox \
+  --add-topic glass-overlay \
+  --add-topic liquid-glass \
+  --add-topic ios-blue \
+  --add-topic dynamic-palette-fix
 
 ## Verify
 gh repo view bigfguy8/LXX521-SmoothROM --json description,repositoryTopics

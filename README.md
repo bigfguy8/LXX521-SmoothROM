@@ -1,17 +1,17 @@
-# SmoothROM 2.2.2 — LXX521 (v2.2.2-full)
+# SmoothROM 2.2.3 — LXX521 (v2.2.3-full)
 
 Unofficial KernelSU-Next module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300). Supports **Android 15 (SDK 35)** and **Android 16 (SDK 36+)** with runtime guards. Built from stock **SW_V13** (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`) — **this firmware is required** for the bundled patched `init_boot.img`.
 
-> ⚠️ Use **2.2.2**. The original v2.1 ZIP is broken (no root service.sh). Module version `2.2.2`, versionCode=2220.
+> ⚠️ Use **2.2.3**. The original v2.1 ZIP is broken (no root service.sh). Module version `2.2.3`, versionCode=2230.
 >
-> **Download:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.2-full — active release for v2.2.2-full (see SHA256SUMS.txt).
+> **Download:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.3-full — active release for v2.2.3-full (see SHA256SUMS.txt).
 
 ## What you get
 
 | Artifact | Purpose |
 |----------|---------|
-| `LXX521_SmoothROM_v2.2.2_FLASH_ANYWHERE.zip` | **One ZIP, every install path** — KernelSU / KernelSU-Next Manager, TWRP/OrangeFox, `adb sideload`, `adb push` + fastboot instructions |
-| `LXX521_SmoothROM_v2.2.2_full_features_ksu_module.zip` | KernelSU module: battery, thermal, RAM, I/O, network, gaming, debloat, privacy, UI, diagnostics |
+| `LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip` | **One ZIP, every install path** — KernelSU / KernelSU-Next Manager, TWRP/OrangeFox, `adb sideload`, `adb push` + fastboot instructions |
+| `LXX521_SmoothROM_v2.2.3_full_features_ksu_module.zip` | KernelSU module: battery, thermal, RAM, I/O, network, gaming, debloat, privacy, UI, diagnostics |
 | `LXX521_iOS_Glass_Overlay_v1.0_ksu.zip` | Systemless iOS-style glass RRO overlays (exact `accent1_100/200/500` iOS blue) |
 | `LXX521_SystemUI_Liquid_Glass_v1.0_ksu.zip` | Safe SystemUI-only liquid glass colors |
 | `init_boot.img` + `flash_init_boot_fastboot.sh` | Fastboot option: verified patched init_boot to both A/B slots |
@@ -39,14 +39,14 @@ Run `scripts/audit_overlays.sh` via `su -c` to verify no duplicates/overlaps.
 ## Flash options (choose ONE)
 
 ### Option 1 — KernelSU / KernelSU-Next Manager
-Copy `LXX521_SmoothROM_v2.2.2_FLASH_ANYWHERE.zip` to the phone → Modules → Install from storage → select ZIP → reboot. `customize.sh` installs the main module + both glass modules and cleans legacy state.
+Copy `LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip` to the phone → Modules → Install from storage → select ZIP → reboot. `customize.sh` installs the main module + both glass modules and cleans legacy state.
 
 ### Option 2 — TWRP / OrangeFox (one click)
 Copy the same ZIP → Install → select → swipe → reboot. The installer verifies SHA-256, confirms SW_V13, checks `/data` is decrypted, flashes `init_boot_a` **and** `init_boot_b`, installs all modules, cleans stale locks.
 
 ### Option 3 — ADB sideload
 ```bash
-adb sideload LXX521_SmoothROM_v2.2.2_FLASH_ANYWHERE.zip
+adb sideload LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip
 ```
 
 ### Option 4 — Fastboot from PC
@@ -58,7 +58,7 @@ Boot to Android, then install the same ZIP in KernelSU Manager (Option 1).
 
 ### Option 5 — ADB push
 ```bash
-adb push LXX521_SmoothROM_v2.2.2_FLASH_ANYWHERE.zip /sdcard/Download/
+adb push LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip /sdcard/Download/
 ```
 Then install in KernelSU/KSU-Next Manager (Option 1).
 
@@ -70,7 +70,7 @@ sha256sum -c SHA256SUMS.txt     # all artifacts must say OK
 ## After boot — health check
 In Termux with `su`, run `scripts/verify_on_device.sh` (or `check_smoothrom.sh`). It reports SDK, active module, glass overlays, daemon processes, live lock PIDs, log tail and telephony.
 
-## Tuning features (v2.2.2)
+## Tuning features (v2.2.3)
 - Exact iOS-blue accent palette (`accent1_100/200/500`) that renders on MtkSystemUI.
 - Dynamic MT6878 discovery: cpufreq policies, `schedutil`/`sugov_ext` governor dirs, I/O queues — no hardcoded cluster paths.
 - Governor rate limits + boost headroom; ZRAM sized from `MemTotal`, lz4, charging-aware swappiness; bfq/mq-deadline per physical queue.

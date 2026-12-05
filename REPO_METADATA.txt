@@ -4,7 +4,7 @@
 # alone cannot change repo metadata). Commands below are exact.
 
 ## Description
-SmoothROM 2.2.2 (v2.2.2-full) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support.
+SmoothROM 2.2.3 (v2.2.3-full) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support.
 
 ## Topics
 lxx521, mt6878, android-15, kernelsu, erofs, trustkernel, twrp, orangefox
@@ -12,7 +12,7 @@ lxx521, mt6878, android-15, kernelsu, erofs, trustkernel, twrp, orangefox
 ## Apply with GitHub CLI (once authenticated)
 gh auth login
 gh repo edit bigfguy8/LXX521-SmoothROM \
-  --description "SmoothROM 2.2.2 (v2.2.2-full) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support." \
+  --description "SmoothROM 2.2.3 (v2.2.3-full) for Lava Play Ultra 5G (LXX521 / MT6878, Android 15 & Android 16+, KernelSU-Next): systemless runtime/kernel tuning, idempotent SystemUI liquid glass overlays, TrustKernel FBE decryption support." \
   --add-topic lxx521 \
   --add-topic mt6878 \
   --add-topic android-15 \

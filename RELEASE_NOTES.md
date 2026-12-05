@@ -10,8 +10,9 @@ Repo: https://github.com/bigfguy8/LXX521-SmoothROM
 |------|---------|
 | `LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip` | Single flashable ZIP for Manager, recovery, sideload, ADB and fastboot instructions |
 | `LXX521_SmoothROM_v2.2.3_full_features_ksu_module.zip` | Main KernelSU module |
-| `LXX521_iOS_Glass_Overlay_v2.2.3_ksu.zip` | iOS-style glass RRO overlays |
-| `LXX521_SystemUI_Liquid_Glass_v2.2.3_ksu.zip` | Safe SystemUI-only liquid glass colors |
+| `LXX521_Glass_Bundle_v2.2.3_ksu.zip` | Recommended merged module (`smoothrom-glass-bundle`) — all 13 overlays in one ZIP |
+| `LXX521_iOS_Glass_Overlay_v2.2.3_ksu.zip` | Legacy split overlay ZIP — superseded by the bundle |
+| `LXX521_SystemUI_Liquid_Glass_v2.2.3_ksu.zip` | Legacy split overlay ZIP — superseded by the bundle |
 | `init_boot.img` / `flash_init_boot_fastboot.sh` | Verified patched init_boot + PC fastboot helper |
 | `SHA256SUMS.txt` | Checksums — verify before flashing |
 

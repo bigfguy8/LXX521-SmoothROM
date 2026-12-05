@@ -84,6 +84,10 @@ set_line "$REPO_DIR/README.md" '> ⚠️ Use ' \
 set_line "$REPO_DIR/README.md" '> **Download:**' \
     "> **Download:** $URL — active release for $TAG (see SHA256SUMS.txt)."
 set_line "$REPO_DIR/RELEASE_NOTES.md" '**Release:**' "**Release:** $URL"
+set_line "$REPO_DIR/README.md" '| `LXX521_Glass_Bundle_v' \
+    "| \`LXX521_Glass_Bundle_v${VERSION}_ksu.zip\` | **Recommended** — merged single module (\`smoothrom-glass-bundle\`), all 13 overlays, one source of truth |"
+set_line "$REPO_DIR/RELEASE_NOTES.md" '| `LXX521_Glass_Bundle_v' \
+    "| \`LXX521_Glass_Bundle_v${VERSION}_ksu.zip\` | Recommended merged module (\`smoothrom-glass-bundle\`) — all 13 overlays in one ZIP |"
 set_line "$SCRIPT_DIR/module.prop" 'release=' "release=$URL"
 # All module artifacts share the same version/versionCode as the main module.
 set_line "$SCRIPT_DIR/module.prop" 'version=' "version=v$VERSION"

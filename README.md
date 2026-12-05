@@ -12,8 +12,9 @@ Unofficial KernelSU-Next module for the **Lava Play Ultra 5G** (`lxx521`, MT6878
 |----------|---------|
 | `LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip` | **One ZIP, every install path** — KernelSU / KernelSU-Next Manager, TWRP/OrangeFox, `adb sideload`, `adb push` + fastboot instructions |
 | `LXX521_SmoothROM_v2.2.3_full_features_ksu_module.zip` | KernelSU module: battery, thermal, RAM, I/O, network, gaming, debloat, privacy, UI, diagnostics |
-| `LXX521_iOS_Glass_Overlay_v2.2.3_ksu.zip` | Systemless iOS-style glass RRO overlays (exact `accent1_100/200/500` iOS blue) |
-| `LXX521_SystemUI_Liquid_Glass_v2.2.3_ksu.zip` | Safe SystemUI-only liquid glass colors |
+| `LXX521_Glass_Bundle_v2.2.3_ksu.zip` | **Recommended** — merged single module (`smoothrom-glass-bundle`), all 13 overlays, one source of truth |
+| `LXX521_iOS_Glass_Overlay_v2.2.3_ksu.zip` | Legacy split overlay ZIP — superseded by the bundle (kept for compatibility) |
+| `LXX521_SystemUI_Liquid_Glass_v2.2.3_ksu.zip` | Legacy split overlay ZIP — superseded by the bundle (kept for compatibility) |
 | `init_boot.img` + `flash_init_boot_fastboot.sh` | Fastboot option: verified patched init_boot to both A/B slots |
 | `SHA256SUMS.txt` | Verify every artifact before flashing |
 

@@ -3,5 +3,5 @@ name=iOS Glass Overlay (Systemless)
 version=1.0
 versionCode=10
 author=bigfguy8
-description=SmoothROM 2.2.1 (v2.2.1-full): systemless iOS-style glass overlays via cmd overlay fabricate - SystemUI colors, no /system writes, reversible. LXX521 MT6878 Android 15 & 16+.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.1-full
+description=SmoothROM 2.2.2 (v2.2.2-full): systemless iOS-style glass overlays via cmd overlay fabricate - SystemUI colors, no /system writes, reversible. LXX521 MT6878 Android 15 & 16+.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.2-full

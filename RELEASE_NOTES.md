@@ -1,37 +1,37 @@
-# SmoothROM 2.2.1 (v2.2.1-full) — Release Notes
+# SmoothROM 2.2.2 (v2.2.2-full) — Release Notes
 
 For the **Lava Play Ultra 5G** (`lxx521`, MT6878). Android 15 (SDK 35) and Android 16 (SDK 36+). Root: KernelSU-Next. Base firmware: **SW_V13** (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`) — required for the bundled patched `init_boot.img`.
 
 Repo: https://github.com/bigfguy8/LXX521-SmoothROM  
-**Release:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.1-full
+**Release:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.2-full
 
 ## Artifacts
 | File | Purpose |
 |------|---------|
-| `LXX521_SmoothROM_v2.2.1_FLASH_ANYWHERE.zip` | Single flashable ZIP for Manager, recovery, sideload, ADB and fastboot instructions |
-| `LXX521_SmoothROM_v2.2.1_full_features_ksu_module.zip` | Main KernelSU module |
+| `LXX521_SmoothROM_v2.2.2_FLASH_ANYWHERE.zip` | Single flashable ZIP for Manager, recovery, sideload, ADB and fastboot instructions |
+| `LXX521_SmoothROM_v2.2.2_full_features_ksu_module.zip` | Main KernelSU module |
 | `LXX521_iOS_Glass_Overlay_v1.0_ksu.zip` | iOS-style glass RRO overlays |
 | `LXX521_SystemUI_Liquid_Glass_v1.0_ksu.zip` | Safe SystemUI-only liquid glass colors |
 | `init_boot.img` / `flash_init_boot_fastboot.sh` | Verified patched init_boot + PC fastboot helper |
 | `SHA256SUMS.txt` | Checksums — verify before flashing |
 
-## What's new in 2.2.1
+## What's new in 2.2.2
 - Exact iOS-blue accent palette (`accent1_100/200/500`) that renders on MtkSystemUI and beats the wallpaper dynamic palette.
 - SystemUI Liquid Glass module rebuilt with rotating logs.
 - Full audit: no unbounded log appends, no duplicate daemons, no recursive crash archives, bounded logcat (~15 MB), temp-file cleanup.
-- Module `version=v2.2.1`, `versionCode=2210` (computed from `VERSION` by `build.sh`).
+- Module `version=v2.2.2`, `versionCode=2220` (computed from `VERSION` by `build.sh`).
 
 ## Flash options
 1. **KernelSU / KernelSU-Next Manager** — install the FLASH_ANYWHERE ZIP.
 2. **TWRP / OrangeFox** — install the same ZIP; it verifies checksum + SW_V13, checks `/data` decryption, flashes both init_boot slots and installs all modules.
-3. **`adb sideload`** — `adb sideload LXX521_SmoothROM_v2.2.1_FLASH_ANYWHERE.zip`.
+3. **`adb sideload`** — `adb sideload LXX521_SmoothROM_v2.2.2_FLASH_ANYWHERE.zip`.
 4. **Fastboot (PC)** — extract, run `flash_init_boot_fastboot.sh`, then install the ZIP in KernelSU Manager.
 5. **ADB push** — push the ZIP, install in Manager.
 
 ## Verification
 ```bash
 sha256sum -c SHA256SUMS.txt
-zip -T LXX521_SmoothROM_v2.2.1_FLASH_ANYWHERE.zip
+zip -T LXX521_SmoothROM_v2.2.2_FLASH_ANYWHERE.zip
 ```
 After boot, in Termux with `su`: `scripts/verify_on_device.sh`.
 

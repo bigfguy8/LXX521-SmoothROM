@@ -1,10 +1,10 @@
 id=smoothrom-lxx521
 name=SmoothROM LXX521
-version=v2.2.1
-versionCode=2210
+version=v2.2.2
+versionCode=2220
 author=bigfguy8
-description=SmoothROM 2.2.1 (v2.2.1-full): systemless runtime/kernel tuning for LXX521 MT6878, Android 15 & 16+, KernelSU-Next. Battery/thermal/RAM/IO/network, idempotent SystemUI liquid glass overlays. No /system writes (EROFS safe).
+description=SmoothROM 2.2.2 (v2.2.2-full): systemless runtime/kernel tuning for LXX521 MT6878, Android 15 & 16+, KernelSU-Next. Battery/thermal/RAM/IO/network, idempotent SystemUI liquid glass overlays. No /system writes (EROFS safe).
 support=https://github.com/bigfguy8/LXX521-SmoothROM
 minKernelSU=10610
 maxKernelSU=99999
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.1-full
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.2-full

@@ -3,6 +3,7 @@
 # Runs all tuning/debloat/monitoring scripts directly from the module path.
 # No dependency on /system/bin magic-mount (works even if module mount is off).
 # shellcheck shell=sh disable=SC3043,SC2009
+set -eu
 
 MODDIR=${0%/*}
 MODPATH=$MODDIR
@@ -32,7 +33,11 @@ else
 fi
 
 log() {
-    echo "[SmoothROM] $*"
+    if command -v smoothrom_log_rotate >/dev/null 2>&1; then
+        smoothrom_log_rotate "/cache/smoothrom_service.log" "$(date): [SmoothROM] $*"
+    else
+        echo "$(date): [SmoothROM] $*" >> "/cache/smoothrom_service.log" 2>/dev/null || true
+    fi
 }
 
 # ---------------------------------------------------------------------------

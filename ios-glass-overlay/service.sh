@@ -84,11 +84,12 @@ enable_overlay() {
 # True when the named overlay is enabled, targets SystemUI and the effective
 # color already equals the desired ARGB value (case-insensitive).
 overlay_is_good() {
-    local n="$1" res="$2" want cur sec
+    local n="$1" res="$2" want cur sec overlay_list
     want=$(printf '%s' "$3" | tr 'A-Z' 'a-z')
     want=${want#0x}
-    # Exact line match: a loose grep would also match ios_glass_surface2.
-    cmd overlay list 2>/dev/null | awk -v k="[x] com.android.shell:$n" \
+    # Cache overlay list to avoid 2+ syscalls per overlay check
+    overlay_list=$(cmd overlay list 2>/dev/null)
+    echo "$overlay_list" | awk -v k="[x] com.android.shell:$n" \
         '$0==k {found=1} END {exit !found}' || return 1
     cur=$(cmd overlay lookup com.android.systemui "$res" 2>/dev/null | tr 'A-Z' 'a-z')
     case "$cur" in

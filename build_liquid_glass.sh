@@ -3,10 +3,11 @@
 
 set -euo pipefail
 
+VERSION=$(cat VERSION 2>/dev/null || echo "unknown")
 MODDIR="systemui-liquid-glass"
 OUT_DIR="out/liquid-glass"
 BIN_DIR="${OUT_DIR}/system/bin"
-ZIP_NAME="LXX521_SystemUI_Liquid_Glass_v1.0_ksu.zip"
+ZIP_NAME="LXX521_SystemUI_Liquid_Glass_v${VERSION}_ksu.zip"
 
 rm -rf "${OUT_DIR}"
 mkdir -p "${BIN_DIR}"

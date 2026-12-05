@@ -102,12 +102,12 @@ jobs:
           set -euo pipefail
           ./build.sh
           ./build_liquid_glass.sh
-          (cd ios-glass-overlay && zip -q -r ../out/LXX521_iOS_Glass_Overlay_v1.0_ksu.zip .)
+          (cd ios-glass-overlay && zip -q -r ../out/LXX521_iOS_Glass_Overlay_v${VERSION}_ksu.zip .)
           mkdir -p release-assets
           stamped=$(ls LXX521_SmoothROM_*_v${VERSION}_full_features_ksu_module.zip)
           mv "$stamped" "release-assets/LXX521_SmoothROM_v${VERSION}_full_features_ksu_module.zip"
-          cp LXX521_SystemUI_Liquid_Glass_v1.0_ksu.zip release-assets/
-          cp out/LXX521_iOS_Glass_Overlay_v1.0_ksu.zip release-assets/
+          cp LXX521_SystemUI_Liquid_Glass_v${VERSION}_ksu.zip release-assets/
+          cp out/LXX521_iOS_Glass_Overlay_v${VERSION}_ksu.zip release-assets/
           cp README.md release-assets/README.txt
 
       - name: Fetch and verify pinned init_boot

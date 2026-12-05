@@ -1,7 +1,7 @@
 id=systemui-liquid-glass
 name=SystemUI Liquid Glass (Safe)
-version=1.0
-versionCode=1
+version=v2.2.3
+versionCode=2230
 author=bigfguy8
 description=SmoothROM 2.2.3 (v2.2.3-full): safe SystemUI-only liquid glass colors via cmd overlay fabricate. No /system writes, no smali, fully reversible. Android 15 & 16+.
 support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.3-full

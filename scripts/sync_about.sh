@@ -85,6 +85,13 @@ set_line "$REPO_DIR/README.md" '> **Download:**' \
     "> **Download:** $URL — active release for $TAG (see SHA256SUMS.txt)."
 set_line "$REPO_DIR/RELEASE_NOTES.md" '**Release:**' "**Release:** $URL"
 set_line "$SCRIPT_DIR/module.prop" 'release=' "release=$URL"
+# All module artifacts share the same version/versionCode as the main module.
+set_line "$SCRIPT_DIR/module.prop" 'version=' "version=v$VERSION"
+set_line "$SCRIPT_DIR/module.prop" 'versionCode=' "versionCode=$VC"
+set_line "$REPO_DIR/ios-glass-overlay/module.prop" 'version=' "version=v$VERSION"
+set_line "$REPO_DIR/ios-glass-overlay/module.prop" 'versionCode=' "versionCode=$VC"
+set_line "$REPO_DIR/systemui-liquid-glass/module.prop" 'version=' "version=v$VERSION"
+set_line "$REPO_DIR/systemui-liquid-glass/module.prop" 'versionCode=' "versionCode=$VC"
 
 # GitHub About / repository description. Always derive it from the active tag
 # and VERSION file so it can never go stale. Remote update is enabled by CI

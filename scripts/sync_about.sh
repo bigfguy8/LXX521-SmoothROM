@@ -74,7 +74,7 @@ rewrite_urls "$SCRIPT_DIR/module.prop"
 rewrite_urls "$REPO_DIR/ios-glass-overlay/module.prop"
 rewrite_urls "$REPO_DIR/systemui-liquid-glass/module.prop"
 
-VERSION=$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo '2.2.0')
+VERSION=$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo 'unknown')
 sed -i "1s|.*|# SmoothROM $VERSION — LXX521 ($TAG)|" "$REPO_DIR/README.md"
 sed -i "1s|.*|# SmoothROM $VERSION ($TAG) — Release Notes|" "$REPO_DIR/RELEASE_NOTES.md"
 VC=$(printf '%s\n' "$VERSION" | awk -F. '{print $1*1000 + $2*100 + $3*10}')

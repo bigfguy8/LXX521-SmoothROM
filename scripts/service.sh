@@ -192,14 +192,28 @@ run_script_once "wake_lock_detector.sh"
 run_script_once "boot_analyzer.sh"
 run_script_once "logcat_persistent.sh"
 
-# Debloat runs after boot settles (30s)
-(
-    sleep 30
-    if [ -f "$BIN/debloat.sh" ]; then
-        /system/bin/sh "$BIN/debloat.sh"
-        log "Debloat completed"
+# Debloat runs after boot settles (30s). Guarded with an atomic lock so a
+# second service.sh cannot spawn a duplicate debloat pass.
+DEBLOAT_LOCK=/data/local/tmp/smoothrom_debloat.lock
+if mkdir "$DEBLOAT_LOCK" 2>/dev/null; then
+    (
+        echo "$$" > "$DEBLOAT_LOCK/pid"
+        sleep 30
+        if [ -f "$BIN/debloat.sh" ]; then
+            /system/bin/sh "$BIN/debloat.sh"
+            log "Debloat completed"
+        fi
+        rm -rf "$DEBLOAT_LOCK"
+    ) &
+else
+    _old=$(cat "$DEBLOAT_LOCK/pid" 2>/dev/null || echo "")
+    if [ -z "$_old" ] || [ ! -d "/proc/$_old" ]; then
+        rm -rf "$DEBLOAT_LOCK"
+        log "stale debloat lock recovered"
+    else
+        log "SKIP debloat (already scheduled, PID $_old)"
     fi
-) &
+fi
 
 log "SmoothROM $SMOOTHROM_VERSION all services started from module bin"
 exit 0

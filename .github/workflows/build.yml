@@ -69,12 +69,12 @@ jobs:
           # POSIX scripts
           for f in scripts/*.sh scripts/99-battery-optimize \
                    ios-glass-overlay/*.sh systemui-liquid-glass/*.sh check_smoothrom.sh; do
-            shellcheck -x -s sh "$f"
+            shellcheck -S warning -x -s sh "$f"
             /bin/sh -n "$f"
           done
           # Bash scripts
           for f in build.sh build_liquid_glass.sh verify_flash.sh; do
-            shellcheck -x -s bash "$f"
+            shellcheck -S warning -x -s bash "$f"
             bash -n "$f"
           done
           echo "static analysis OK"

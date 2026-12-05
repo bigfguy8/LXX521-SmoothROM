@@ -53,7 +53,7 @@ $(LIQUID_ZIP):
 	sed "s/version=v.*/version=v$(VERSION)/; s/versionCode=[0-9]*/versionCode=$$VERSION_CODE/" modules/liquid-glass/module.prop > out/liquid-glass/module.prop
 	@cp modules/liquid-glass/service.sh out/liquid-glass/service.sh
 	@chmod 755 out/liquid-glass/service.sh
-	@cp modules/liquid-glass/sdk_compat.sh modules/liquid-glass/tuning_compat.sh modules/liquid-glass/uninstall.sh out/liquid-glass/system/bin/
+	@cp modules/liquid-glass/sdk_compat.sh modules/smoothrom/tuning_common.sh modules/liquid-glass/uninstall.sh out/liquid-glass/system/bin/
 	@cd out/liquid-glass && zip -q -r "$(ROOT_DIR)/LXX521_SystemUI_Liquid_Glass_v$(VERSION)_ksu.zip" . -x "*.git*"
 	@sha256sum $(ROOT_DIR)/LXX521_SystemUI_Liquid_Glass_v$(VERSION)_ksu.zip > $(ROOT_DIR)/LXX521_SystemUI_Liquid_Glass_v$(VERSION)_ksu.zip.sha256
 	@echo "Built: $(notdir $(LIQUID_ZIP))"
@@ -65,7 +65,7 @@ $(IOS_ZIP):
 	@cp modules/ios-glass/module.prop modules/ios-glass/service.sh out/ios-glass/
 	@chmod 755 out/ios-glass/service.sh
 	@mkdir -p out/ios-glass/system/bin
-	@cp modules/ios-glass/sdk_compat.sh modules/ios-glass/tuning_compat.sh modules/ios-glass/uninstall.sh out/ios-glass/system/bin/
+	@cp modules/ios-glass/sdk_compat.sh modules/smoothrom/tuning_common.sh modules/ios-glass/uninstall.sh out/ios-glass/system/bin/
 	@cd out/ios-glass && zip -q -r "$(ROOT_DIR)/LXX521_iOS_Glass_Overlay_v1.0_ksu.zip" . -x "*.git*"
 	@sha256sum $(ROOT_DIR)/LXX521_iOS_Glass_Overlay_v1.0_ksu.zip > $(ROOT_DIR)/LXX521_iOS_Glass_Overlay_v1.0_ksu.zip.sha256
 	@echo "Built: $(notdir $(IOS_ZIP))"
@@ -76,10 +76,10 @@ $(BUNDLE_ZIP):
 	@mkdir -p out/glass-bundle/system/bin
 	@VERSION_CODE=$$(echo $(VERSION) | sed 's/\.//g')0; \
 	sed "s/version=v.*/version=v$(VERSION)/; s/versionCode=[0-9]*/versionCode=$$VERSION_CODE/" modules/glass-bundle/module.prop > out/glass-bundle/module.prop
-	@cp modules/glass-bundle/service.sh modules/glass-bundle/sdk_compat.sh modules/glass-bundle/tuning_compat.sh modules/glass-bundle/uninstall.sh modules/glass-bundle/customize.sh out/glass-bundle/
+	@cp modules/glass-bundle/service.sh modules/glass-bundle/sdk_compat.sh modules/smoothrom/tuning_common.sh modules/glass-bundle/uninstall.sh modules/glass-bundle/customize.sh out/glass-bundle/
 	@chmod 755 out/glass-bundle/service.sh out/glass-bundle/customize.sh
 	@mkdir -p out/glass-bundle/system/bin
-	@cp modules/glass-bundle/sdk_compat.sh modules/glass-bundle/tuning_compat.sh modules/glass-bundle/uninstall.sh out/glass-bundle/system/bin/
+	@cp modules/glass-bundle/sdk_compat.sh modules/smoothrom/tuning_common.sh modules/glass-bundle/uninstall.sh out/glass-bundle/system/bin/
 	@cd out/glass-bundle && zip -q -r "$(ROOT_DIR)/LXX521_Glass_Bundle_v$(VERSION)_ksu.zip" . -x "*.git*"
 	@sha256sum $(ROOT_DIR)/LXX521_Glass_Bundle_v$(VERSION)_ksu.zip > $(ROOT_DIR)/LXX521_Glass_Bundle_v$(VERSION)_ksu.zip.sha256
 	@echo "Built: $(notdir $(BUNDLE_ZIP))"

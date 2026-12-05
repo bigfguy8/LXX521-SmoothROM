@@ -9,7 +9,7 @@
 [ -f "${0%/*}/sdk_compat.sh" ] && . "${0%/*}/sdk_compat.sh"
 smoothrom_detect_sdk 2>/dev/null || true
 # Dynamic policy / charging / thermal / log-rotation helpers.
-[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
+[ -f "${0%/*}/tuning_common.sh" ] && . "${0%/*}/tuning_common.sh"
 
 LOG=/cache/display_freq_cap.log
 SAFE_TEMP_MC=${SMOOTHROM_SAFE_TEMP_MC:-45000}

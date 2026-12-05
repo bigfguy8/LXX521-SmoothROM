@@ -3,7 +3,7 @@
 # Reverses every overlay owned by systemui-liquid-glass. No /system writes.
 LOG=/cache/sysui_liquid_glass.log
 MODDIR=${0%/*}
-[ -f "$MODDIR/tuning_compat.sh" ] && . "$MODDIR/tuning_compat.sh"
+[ -f "$MODDIR/tuning_common.sh" ] && . "$MODDIR/tuning_common.sh"
 log() {
     if command -v smoothrom_log_rotate >/dev/null 2>&1; then
         smoothrom_log_rotate "$LOG" "$(date): [SYSUI_GLASS] uninstall: $*"

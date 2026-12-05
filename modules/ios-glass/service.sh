@@ -10,7 +10,7 @@ LOG=/cache/ios_glass_overlay.log
 LOCK=/data/local/tmp/ios_glass_overlay.pid
 
 # Size-capped log writes (256 KiB + one rotated generation).
-[ -f "$MODDIR/tuning_compat.sh" ] && . "$MODDIR/tuning_compat.sh"
+[ -f "$MODDIR/tuning_common.sh" ] && . "$MODDIR/tuning_common.sh"
 
 # SDK detection (inherited from service.sh; re-detected on direct launch).
 [ -f "$MODDIR/sdk_compat.sh" ] && . "$MODDIR/sdk_compat.sh"

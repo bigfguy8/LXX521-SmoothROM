@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC2046,SC2086
-[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
+[ -f "${0%/*}/tuning_common.sh" ] && . "${0%/*}/tuning_common.sh"
 LOG_FILE=/cache/boot_analysis.log
 {
     smoothrom_log_rotate "$LOG_FILE" "=== Boot Analysis $(date) ==="

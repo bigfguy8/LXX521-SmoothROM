@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043
 set -eu
-[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
+[ -f "${0%/*}/tuning_common.sh" ] && . "${0%/*}/tuning_common.sh"
 LOG_FILE=/cache/battery_health.log
 
 log_battery() {

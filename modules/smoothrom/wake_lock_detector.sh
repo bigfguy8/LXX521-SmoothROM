@@ -3,7 +3,7 @@
 # Wake Lock Detector v2.1 - Log wake locks >30s
 # Fixed: use POSIX [[:space:]] instead of \s (Android grep doesn't support \s)
 
-[ -f "${0%/*}/tuning_compat.sh" ] && . "${0%/*}/tuning_compat.sh"
+[ -f "${0%/*}/tuning_common.sh" ] && . "${0%/*}/tuning_common.sh"
 LOG_FILE="/cache/wake_locks.log"
 
 (

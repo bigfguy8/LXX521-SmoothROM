@@ -176,11 +176,14 @@ fabricate_systemui() {
 }
 
 # SystemUI Liquid Glass palette (ARGB, 0x1c = TYPE_INT_COLOR_ARGB8).
-fabricate_systemui ios_glass_clock   com.android.systemui:color/status_bar_clock_color                        0x1c 0xFFD0E8FF
-fabricate_systemui ios_glass_shade   com.android.systemui:color/shade_scrim_background_dark                  0x1c 0xCC1A2433
-fabricate_systemui ios_glass_surface com.android.systemui:color/settingslib_materialColorSurfaceContainerHighest 0x1c 0xFF2A3B52
-fabricate_systemui ios_glass_navbar com.android.systemui:color/navigation_bar_home_handle_dark_color 0x1c 0xFFD0E8FF
-fabricate_systemui ios_glass_notification com.android.systemui:color/notification_legacy_background_color 0x1c 0xFF1A2433
+# Contrast guardrails: backgrounds stay 90-95% opaque (legible over bright
+# wallpapers) while keeping a subtle glass translucency; foreground text/handles
+# are near-white with an iOS-blue tint. Accent family is unchanged below.
+fabricate_systemui ios_glass_clock   com.android.systemui:color/status_bar_clock_color                        0x1c 0xFFE4F0FF
+fabricate_systemui ios_glass_shade   com.android.systemui:color/shade_scrim_background_dark                  0x1c 0xE61A2433
+fabricate_systemui ios_glass_surface com.android.systemui:color/settingslib_materialColorSurfaceContainerHighest 0x1c 0xF22A3B52
+fabricate_systemui ios_glass_navbar com.android.systemui:color/navigation_bar_home_handle_dark_color 0x1c 0xFFE4F0FF
+fabricate_systemui ios_glass_notification com.android.systemui:color/notification_legacy_background_color 0x1c 0xF21A2433
 
 # Framework tints — verified the same way as SystemUI overlays: re-fabricate
 # whenever the resolved value differs (targets or values may change upstream).

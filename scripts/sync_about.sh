@@ -92,6 +92,11 @@ set_line "$REPO_DIR/ios-glass-overlay/module.prop" 'version=' "version=v$VERSION
 set_line "$REPO_DIR/ios-glass-overlay/module.prop" 'versionCode=' "versionCode=$VC"
 set_line "$REPO_DIR/systemui-liquid-glass/module.prop" 'version=' "version=v$VERSION"
 set_line "$REPO_DIR/systemui-liquid-glass/module.prop" 'versionCode=' "versionCode=$VC"
+if [ -f "$REPO_DIR/glass-bundle/module.prop" ]; then
+    set_line "$REPO_DIR/glass-bundle/module.prop" 'version=' "version=v$VERSION"
+    set_line "$REPO_DIR/glass-bundle/module.prop" 'versionCode=' "versionCode=$VC"
+    set_line "$REPO_DIR/glass-bundle/module.prop" 'release=' "release=$URL"
+fi
 
 # GitHub About / repository description. Always derive it from the active tag
 # and VERSION file so it can never go stale. Remote update is enabled by CI

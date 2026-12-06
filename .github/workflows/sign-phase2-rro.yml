@@ -49,7 +49,6 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           api-level: 35
-          ndk-version: r27c
           build-tools-version: 35.0.0
           cmake-version: 3.22.1
 

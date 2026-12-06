@@ -41,3 +41,6 @@ RELEASE_NOTES_2.1.0.md
 
 # Local preserved release builds (not source)
 archive/
+
+# Local validation evidence (screenshots may contain personal data)
+device-artifacts/

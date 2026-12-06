@@ -124,6 +124,9 @@ modules/{liquid-glass,ios-glass,glass-bundle,all-in-one}/
 tests/                       Static, simulation and lifecycle tests
 tools/                       Generators for assets and palette previews
 docs/v2.4.1/                 Generated before/after previews (not screenshots)
+device-artifacts/            Local device screenshots (git-ignored, not published)
+DEVICE_AUDIT_v2.4.1.txt      Redacted on-device audit
+DEVICE_VALIDATION_RESULTS_v2.4.1.md  Physical-device validation report
 Makefile                     build / test / check / sums / release
 ```
 
@@ -138,11 +141,19 @@ Makefile                     build / test / check / sums / release
 ## Verification status
 
 Host-side build, static, simulation and lifecycle tests pass (196 + 116 checks).
-**No physical LXX521 was available**, so installation, visual output and SDK 36
-behaviour are not device-verified. Use
-`DEVICE_VALIDATION_CHECKLIST_v2.4.1.md` and record evidence before describing
-this build as device-validated. The previews in `docs/v2.4.1/` are generated
-from overlay values, not captured from a device.
+
+**Physical LXX521 validation completed on 2026-12-06** (Android 15 / SDK 35,
+KernelSU-Next v3.4.2). Verified over ADB: installer, overlay activation
+(29 of 51 resources exist on this firmware), palette rendering, `disabled.conf`
+opt-out and a short stability window. See `DEVICE_VALIDATION_RESULTS_v2.4.1.md`
+and `DEVICE_AUDIT_v2.4.1.txt`.
+
+Still **not** verified: reboot activation of `/system` media and the boot
+animation, on-device uninstall/rollback, secure lock-screen styling, a long
+battery/thermal soak, and Android 16 (SDK 36) — this device is SDK 35. Real
+device screenshots are kept locally under `device-artifacts/` (git-ignored) and
+are not published because they show personal notifications. The previews in
+`docs/v2.4.1/` remain generated images, not screenshots.
 
 ## Links
 

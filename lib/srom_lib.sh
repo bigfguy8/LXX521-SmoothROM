@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043
 # ==========================================================================
-# SmoothROM v2.4.1 "Device Validation" shared runtime library.
+# SmoothROM v2.5.0 "iOS Ultimate SystemUI" shared runtime library.
 #
 # Sourced by every module's service.sh / uninstall.sh. All operations are
 # systemless: runtime resource overlays (RRO via `cmd overlay`) and a small
@@ -9,11 +9,11 @@
 # Nothing in /system, /vendor or /product is ever written or remounted.
 # ==========================================================================
 
-SROM_VERSION="2.4.1"
+SROM_VERSION="2.5.0"
 SROM_STATE_DIR="${SROM_STATE_DIR:-/data/adb/smoothrom}"
 SROM_SDCARD="${SROM_SDCARD:-/sdcard}"
 SROM_LOG_MAX=${SROM_LOG_MAX:-262144}
-SROM_LOG_FILE=${SROM_LOG_FILE:-/cache/smoothrom_v241.log}
+SROM_LOG_FILE=${SROM_LOG_FILE:-/cache/smoothrom_v250.log}
 SROM_CHANGED=${SROM_CHANGED:-0}
 
 # --------------------------------------------------------------------------
@@ -71,7 +71,7 @@ srom_wait_boot() {
 # --------------------------------------------------------------------------
 srom_lock() {
     _key=${1:-smoothrom}
-    SROM_LOCK=/data/local/tmp/srom240_"$_key".pid
+    SROM_LOCK=/data/local/tmp/srom250_"$_key".pid
     if [ -f "$SROM_LOCK" ]; then
         _old=$(cat "$SROM_LOCK" 2>/dev/null || true)
         if [ -n "$_old" ] && [ -d "/proc/$_old" ]; then
@@ -214,8 +214,128 @@ srom_sysui() { srom_fabricate "$1" com.android.systemui "$2" "$3"; }
 srom_fw()    { srom_fabricate "$1" android "$2" "$3"; }
 
 # --------------------------------------------------------------------------
-# Palette / theme helpers
+# Design system: seven selectable Liquid Glass palettes
 # --------------------------------------------------------------------------
+# Select with STYLE=<name> in /data/adb/smoothrom/style.conf (or export
+# SROM_STYLE).  ios | crystal | frosted | neon | aqua | minimal | aurora
+#
+# Every value below was checked against framework-res on this firmware with
+# `cmd overlay lookup`. Palette resources are paired *_light / *_dark so the
+# system keeps a coherent light and dark theme instead of one forced mode.
+
+srom_style_load() {
+    _sl=${SROM_STYLE:-}
+    if [ -z "$_sl" ] && [ -f "$SROM_STATE_DIR/style.conf" ]; then
+        _sl=$(sed -n 's/^[[:space:]]*STYLE[[:space:]]*=[[:space:]]*//p' \
+            "$SROM_STATE_DIR/style.conf" 2>/dev/null | head -n 1 | tr -d ' \r')
+    fi
+    case "$_sl" in
+        ios|crystal|frosted|neon|aqua|minimal|aurora) ;;
+        *) _sl=ios ;;
+    esac
+    SROM_STYLE=$_sl
+    export SROM_STYLE
+    srom_palette_values "$_sl"
+    unset _sl
+}
+
+# Set the palette globals. All values are opaque ARGB.
+srom_palette_values() {
+    case "$1" in
+    ios)
+        SROM_P=0xFF0A6FD6; SROM_PD=0xFF4AA3FF; SROM_OPD=0xFF001A33
+        SROM_S=0xFF2F6FB5; SROM_SD=0xFF6DB3F2
+        SROM_T=0xFF5E5CE6; SROM_TD=0xFFA6A5FF
+        SROM_BGL=0xFFF5F8FF; SROM_BGD=0xFF0E1520
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF121B28
+        SROM_CLL=0xFFF7FAFF; SROM_CLD=0xFF18222F
+        SROM_CHL=0xFFE6EEFB; SROM_CHD=0xFF1F2C3E
+        SROM_ONL=0xFF0E1520; SROM_OND=0xFFF2F7FF
+        SROM_OVL=0xFF46566B; SROM_OVD=0xFFB9C7D9
+        SROM_OUTL=0xFFC3D0E2; SROM_OUTD=0xFF33465E
+        SROM_OK=0xFF30D158
+        ;;
+    crystal)
+        SROM_P=0xFF1F7AE0; SROM_PD=0xFF6FB8FF; SROM_OPD=0xFF001A33
+        SROM_S=0xFF4B7FB8; SROM_SD=0xFF9CC8F0
+        SROM_T=0xFF7A6CF0; SROM_TD=0xFFC0B8FF
+        SROM_BGL=0xFFF8FBFF; SROM_BGD=0xFF0A1018
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF101A26
+        SROM_CLL=0xFFF2F8FF; SROM_CLD=0xFF16202D
+        SROM_CHL=0xFFE4F0FF; SROM_CHD=0xFF1D2A3A
+        SROM_ONL=0xFF0B1420; SROM_OND=0xFFF5FAFF
+        SROM_OVL=0xFF4A5A70; SROM_OVD=0xFFB6C6D9
+        SROM_OUTL=0xFFC9D8EA; SROM_OUTD=0xFF33465C
+        SROM_OK=0xFF34C759
+        ;;
+    frosted)
+        SROM_P=0xFF4A6E96; SROM_PD=0xFF8FB4D9; SROM_OPD=0xFF0A1A2A
+        SROM_S=0xFF5E7C99; SROM_SD=0xFF9DB9D4
+        SROM_T=0xFF6B7F8F; SROM_TD=0xFFB0C2D0
+        SROM_BGL=0xFFF2F5F9; SROM_BGD=0xFF12171D
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF1A2027
+        SROM_CLL=0xFFEEF2F7; SROM_CLD=0xFF20272F
+        SROM_CHL=0xFFE2E9F1; SROM_CHD=0xFF28313B
+        SROM_ONL=0xFF171D24; SROM_OND=0xFFEDF3F9
+        SROM_OVL=0xFF55616D; SROM_OVD=0xFFB3C0CC
+        SROM_OUTL=0xFFC6D0DA; SROM_OUTD=0xFF3A4652
+        SROM_OK=0xFF4CAF50
+        ;;
+    neon)
+        SROM_P=0xFF0088A8; SROM_PD=0xFF22E6FF; SROM_OPD=0xFF001A1F
+        SROM_S=0xFF7B3FE4; SROM_SD=0xFFC08CFF
+        SROM_T=0xFF00A896; SROM_TD=0xFF33FFD6
+        SROM_BGL=0xFFF3F4FA; SROM_BGD=0xFF07070C
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF12121C
+        SROM_CLL=0xFFE8EBF5; SROM_CLD=0xFF181826
+        SROM_CHL=0xFFDCE0EF; SROM_CHD=0xFF202032
+        SROM_ONL=0xFF0B0B12; SROM_OND=0xFFEAF6FF
+        SROM_OVL=0xFF4C4C63; SROM_OVD=0xFFB4B4CC
+        SROM_OUTL=0xFFC5C5D8; SROM_OUTD=0xFF35354C
+        SROM_OK=0xFF39FF88
+        ;;
+    aqua)
+        SROM_P=0xFF0087A8; SROM_PD=0xFF4FD8E8; SROM_OPD=0xFF00202A
+        SROM_S=0xFF1E7FB8; SROM_SD=0xFF7FD4F0
+        SROM_T=0xFF0FA3B1; SROM_TD=0xFF6FF0E6
+        SROM_BGL=0xFFEFFBFD; SROM_BGD=0xFF06222B
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF0B2C36
+        SROM_CLL=0xFFE7F7FA; SROM_CLD=0xFF10323D
+        SROM_CHL=0xFFD6F0F5; SROM_CHD=0xFF163D4A
+        SROM_ONL=0xFF052029; SROM_OND=0xFFEAFBFF
+        SROM_OVL=0xFF3F6672; SROM_OVD=0xFFA9D3DC
+        SROM_OUTL=0xFFB8D8DF; SROM_OUTD=0xFF2A5563
+        SROM_OK=0xFF2ED47A
+        ;;
+    minimal)
+        SROM_P=0xFF1A1A1A; SROM_PD=0xFFF2F2F2; SROM_OPD=0xFF000000
+        SROM_S=0xFF4D4D4D; SROM_SD=0xFFC9C9C9
+        SROM_T=0xFF8A6D1F; SROM_TD=0xFFE8C766
+        SROM_BGL=0xFFFAFAFA; SROM_BGD=0xFF0A0A0A
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF131313
+        SROM_CLL=0xFFF4F4F4; SROM_CLD=0xFF1A1A1A
+        SROM_CHL=0xFFE9E9E9; SROM_CHD=0xFF232323
+        SROM_ONL=0xFF111111; SROM_OND=0xFFF5F5F5
+        SROM_OVL=0xFF5A5A5A; SROM_OVD=0xFFBDBDBD
+        SROM_OUTL=0xFFCFCFCF; SROM_OUTD=0xFF383838
+        SROM_OK=0xFF2E7D32
+        ;;
+    aurora)
+        SROM_P=0xFF5B4BD6; SROM_PD=0xFF9C8CFF; SROM_OPD=0xFF0E0A2A
+        SROM_S=0xFF008FB3; SROM_SD=0xFF4FD8F0
+        SROM_T=0xFF8A3FB8; SROM_TD=0xFFC98CFF
+        SROM_BGL=0xFFF5F2FF; SROM_BGD=0xFF0B0A18
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF141227
+        SROM_CLL=0xFFEFEAFE; SROM_CLD=0xFF1B1834
+        SROM_CHL=0xFFE3DCFB; SROM_CHD=0xFF241F45
+        SROM_ONL=0xFF100E1F; SROM_OND=0xFFF0EDFF
+        SROM_OVL=0xFF524C6E; SROM_OVD=0xFFBBB4DC
+        SROM_OUTL=0xFFCDC5E8; SROM_OUTD=0xFF3A3458
+        SROM_OK=0xFF30D158
+        ;;
+    esac
+}
+
 # Disable wallpaper-derived dynamic palette overlays and clear the theme source
 # so static RRO colours are honoured. Idempotent and reversible.
 srom_fix_dynamic_palette() {
@@ -228,7 +348,10 @@ srom_fix_dynamic_palette() {
             srom_log "cleared wallpaper-derived colour source (backup kept)"
             ;;
     esac
-    for _d in com.android.systemui:neutral com.android.systemui:accent com.android.systemui:dynamic; do
+    # Dynamic palette creates overlays for BOTH com.android.systemui AND android.
+    # Must disable both sets, otherwise android-targeted overlays override our palette.
+    for _d in com.android.systemui:neutral com.android.systemui:accent com.android.systemui:dynamic \
+              android:neutral android:accent android:dynamic; do
         if cmd overlay list 2>/dev/null | grep -q "^\[x\] $_d"; then
             cmd overlay disable "$_d" 2>/dev/null || true
             srom_log "disabled dynamic palette: $_d"
@@ -237,15 +360,17 @@ srom_fix_dynamic_palette() {
     unset _ts _d
 }
 
-# Disable colour overlays left by the v2.2.x visual modules. Their names are
-# superseded by the srom240_* set; leaving them enabled creates two overlays
+# Disable colour overlays left by older SmoothROM releases. Their names are
+# superseded by the srom250_* set; leaving them enabled creates two overlays
 # for the same resource, so the effective colour becomes order-dependent.
+# Only *enabled* legacy overlays are touched, so this is a one-time migration
+# instead of a SystemUI restart on every boot.
 srom_cleanup_legacy() {
-    for _lp in ios_glass_ sysui_glass_; do
-        if cmd overlay list 2>/dev/null | grep -q "com.android.shell:$_lp"; then
+    for _lp in srom240_ srom241_ ios_glass_ sysui_glass_; do
+        if cmd overlay list 2>/dev/null | grep -q "^\[x\].*com\.android\.shell:$_lp"; then
             srom_disable_prefix "$_lp"
             SROM_CHANGED=1
-            srom_log "disabled legacy overlay prefix $_lp (superseded by v2.4.1)"
+            srom_log "disabled superseded overlay prefix $_lp (v2.5.0 owns the palette)"
         fi
     done
     unset _lp
@@ -263,11 +388,28 @@ srom_disable_prefix() {
     unset _pfx
 }
 
+# Restart SystemUI so idmaps are reloaded. Never reboots.
+srom_restart_sysui() {
+    _rs_pid=$(pidof com.android.systemui 2>/dev/null || true)
+    if [ -n "$_rs_pid" ]; then
+        kill -9 $_rs_pid 2>/dev/null || true
+    fi
+    unset _rs_pid
+}
+
 # Restart SystemUI only if something actually changed. Never reboots.
+# `am force-stop com.android.systemui` is a silent no-op on this firmware, so
+# the process is killed instead; it respawns immediately with fresh idmaps.
 srom_finish() {
     if [ "${SROM_CHANGED:-0}" = "1" ]; then
-        srom_log "changes applied - restarting com.android.systemui"
-        am force-stop com.android.systemui 2>/dev/null || true
+        _sf_pid=$(pidof com.android.systemui 2>/dev/null || true)
+        if [ -n "$_sf_pid" ]; then
+            srom_log "changes applied - restarting com.android.systemui (pid $_sf_pid)"
+            kill -9 $_sf_pid 2>/dev/null || true
+        else
+            srom_log "changes applied - SystemUI not running, nothing to restart"
+        fi
+        unset _sf_pid
     else
         srom_log "no changes - SystemUI left running"
     fi
@@ -428,128 +570,254 @@ srom_pack_disabled() {
 }
 
 # --------------------------------------------------------------------------
-# Overlay packs
+# Overlay packs (v2.5.0)
 # --------------------------------------------------------------------------
 # Overlay names are shared between the individual modules and the ALL-IN-ONE
 # build: installing both is idempotent (srom_is_good skips identical overlays)
 # and there are never duplicate overlays for the same resource.
 #
-# Palette: iOS system blue #0A84FF / #4AA3FF / #A6D5FF / #6DB3F2,
-#          deep glass background #0E1520, frosted panel #1A2433.
+# Only resources verified on this firmware are named here; any name that is
+# absent is skipped at runtime by srom_resource_exists(), never invented.
 
+# Load the palette on first use and retire superseded overlay prefixes.
+srom_pack_prepare() {
+    [ -n "${SROM_P:-}" ] || srom_style_load
+    srom_cleanup_legacy
+}
+
+# --- framework Material 3 palette (light + dark pairs) --------------------
+srom_pack_palette() {
+    srom_pack_prepare
+    if srom_pack_disabled palette; then
+        srom_disable_prefix srom250_fw
+        srom_log "pack palette disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_fix_dynamic_palette
+    srom_log "-- pack: framework palette ($SROM_STYLE, light+dark)"
+
+    # Light scheme
+    srom_fw srom250_fw_primary_l        color/system_primary_light                   "$SROM_P"
+    srom_fw srom250_fw_on_primary_l     color/system_on_primary_light               0xFFFFFFFF
+    srom_fw srom250_fw_pcont_l          color/system_primary_container_light        "$SROM_CHL"
+    srom_fw srom250_fw_on_pcont_l       color/system_on_primary_container_light     "$SROM_ONL"
+    srom_fw srom250_fw_secondary_l      color/system_secondary_light                "$SROM_S"
+    srom_fw srom250_fw_scont_l          color/system_secondary_container_light      "$SROM_CLL"
+    srom_fw srom250_fw_on_scont_l       color/system_on_secondary_container_light   "$SROM_ONL"
+    srom_fw srom250_fw_tertiary_l       color/system_tertiary_light                 "$SROM_T"
+    srom_fw srom250_fw_tcont_l          color/system_tertiary_container_light       "$SROM_CLL"
+    srom_fw srom250_fw_on_tcont_l       color/system_on_tertiary_container_light    "$SROM_ONL"
+    srom_fw srom250_fw_bg_l             color/system_background_light               "$SROM_BGL"
+    srom_fw srom250_fw_surface_l        color/system_surface_light                  "$SROM_SURL"
+    srom_fw srom250_fw_sbright_l        color/system_surface_bright_light           0xFFFFFFFF
+    srom_fw srom250_fw_sdim_l           color/system_surface_dim_light              "$SROM_CLL"
+    srom_fw srom250_fw_sclowest_l       color/system_surface_container_lowest_light 0xFFFFFFFF
+    srom_fw srom250_fw_sclow_l          color/system_surface_container_low_light    "$SROM_CLL"
+    srom_fw srom250_fw_sc_l             color/system_surface_container_light        "$SROM_CLL"
+    srom_fw srom250_fw_schigh_l         color/system_surface_container_high_light   "$SROM_CHL"
+    srom_fw srom250_fw_schighest_l      color/system_surface_container_highest_light "$SROM_CHL"
+    srom_fw srom250_fw_svariant_l       color/system_surface_variant_light          "$SROM_CLL"
+    srom_fw srom250_fw_on_surface_l     color/system_on_surface_light               "$SROM_ONL"
+    srom_fw srom250_fw_on_bg_l          color/system_on_background_light            "$SROM_ONL"
+    srom_fw srom250_fw_on_svar_l        color/system_on_surface_variant_light       "$SROM_OVL"
+    srom_fw srom250_fw_outline_l        color/system_outline_light                  "$SROM_OUTL"
+    srom_fw srom250_fw_outline_var_l    color/system_outline_variant_light          "$SROM_OUTL"
+
+    # Dark scheme
+    srom_fw srom250_fw_primary_d        color/system_primary_dark                   "$SROM_PD"
+    srom_fw srom250_fw_on_primary_d     color/system_on_primary_dark                "$SROM_OPD"
+    srom_fw srom250_fw_pcont_d          color/system_primary_container_dark         "$SROM_CHD"
+    srom_fw srom250_fw_on_pcont_d       color/system_on_primary_container_dark      "$SROM_OND"
+    srom_fw srom250_fw_secondary_d      color/system_secondary_dark                 "$SROM_SD"
+    srom_fw srom250_fw_scont_d          color/system_secondary_container_dark       "$SROM_CLD"
+    srom_fw srom250_fw_on_scont_d       color/system_on_secondary_container_dark    "$SROM_OND"
+    srom_fw srom250_fw_tertiary_d       color/system_tertiary_dark                  "$SROM_TD"
+    srom_fw srom250_fw_tcont_d          color/system_tertiary_container_dark        "$SROM_CLD"
+    srom_fw srom250_fw_on_tcont_d       color/system_on_tertiary_container_dark     "$SROM_OND"
+    srom_fw srom250_fw_bg_d             color/system_background_dark                "$SROM_BGD"
+    srom_fw srom250_fw_surface_d        color/system_surface_dark                   "$SROM_SURD"
+    srom_fw srom250_fw_sbright_d        color/system_surface_bright_dark            "$SROM_CHD"
+    srom_fw srom250_fw_sdim_d           color/system_surface_dim_dark               "$SROM_BGD"
+    srom_fw srom250_fw_sclowest_d       color/system_surface_container_lowest_dark  "$SROM_BGD"
+    srom_fw srom250_fw_sclow_d          color/system_surface_container_low_dark     "$SROM_CLD"
+    srom_fw srom250_fw_sc_d             color/system_surface_container_dark         "$SROM_CLD"
+    srom_fw srom250_fw_schigh_d         color/system_surface_container_high_dark    "$SROM_CHD"
+    srom_fw srom250_fw_schighest_d      color/system_surface_container_highest_dark "$SROM_CHD"
+    srom_fw srom250_fw_svariant_d       color/system_surface_variant_dark           "$SROM_CHD"
+    srom_fw srom250_fw_on_surface_d     color/system_on_surface_dark                "$SROM_OND"
+    srom_fw srom250_fw_on_bg_d          color/system_on_background_dark             "$SROM_OND"
+    srom_fw srom250_fw_on_svar_d        color/system_on_surface_variant_dark        "$SROM_OVD"
+    srom_fw srom250_fw_outline_d        color/system_outline_dark                   "$SROM_OVD"
+    srom_fw srom250_fw_outline_var_d    color/system_outline_variant_dark           "$SROM_OUTD"
+}
+
+# --- SystemUI shade/surface accents --------------------------------------
 srom_pack_systemui() {
+    srom_pack_prepare
     if srom_pack_disabled systemui; then
-        srom_disable_prefix srom240_sysui
-        srom_disable_prefix srom240_fw
+        srom_disable_prefix srom250_sysui
         srom_log "pack systemui disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_cleanup_legacy
-    srom_log "-- pack: SystemUI Ultimate"
-    srom_fix_dynamic_palette
-    srom_sysui srom240_sysui_clock    color/status_bar_clock_color                            0xFFF2F7FF
-    srom_sysui srom240_sysui_shade    color/shade_scrim_background_dark                      0xE61A2433
-    srom_sysui srom240_sysui_surface  color/settingslib_materialColorSurfaceContainerHighest 0xF02A3B52
-    srom_sysui srom240_sysui_navbar   color/navigation_bar_home_handle_dark_color            0xFFF2F7FF
-    srom_sysui srom240_sysui_notif    color/notification_legacy_background_color             0xF01A2433
-    srom_fw    srom240_fw_neutral900  color/system_neutral1_900                              0xFF1A2433
-    srom_fw    srom240_fw_accent100   color/system_accent1_100                               0xFFA6D5FF
-    srom_fw    srom240_fw_accent200   color/system_accent1_200                               0xFF6DB3F2
-    srom_fw    srom240_fw_accent300   color/system_accent1_300                               0xFF4AA3FF
-    srom_fw    srom240_fw_accent500   color/system_accent1_500                               0xFF0A84FF
-    srom_fw    srom240_fw_bgdark      color/system_background_dark                           0xFF0E1520
-    # LXX521 / MTK SystemUI resources verified on SW_V13 (skipped elsewhere).
-    srom_sysui srom240_sysui_navicon    color/navigation_bar_icon_color           0xFFF2F7FF
-    srom_sysui srom240_sysui_themeicon  color/themed_icon_color                   0xFF0A84FF
-    srom_sysui srom240_sysui_themeiconbg color/themed_icon_background_color       0xFF0E1520
+    srom_log "-- pack: SystemUI surfaces"
+    # Dark-only scrim (the light shade uses a separate stock scrim).
+    srom_sysui srom250_sysui_shade color/shade_scrim_background_dark 0xE60E1520
 }
 
-srom_pack_lockscreen() {
-    if srom_pack_disabled lockscreen; then
-        srom_disable_prefix srom240_lock
-        srom_log "pack lockscreen disabled by /data/adb/smoothrom/disabled.conf"
+# --- Notification cards ---------------------------------------------------
+srom_pack_notifications() {
+    srom_pack_prepare
+    if srom_pack_disabled notifications; then
+        srom_disable_prefix srom250_notif
+        srom_log "pack notifications disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_cleanup_legacy
-    srom_log "-- pack: iOS Lock Screen"
-    srom_sysui srom240_lock_clock    color/keyguard_clock_color               0xFFF2F7FF
-    srom_sysui srom240_lock_digital  color/keyguard_clock_digital_color       0xFFF2F7FF
-    srom_sysui srom240_lock_analog   color/keyguard_clock_analog_color        0xFFF2F7FF
-    srom_sysui srom240_lock_pin      color/keyguard_pin_color                 0xFF0A84FF
-    srom_sysui srom240_lock_pattern  color/keyguard_pattern_color             0xFF4AA3FF
-    srom_sysui srom240_lock_lockicon color/keyguard_lock_icon_color           0xFFF2F7FF
-    srom_sysui srom240_lock_afford   color/keyguard_affordance_icon_color     0xFFA6D5FF
-    srom_sysui srom240_lock_shortcut color/lockscreen_shortcut_icon_color     0xFFF2F7FF
-    srom_sysui srom240_lock_hint     color/wallpaper_lock_hint_text_color     0xFFA6D5FF
-    # LXX521 / MTK keyguard resources verified on SW_V13 (skipped elsewhere).
-    srom_sysui srom240_lock_shadow   color/keyguard_shadow_color                             0xB3000000
-    srom_sysui srom240_lock_uswitch  color/keyguard_user_switcher_background_gradient_color  0xB31A2433
-    srom_sysui srom240_lock_bouncer  color/bouncer_password_focus_color                       0xFF0A84FF
-    srom_sysui srom240_lock_avatar   color/kg_user_switcher_avatar_icon_color                 0xFFF2F7FF
+    srom_log "-- pack: notification accents"
+    # Ripples work on both light and dark cards, so a single alpha accent is safe.
+    srom_sysui srom250_notif_ripple color/notification_ripple_tinted_color 0x330A84FF
+    srom_sysui srom250_notif_focus  color/notification_focus_overlay_color  0x1F0A84FF
 }
 
-srom_pack_statusbar() {
-    if srom_pack_disabled statusbar; then
-        srom_disable_prefix srom240_sb
-        srom_log "pack statusbar disabled by /data/adb/smoothrom/disabled.conf"
-        return 0
-    fi
-    srom_cleanup_legacy
-    srom_log "-- pack: iOS Status Bar"
-    srom_sysui srom240_sb_icon     color/status_bar_icon_color                  0xFFF2F7FF
-    srom_sysui srom240_sb_notif    color/status_bar_notification_icon_color     0xFFF2F7FF
-    srom_sysui srom240_sb_net      color/connected_network_primary_color        0xFF0A84FF
-    srom_sysui srom240_sb_bg       color/status_bar_background                  0xE01A2433
-    # LXX521 / MTK verified resource.
-    srom_sysui srom240_sb_speed    color/status_bar_network_speed_color         0xFFF2F7FF
-}
-
+# --- Control Center -------------------------------------------------------
 srom_pack_controlcenter() {
+    srom_pack_prepare
     if srom_pack_disabled controlcenter; then
-        srom_disable_prefix srom240_cc
+        srom_disable_prefix srom250_cc
         srom_log "pack controlcenter disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_cleanup_legacy
-    srom_log "-- pack: iOS Control Center"
-    srom_sysui srom240_cc_tile     color/qs_tile_background                     0xDCA6D5FF
-    srom_sysui srom240_cc_tileon   color/qs_tile_active_icon                    0xFF0A84FF
-    srom_sysui srom240_cc_qsbtn    color/qs_dialog_btn_filled_background        0xFF0A84FF
-    srom_sysui srom240_cc_shade    color/shade_background                       0xE61A2433
-    srom_sysui srom240_cc_text     color/notification_primary_text_color        0xFFF6FAFF
-    srom_sysui srom240_cc_header   color/qs_header_clock_color                  0xFFF2F7FF
-    # LXX521 / MTK verified resources.
-    srom_sysui srom240_cc_volbg    color/volume_dialog_background_color         0xE61A2433
-    srom_sysui srom240_cc_qstext   color/qs_dialog_btn_filled_text_color        0xFFF2F7FF
+    srom_log "-- pack: Control Center"
+    srom_sysui srom250_cc_ripple color/qs_tile_ripple_color 0x330A84FF
 }
 
+# --- Status bar -----------------------------------------------------------
+srom_pack_statusbar() {
+    srom_pack_prepare
+    if srom_pack_disabled statusbar; then
+        srom_disable_prefix srom250_sb
+        srom_log "pack statusbar disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_log "-- pack: status bar"
+    # The clock and icons are left to the firmware light-bar controller: forcing
+    # a colour breaks contrast on light surfaces. The network-speed label is a
+    # literal white on this build and is the one element that needs help.
+    srom_sysui srom250_sb_speed color/status_bar_network_speed_color "$SROM_P"
+}
+
+# --- Lock screen ----------------------------------------------------------
+srom_pack_lockscreen() {
+    srom_pack_prepare
+    if srom_pack_disabled lockscreen; then
+        srom_disable_prefix srom250_lock
+        srom_log "pack lockscreen disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_log "-- pack: lock screen accents"
+    srom_sysui srom250_lock_shadow  color/keyguard_shadow_color                            0x66000000
+    srom_sysui srom250_lock_uswitch color/keyguard_user_switcher_background_gradient_color 0xB30E1520
+    srom_sysui srom250_lock_bouncer color/bouncer_password_focus_color                     "$SROM_P"
+    srom_sysui srom250_lock_avatar  color/kg_user_switcher_avatar_icon_color               0xFFF2F7FF
+}
+
+# --- Volume panel ---------------------------------------------------------
+srom_pack_volume() {
+    srom_pack_prepare
+    if srom_pack_disabled volume; then
+        srom_disable_prefix srom250_vol
+        srom_log "pack volume disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_log "-- pack: volume panel"
+    srom_sysui srom250_vol_bg    color/volume_dialog_background_color             0xE61A2433
+    srom_sysui srom250_vol_bgblur color/volume_dialog_background_color_above_blur  0xE61A2433
+}
+
+# --- Power menu -----------------------------------------------------------
+srom_pack_power() {
+    srom_pack_prepare
+    if srom_pack_disabled power; then
+        srom_disable_prefix srom250_pwr
+        srom_log "pack power disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_log "-- pack: power menu"
+    srom_sysui srom250_pwr_grid  color/global_actions_grid_background  0xFF1A2433
+    srom_sysui srom250_pwr_lite  color/global_actions_lite_background  0xFF0E1520
+    srom_sysui srom250_pwr_text  color/global_actions_shutdown_ui_text 0xFFF2F7FF
+}
+
+# --- Battery --------------------------------------------------------------
 srom_pack_battery() {
+    srom_pack_prepare
     if srom_pack_disabled battery; then
-        srom_disable_prefix srom240_bat
+        srom_disable_prefix srom250_bat
         srom_log "pack battery disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_cleanup_legacy
-    srom_log "-- pack: iOS Battery & Charging"
-    srom_sysui srom240_bat_icon    color/battery_icon_color                     0xFFF2F7FF
-    srom_sysui srom240_bat_text    color/battery_text_color                     0xFFF2F7FF
-    srom_sysui srom240_bat_charge  color/battery_charging_color                 0xFF30D158
-    srom_sysui srom240_bat_anim    color/charging_animation_color               0xFF0A84FF
-    srom_sysui srom240_bat_animbg  color/charging_animation_background_color    0xFF0E1520
-    srom_sysui srom240_bat_level   color/battery_level_text_color               0xFFF2F7FF
-    # LXX521 / MTK verified battery resources (skipped elsewhere).
-    srom_sysui srom240_bat_bvcharge color/bv_battery_charging_color              0xFF30D158
-    srom_sysui srom240_bat_bvlow    color/bv_battery_low_color                   0xFFFF9F0A
-    srom_sysui srom240_bat_bvsave   color/bv_battery_save_color                  0xFF30D158
-    srom_sysui srom240_bat_bvwarn   color/bv_battery_warning_color               0xFFFF3B30
-    srom_sysui srom240_bat_saver    color/batterymeter_saver_color               0xFF30D158
+    srom_log "-- pack: battery"
+    srom_sysui srom250_bat_saver color/batterymeter_saver_color "$SROM_OK"
+}
+
+# --- Brightness -----------------------------------------------------------
+srom_pack_brightness() {
+    srom_pack_prepare
+    if srom_pack_disabled brightness; then
+        srom_disable_prefix srom250_bri
+        srom_log "pack brightness disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_log "-- pack: brightness slider"
+    srom_sysui srom250_bri_overlay color/brightness_slider_overlay_color "$SROM_P"
+}
+
+# --- Navigation bar -------------------------------------------------------
+srom_pack_navbar() {
+    srom_pack_prepare
+    if srom_pack_disabled navbar; then
+        srom_disable_prefix srom250_nav
+        srom_log "pack navbar disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_log "-- pack: navigation bar"
+    # Names describe the colour of the handle, not the theme it is used in:
+    # the *_dark_color is drawn on light surfaces and vice versa. v2.4.1 had
+    # these the wrong way round, which made the handle vanish in light mode.
+    srom_sysui srom250_nav_handle_dark  color/navigation_bar_home_handle_dark_color  0x990E1520
+    srom_sysui srom250_nav_handle_light color/navigation_bar_home_handle_light_color 0xE6F2F7FF
+}
+
+# --- System dialogs / credential UI --------------------------------------
+srom_pack_dialogs() {
+    srom_pack_prepare
+    if srom_pack_disabled dialogs; then
+        srom_disable_prefix srom250_dlg
+        srom_log "pack dialogs disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
+    srom_log "-- pack: system dialogs"
+    srom_sysui srom250_dlg_accent_l   color/sud_color_accent_light                        "$SROM_P"
+    srom_sysui srom250_dlg_accent_d   color/sud_color_accent_dark                         "$SROM_PD"
+    srom_sysui srom250_dlg_bg_l       color/sud_glif_background_color_light               "$SROM_SURL"
+    srom_sysui srom250_dlg_bg_d       color/sud_glif_background_color_dark                "$SROM_SURD"
+    srom_sysui srom250_dlg_v3bg_l     color/sud_glif_v3_dialog_background_color_light     "$SROM_SURL"
+    srom_sysui srom250_dlg_v3bg_d     color/sud_glif_v3_dialog_background_color_dark      "$SROM_SURD"
+    srom_sysui srom250_dlg_win_l      color/sud_glif_window_bg_light_color                "$SROM_SURL"
+    srom_sysui srom250_dlg_win_d      color/sud_glif_window_bg_dark_color                 "$SROM_SURD"
 }
 
 # ALL-IN-ONE convenience entry point.
 srom_pack_all() {
+    srom_pack_palette
     srom_pack_systemui
+    srom_pack_notifications
     srom_pack_lockscreen
     srom_pack_statusbar
     srom_pack_controlcenter
     srom_pack_battery
+    srom_pack_volume
+    srom_pack_power
+    srom_pack_brightness
+    srom_pack_navbar
+    srom_pack_dialogs
 }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# SmoothROM v2.4.1 static validation suite. Exits non-zero on any failure.
+# SmoothROM v2.5.0 static validation suite. Exits non-zero on any failure.
 set -u
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT" || exit 1
@@ -47,8 +47,8 @@ for m in $MODULES; do
         *) pass "$m: id=$id" ;;
     esac
     [ -n "$name" ] || fail "$m: empty name"
-    [ "$ver" = "v2.4.1" ] && pass "$m: version=v2.4.1" || fail "$m: version '$ver' != v2.4.1"
-    [ "$vc" = "2410" ] && pass "$m: versionCode=2410" || fail "$m: versionCode '$vc' != 2410"
+    [ "$ver" = "v2.5.0" ] && pass "$m: version=v2.5.0" || fail "$m: version '$ver' != v2.5.0"
+    [ "$vc" = "2500" ] && pass "$m: versionCode=2500" || fail "$m: versionCode '$vc' != 2500"
     [ -n "$desc" ] || fail "$m: empty description"
 done
 
@@ -56,12 +56,13 @@ done
 section "Shared library contract"
 # --------------------------------------------------------------------------
 for fn in srom_log srom_detect_sdk srom_wait_boot srom_init srom_sysui srom_fw \
-          srom_fix_dynamic_palette srom_disable_prefix srom_finish \
+          srom_style_load srom_fix_dynamic_palette srom_disable_prefix srom_finish \
           srom_setting_apply srom_setting_restore_all srom_gesture_config \
           srom_cleanup_legacy srom_module_installed srom_pack_disabled \
-          srom_sync_dir srom_pack_systemui srom_pack_lockscreen \
+          srom_sync_dir srom_pack_palette srom_pack_systemui srom_pack_lockscreen \
           srom_pack_statusbar srom_pack_controlcenter srom_pack_battery \
-          srom_pack_all; do
+          srom_pack_notifications srom_pack_volume srom_pack_power srom_pack_brightness \
+          srom_pack_navbar srom_pack_dialogs srom_pack_all; do
     if grep -q "^$fn()" lib/srom_lib.sh; then pass "lib: $fn"; else fail "lib: $fn missing"; fi
 done
 
@@ -84,7 +85,8 @@ awk '
 /^[[:space:]]*srom_fw[[:space:]]/    { pkg="android";             name=$2; res=$3; val=$4 }
 /^[[:space:]]*srom_(sysui|fw)[[:space:]]/ {
     key=pkg ":" res
-    if (val !~ /^0x[0-9A-Fa-f]+$/) { printf "BADCOLOUR %s %s\n", name, val; bad=1 }
+    # Accept either literal 0xRRGGBB or variable references like "$SROM_P"
+    if (val !~ /^0x[0-9A-Fa-f]+$/ && substr(val,1,1) != "$" && substr(val,1,2) != "\"$") { printf "BADCOLOUR %s %s\n", name, val; bad=1 }
     if (name in N && N[name] != key) { printf "NAME-CONFLICT %s: %s vs %s\n", name, N[name], key; bad=1 }
     if (key in K && K[key] != name) { printf "RES-CONFLICT %s: %s vs %s\n", key, K[key], name; bad=1 }
     N[name]=key; K[key]=name
@@ -97,8 +99,8 @@ END {
 
 # Names must be namespaced and files must be regular files.
 if grep -qE '^[[:space:]]*srom_(sysui|fw)[[:space:]]+[^[:space:]]+' lib/srom_lib.sh; then
-    badnames=$(awk '/^[[:space:]]*srom_(sysui|fw)[[:space:]]/ && $2 !~ /^srom240_/ {print $2}' lib/srom_lib.sh)
-    [ -z "$badnames" ] && pass "all overlay names use srom240_ prefix" || fail "unnamespaced overlays: $badnames"
+    badnames=$(awk '/^[[:space:]]*srom_(sysui|fw)[[:space:]]/ && $2 !~ /^srom250_/ {print $2}' lib/srom_lib.sh)
+    [ -z "$badnames" ] && pass "all overlay names use srom250_ prefix" || fail "unnamespaced overlays: $badnames"
 fi
 
 # --------------------------------------------------------------------------

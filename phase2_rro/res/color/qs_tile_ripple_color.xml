@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Pressed state: iOS blue tint -->
+    <item
+        android:state_pressed="true"
+        android:color="#0A84FF" />
+
+    <!-- Hovered state: iOS blue tint -->
+    <item
+        android:state_hovered="true"
+        android:color="#0A84FF" />
+
+    <!-- Default: iOS blue tint -->
+    <item
+        android:color="#0A84FF" />
+
+</selector>

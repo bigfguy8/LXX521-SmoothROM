@@ -1,5 +1,5 @@
 #!/bin/sh
-# SmoothROM v2.4.1 runtime simulation.
+# SmoothROM v2.5.0 runtime simulation.
 # Mocks `cmd overlay`, `settings`, `getprop` and `am` to exercise the real
 # library logic without a device: pack idempotency, firmware resource gating,
 # prefix cleanup, and gesture backup/restore.
@@ -131,7 +131,7 @@ awk '
 # Seed an existing gesture setting to prove backup/restore.
 printf 'navigation_mode=1\ntheme_customization_overlay_packages=color_source=home_wallpaper\n' > "$STATE/settings"
 
-# Seed a legacy v2.2.x overlay that must be neutralised by v2.4.1.
+# Seed a legacy v2.2.x overlay that must be neutralised by v2.5.0.
 cmd overlay fabricate --target com.android.systemui --name ios_glass_legacy \
     com.android.systemui:color/status_bar_clock_color 0x1c 0xFF000000 >/dev/null 2>&1
 cmd overlay enable com.android.shell:ios_glass_legacy >/dev/null 2>&1
@@ -145,7 +145,7 @@ srom_detect_sdk
 srom_pack_all
 ' >/dev/null 2>&1
 
-n=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom240_' || true)
+n=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom250_' || true)
 if [ "$n" -eq "$TOTAL" ]; then pass "first run fabricated $TOTAL overlays"; else fail "first run fabricated $n overlays (expected $TOTAL)"; fi
 
 en=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
@@ -163,7 +163,7 @@ SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
 export SROM_STATE_DIR SROM_LOG_FILE
 srom_pack_all
 ' >/dev/null 2>&1
-n2=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom240_' || true)
+n2=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom250_' || true)
 [ "$n2" -eq "$TOTAL" ] && pass "second run is idempotent (no duplicate overlays)" || fail "second run created $((n2 - TOTAL)) duplicates"
 
 # Unknown firmware resources must be skipped without failure.
@@ -179,10 +179,10 @@ echo "rc=$?"
 # Prefix cleanup disables only the requested pack.
 TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
-srom_disable_prefix srom240_sb_
+srom_disable_prefix srom250_sb_
 ' >/dev/null 2>&1
-sb=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_sb_' || true)
-others=$(ls "$STATE/enabled" 2>/dev/null | grep -vc '^srom240_sb_' || true)
+sb=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom250_sb_' || true)
+others=$(ls "$STATE/enabled" 2>/dev/null | grep -vc '^srom250_sb_' || true)
 [ "$sb" -eq 0 ] && pass "prefix cleanup removed status bar overlays" || fail "$sb status bar overlays still enabled"
 [ "$others" -eq "$((TOTAL - SB))" ] && pass "prefix cleanup left other overlays untouched" || fail "$others non-statusbar overlays remain (expected $((TOTAL - SB)))"
 
@@ -192,7 +192,7 @@ TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
 srom_pack_all
 ' >/dev/null 2>&1
-d=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_sb_' || true)
+d=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom250_sb_' || true)
 [ "$d" -eq 0 ] && pass "disabled.conf keeps status bar disabled" || fail "$d status bar overlays re-enabled"
 tot=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
 [ "$tot" -eq "$((TOTAL - SB))" ] && pass "disabled.conf leaves other packs enabled" || fail "$tot overlays enabled with statusbar disabled"

@@ -1,8 +1,8 @@
 id=smoothrom-glass-bundle
 name=SmoothROM Liquid Glass Bundle
-version=v2.2.3
-versionCode=2230
+version=v2.2.4
+versionCode=2240
 author=bigfguy8
-description=All 13 systemless Liquid Glass overlays in one KernelSU module. Exact iOS-blue accent palette, no /system writes, reversible. Android 15 & 16+.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.3-full
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.3-full
+description=All 13+ systemless Liquid Glass overlays in one KernelSU module. Enhanced iOS-blue accent palette, Liquid Glass translucency, QS tile styling, notification panel glass effects. No /system writes, reversible. Android 15 & 16+.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.4
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.4

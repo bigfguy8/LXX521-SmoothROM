@@ -1,13 +1,13 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043
-# ios-glass-overlay — Systemless Runtime Resource Overlay for LXX521 (MT6878)
+# SmoothROM Glass Bundle v2.2.4 — Merged iOS Glass + Liquid Glass Overlay
 # Android 15 (SDK 35) + Android 16 (SDK 36+). No /system writes (EROFS safe).
 # Fabricates SystemUI Liquid Glass color overlays idempotently.
 set -eu
 
 MODDIR=${0%/*}
-LOG=/cache/ios_glass_overlay.log
-LOCK=/data/local/tmp/ios_glass_overlay.pid
+LOG=/cache/glass_bundle_overlay.log
+LOCK=/data/local/tmp/glass_bundle_overlay.pid
 
 # Size-capped log writes (256 KiB + one rotated generation).
 [ -f "$MODDIR/tuning_common.sh" ] && . "$MODDIR/tuning_common.sh"
@@ -18,7 +18,7 @@ smoothrom_detect_sdk 2>/dev/null || SMOOTHROM_SDK=$(getprop ro.build.version.sdk
 
 log() {
     if command -v smoothrom_log_rotate >/dev/null 2>&1; then
-        smoothrom_log_rotate "$LOG" "$(date): ios-glass: $* (SDK=$SMOOTHROM_SDK)"
+        smoothrom_log_rotate "$LOG" "$(date): glass-bundle: $* (SDK=$SMOOTHROM_SDK)"
     fi
 }
 
@@ -85,11 +85,12 @@ enable_overlay() {
 # True when the named overlay is enabled, targets SystemUI and the effective
 # color already equals the desired ARGB value (case-insensitive).
 overlay_is_good() {
-    local n="$1" res="$2" want cur sec
+    local n="$1" res="$2" want cur sec overlay_list
     want=$(printf '%s' "$3" | tr 'A-Z' 'a-z')
     want=${want#0x}
-    # Exact line match: a loose grep would also match ios_glass_surface2.
-    cmd overlay list 2>/dev/null | awk -v k="[x] com.android.shell:$n" \
+    # Cache overlay list to avoid 2+ syscalls per overlay check
+    overlay_list=$(cmd overlay list 2>/dev/null)
+    echo "$overlay_list" | awk -v k="[x] com.android.shell:$n" \
         '$0==k {found=1} END {exit !found}' || return 1
     cur=$(cmd overlay lookup com.android.systemui "$res" 2>/dev/null | tr 'A-Z' 'a-z')
     case "$cur" in
@@ -180,15 +181,25 @@ fabricate_systemui() {
 # Contrast guardrails: backgrounds stay 90-95% opaque (legible over bright
 # wallpapers) while keeping a subtle glass translucency; foreground text/handles
 # are near-white with an iOS-blue tint. Accent family is unchanged below.
-fabricate_systemui ios_glass_clock   com.android.systemui:color/status_bar_clock_color                        0x1c 0xFFEAF6FF
+# ========================================================================
+# iOS Glass v2.2.4 — Enhanced iOS-style Glass Palette (SystemUI targets)
+# ========================================================================
+fabricate_systemui ios_glass_clock   com.android.systemui:color/status_bar_clock_color                        0x1c 0xFFE8F4FF
 fabricate_systemui ios_glass_shade   com.android.systemui:color/shade_scrim_background_dark                  0x1c 0xEB1A2433
 fabricate_systemui ios_glass_surface com.android.systemui:color/settingslib_materialColorSurfaceContainerHighest 0x1c 0xF52A3B52
-fabricate_systemui ios_glass_navbar com.android.systemui:color/navigation_bar_home_handle_dark_color 0x1c 0xFFEAF6FF
+fabricate_systemui ios_glass_navbar  com.android.systemui:color/navigation_bar_home_handle_dark_color  0x1c 0xFFEAF6FF
 fabricate_systemui ios_glass_notification com.android.systemui:color/notification_legacy_background_color 0x1c 0xF51A2433
-# Merged from systemui-liquid-glass (same resource type/target path).
-fabricate_systemui sysui_glass_speed com.android.systemui:color/connected_network_primary_color 0x1c 0xFF0A84FF
-fabricate_systemui sysui_glass_qs_btn  com.android.systemui:color/qs_dialog_btn_filled_background 0x1c 0xF50A84FF
-fabricate_systemui sysui_glass_text   com.android.systemui:color/notification_primary_text_color 0x1c 0xFFF6FAFF
+
+# ========================================================================
+# Liquid Glass v2.2.4 — Enhanced Liquid Glass Palette (SystemUI targets)
+# ========================================================================
+fabricate_systemui sysui_glass_speed   com.android.systemui:color/connected_network_primary_color 0x1c 0xE60A84FF
+fabricate_systemui sysui_glass_qs_btn  com.android.systemui:color/qs_dialog_btn_filled_background 0x1c 0xE60A84FF
+fabricate_systemui sysui_glass_text    com.android.systemui:color/notification_primary_text_color 0x1c 0xFFF6FAFF
+fabricate_systemui sysui_glass_qs_bg   com.android.systemui:color/qs_tile_background 0x1c 0xE0A6D5FF
+fabricate_systemui sysui_glass_qs_active com.android.systemui:color/qs_tile_active_icon 0x1c 0xE60A84FF
+fabricate_systemui sysui_glass_shade_bg com.android.systemui:color/shade_background 0x1c 0xEB1A2433
+fabricate_systemui sysui_glass_status_bg com.android.systemui:color/status_bar_background 0x1c 0xE61A2433
 
 # Framework tints — verified the same way as SystemUI overlays: re-fabricate
 # whenever the resolved value differs (targets or values may change upstream).
@@ -206,10 +217,17 @@ fabricate_framework() {
     CHANGED=1
     log "fabricated+enabled: $name ($res=$value)"
 }
+
+# ========================================================================
+# iOS Glass v2.2.4 — Enhanced Framework Palette (Android framework targets)
+# ========================================================================
+# iOS System Blue: #007AFF (primary), #60A7FF (light), #0056CC (dark)
+# Glass surfaces: 90-95% opacity for legibility
 fabricate_framework ios_glass_surface2 android:color/system_neutral1_900 0xff1a2433
 fabricate_framework ios_glass_accent   android:color/system_accent1_100  0xffa6d5ff
 fabricate_framework ios_glass_accent2  android:color/system_accent1_200  0xff6db3f2
 fabricate_framework ios_glass_accent3  android:color/system_accent1_500  0xff0a84ff
+fabricate_framework ios_glass_accent4  android:color/system_accent1_300  0xff4aa3ff
 fabricate_framework ios_glass_bg       android:color/system_background_dark 0xff0e1520
 
 # Restart SystemUI ONLY when something actually changed. Never reboot the phone.

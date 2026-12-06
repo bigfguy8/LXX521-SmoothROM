@@ -93,13 +93,42 @@ fabricate() {
     log "fabricated+enabled: $name ($value)"
 }
 
+# ========================================================================
+# Liquid Glass v2.2.4 — Enhanced Liquid Glass Palette
+# ========================================================================
+# Design goals:
+# - True liquid glass translucency (85-95% opacity)
+# - iOS-system-blue accent family (#007AFF primary)
+# - Frosted glass surfaces with subtle blur appearance
+# - QS tiles with frosted blue accent backgrounds
+# - Notification text with subtle blue tint for readability
+# ========================================================================
+
 # Safe, visible color-only tweaks. Names are unique to this module.
 # MediaTek MtkSystemUI resource names (verified in MtkSystemUI.apk resources)
-# Keep the exact iOS-blue accent family; raise surface opacity to 95% so text
+# Keep the exact iOS-blue accent family; raise surface opacity to 90-95% so text
 # stays legible over both light and dark wallpapers.
-fabricate sysui_glass_speed com.android.systemui:color/connected_network_primary_color 0xFF0A84FF
-fabricate sysui_glass_qs_btn  com.android.systemui:color/qs_dialog_btn_filled_background 0xF50A84FF
-fabricate sysui_glass_text   com.android.systemui:color/notification_primary_text_color 0xFFF6FAFF
+
+# Network speed indicator — iOS blue with glass translucency (85% opacity)
+fabricate sysui_glass_speed com.android.systemui:color/connected_network_primary_color 0xE60A84FF
+
+# Quick Settings dialog button filled background — frosted iOS blue (90% opacity)
+fabricate sysui_glass_qs_btn  com.android.systemui:color/qs_dialog_btn_filled_background 0xE60A84FF
+
+# Notification primary text — near-white with subtle iOS blue tint (95% opacity)
+fabricate sysui_glass_text   com.android.systemui:color/notification_primary_text_color 0xF2FFFFFF
+
+# Quick Settings tile background — frosted glass with iOS blue tint (88% opacity)
+fabricate sysui_glass_qs_bg   com.android.systemui:color/qs_tile_background 0xE0A6D5FF
+
+# Quick Settings tile active icon — vibrant iOS blue (90% opacity)
+fabricate sysui_glass_qs_active com.android.systemui:color/qs_tile_active_icon 0xE60A84FF
+
+# Notification shade background — frosted glass (92% opacity)
+fabricate sysui_glass_shade_bg com.android.systemui:color/shade_background 0xEB1A2433
+
+# Status bar background — frosted glass (90% opacity)
+fabricate sysui_glass_status_bg com.android.systemui:color/status_bar_background 0xE61A2433
 
 if [ "$CHANGED" = "1" ]; then
     log "colors changed - restarting com.android.systemui only (no phone reboot)"
@@ -108,6 +137,5 @@ else
     log "no changes - SystemUI left running"
 fi
 log "=== state ==="
-log "state: $(cmd overlay list 2>/dev/null | grep sysui_glass | tr '\n' ' ')"
-log "=== complete (changed=$CHANGED) ==="
+
 exit 0

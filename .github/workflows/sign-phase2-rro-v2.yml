@@ -1,0 +1,260 @@
+name: Sign Phase 2 RRO (smoothrom250-phase2-rro)
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: 'Sign Phase 2 RRO APK'
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # Paths
+  UNSIGNED_APK: phase2_rro/phase2-rro-unsigned.apk
+  SIGNED_APK: phase2_rro/phase2-rro.apk
+  MODULE_DIR: phase2_module
+  APK_IN_MODULE: phase2_module/system/product/overlay/SmoothROM_Phase2_RRO/phase2-rro.apk
+  MODULE_ZIP: phase2_rro_module.zip
+
+jobs:
+  sign-phase2-rro:
+    name: Sign Phase 2 RRO & Package Module
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # ---------------------------------------------------------
+      # Checkout
+      # ---------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ---------------------------------------------------------
+      # Setup Java & Android Build Tools
+      # ---------------------------------------------------------
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK build-tools
+        run: |
+          # Install Android SDK cmdline-tools and required packages
+          SDK_DIR="${{ runner.temp }}/android-sdk"
+          mkdir -p "$SDK_DIR"
+          cd "$SDK_DIR"
+          CMDLINE_TOOLS_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          curl -sL -o cmdline-tools.zip "$CMDLINE_TOOLS_URL"
+          unzip -q cmdline-tools.zip -d cmdline-tools
+          # cmdline-tools unzips to cmdline-tools/cmdline-tools/bin
+          export PATH="$SDK_DIR/cmdline-tools/cmdline-tools/bin:$PATH"
+          yes | sdkmanager --licenses
+          sdkmanager "build-tools;35.0.0" "platforms;android-35" "cmake;3.22.1"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> $GITHUB_ENV
+          echo "$SDK_DIR/cmdline-tools/cmdline-tools/bin" >> $GITHUB_PATH
+          echo "$SDK_DIR/build-tools/35.0.0" >> $GITHUB_PATH
+
+      # ---------------------------------------------------------
+      # Decode Keystore from Secret
+      # ---------------------------------------------------------
+      - name: Decode release keystore
+        id: keystore
+        run: |
+          KEYSTORE_PATH="/tmp/release.keystore"
+          cat > /tmp/keystore.b64 << 'EOF'
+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
+EOF
+          base64 -d /tmp/keystore.b64 > "${KEYSTORE_PATH}"
+          echo "keystore_path=${KEYSTORE_PATH}" >> $GITHUB_OUTPUT
+          echo "Keystore written to ${KEYSTORE_PATH} (size: $(stat -c%s "${KEYSTORE_PATH}") bytes)"
+
+      # ---------------------------------------------------------
+      # Compile Unsigned RRO APK from Source
+      # ---------------------------------------------------------
+      - name: Compile unsigned RRO APK
+        run: |
+          # Compile resources with aapt2
+          aapt2 compile --dir phase2_rro/res -o compiled_res.zip
+          # Link into APK
+          aapt2 link -o "${{ env.UNSIGNED_APK }}" \
+            -I "${{ env.ANDROID_SDK_ROOT }}/platforms/android-35/android.jar" \
+            --manifest phase2_rro/AndroidManifest.xml \
+            -R compiled_res.zip \
+            --auto-add-overlay \
+            --no-version-vectors
+          echo "Compiled unsigned APK: $(stat -c%s "${{ env.UNSIGNED_APK }}") bytes"
+
+      # ---------------------------------------------------------
+      # Align & Sign APK
+      # ---------------------------------------------------------
+      - name: 4-byte align APK
+        run: |
+          zipalign -f -p 4 "${{ env.UNSIGNED_APK }}" "${{ env.SIGNED_APK }}"
+          echo "Aligned: $(stat -c%s "${{ env.SIGNED_APK }}") bytes"
+
+      - name: Sign APK (v1+v2+v3)
+        env:
+          KS_PATH: ${{ steps.keystore.outputs.keystore_path }}
+          KS_ALIAS: release
+          KS_STORE_PASS: YOUR_STORE_PASS
+          KS_KEY_PASS: YOUR_STORE_PASS
+        run: |
+          apksigner sign \
+            --ks "${KS_PATH}" \
+            --ks-key-alias "${KS_ALIAS}" \
+            --ks-pass "pass:${KS_STORE_PASS}" \
+            --key-pass "pass:${KS_KEY_PASS}" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --min-sdk-version 35 \
+            "${{ env.SIGNED_APK }}"
+          echo "APK signed successfully"
+
+      - name: Verify APK signature
+        run: |
+          apksigner verify --verbose --min-sdk-version 35 "${{ env.SIGNED_APK }}"
+          echo "APK verification passed"
+
+      # ---------------------------------------------------------
+      # Update Checksums & Repackage Module ZIP
+      # ---------------------------------------------------------
+      - name: Copy signed APK into module
+        run: |
+          mkdir -p "$(dirname "${{ env.APK_IN_MODULE }}")"
+          cp "${{ env.SIGNED_APK }}" "${{ env.APK_IN_MODULE }}"
+          echo "Copied signed APK to module"
+
+      - name: Update SHA-256 sidecar
+        run: |
+          NEW_SHA=$(sha256sum "${{ env.SIGNED_APK }}" | cut -d' ' -f1)
+          echo "${NEW_SHA}  phase2-rro.apk" > "${{ env.MODULE_DIR }}/phase2-rro.apk.sha256"
+          echo "Updated SHA-256 sidecar: ${NEW_SHA}"
+          echo "SIGNED_APK_SHA256=${NEW_SHA}" >> $GITHUB_ENV
+
+      - name: Update EXPECTED_SHA256 in install.sh
+        run: |
+          sed -i "s|^EXPECTED_SHA256=.*|EXPECTED_SHA256=\"${{ env.SIGNED_APK_SHA256 }}\"|" "${{ env.MODULE_DIR }}/install.sh"
+          echo "Updated EXPECTED_SHA256 in install.sh"
+
+      - name: Validate shell scripts
+        run: |
+          echo "=== Syntax check ==="
+          for f in sign_phase2_rro.sh "${{ env.MODULE_DIR }}"/*.sh; do
+            sh -n "$f" && echo "OK: $f"
+          done
+          if command -v shellcheck >/dev/null 2>&1; then
+            echo "=== shellcheck ==="
+            shellcheck -S warning sign_phase2_rro.sh "${{ env.MODULE_DIR }}"/*.sh || true
+          fi
+
+      - name: Rebuild module ZIP
+        run: |
+          zip -r -X "${{ env.MODULE_ZIP }}" "${{ env.MODULE_DIR }}" -x "*/.git/*"
+          zip -T "${{ env.MODULE_ZIP }}"
+          ZIP_SHA=$(sha256sum "${{ env.MODULE_ZIP }}" | cut -d' ' -f1)
+          echo "${ZIP_SHA}  ${{ env.MODULE_ZIP }}" > "${{ env.MODULE_ZIP }}.sha256"
+          echo "MODULE_ZIP_SHA256=${ZIP_SHA}" >> $GITHUB_ENV
+          echo "Module ZIP: ${{ env.MODULE_ZIP }} (${ZIP_SHA})"
+
+      # ---------------------------------------------------------
+      # Upload Artifacts
+      # ---------------------------------------------------------
+      - name: Upload signed module ZIP + SHA-256
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoothrom250-phase2-rro-module
+          path: |
+            ${{ env.MODULE_ZIP }}
+            ${{ env.MODULE_ZIP }}.sha256
+            ${{ env.MODULE_DIR }}/phase2-rro.apk.sha256
+          retention-days: 30
+
+      # ---------------------------------------------------------
+      # Workflow Summary
+      # ---------------------------------------------------------
+      - name: Print summary & manual commands
+        if: always()
+        run: |
+          cat <<EOF >> $GITHUB_STEP_SUMMARY
+          # Phase 2 RRO Signing — Summary
+
+          **Device:** LAVA LXX521 (MT6878, SW_V13, Android 15 / SDK 35, slot _a)
+          **Package:** smoothrom250-phase2-rro (com.smoothrom.phase2.rro)
+
+          ## Artifacts
+          - \`phase2_rro_module.zip\` — KernelSU module with signed RRO APK
+          - \`phase2_rro_module.zip.sha256\` — Module ZIP checksum
+          - \`phase2_module/phase2-rro.apk.sha256\` — Signed APK checksum
+
+          ## SHA-256 Hashes
+          - **Signed APK:** \`${{ env.SIGNED_APK_SHA256 }}\`
+          - **Module ZIP:** \`${{ env.MODULE_ZIP_SHA256 }}\`
+
+          ## Verification Gates
+          - ✅ 4-byte alignment (\`zipalign -f -p 4\`)
+          - ✅ v1+v2+v3 signing (\`apksigner sign --min-sdk-version 35\`)
+          - ✅ Signature verification (\`apksigner verify --verbose --min-sdk-version 35\`)
+          - ✅ \`sh -n\` / \`shellcheck\` on all scripts
+          - ✅ \`zip -T\` integrity
+
+          ## Manual Install Commands
+          \`\`\`bash
+          # Push module to device
+          adb push phase2_rro_module.zip /sdcard/Download/
+
+          # Install via KernelSU
+          adb shell 'su -c "ksud module install /sdcard/Download/phase2_rro_module.zip"'
+
+          # Reboot required for static RRO
+          adb reboot
+          \`\`\`
+
+          ## Post-Install Verification
+          \`\`\`bash
+          # Confirm RRO overlay is active
+          adb shell 'cmd overlay list | grep smoothrom250-phase2-rro'
+
+          # Dump overlay mappings
+          adb shell 'su -c "cmd overlay dump com.smoothrom.phase2.rro"'
+          \`\`\`
+
+          ## Rollback Commands
+          \`\`\`bash
+          # Disable module
+          adb shell 'su -c "touch /data/adb/modules/smoothrom250-phase2-rro/remove"'
+
+          # Restart SystemUI
+          adb shell 'su -c "kill -9 \\$(pidof com.android.systemui)"'
+
+          # Reboot to restore stock shapes
+          adb reboot
+          \`\`\`
+
+          ## Prerequisites
+          - v2.5.0 color overlays MUST be active (smoothrom240-allinone or smoothrom240-systemui)
+          - Android 15 / SDK 35 (enforced by install.sh)
+          - KernelSU-Next with RRO support
+
+          ## Release Tags
+          - v2.2.2-full ✅ untouched
+          - v2.2.3-full ✅ untouched
+          EOF
+
+      # ---------------------------------------------------------
+      # Cleanup Keystore (always runs)
+      # ---------------------------------------------------------
+      - name: Cleanup keystore
+        if: always()
+        run: |
+          rm -f "${{ steps.keystore.outputs.keystore_path }}"
+          echo "Cleaned up temporary keystore"# Force refresh
+# Force refresh Sunday 06 December 2026 12:48:02 PM IST

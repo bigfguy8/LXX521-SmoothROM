@@ -1,8 +1,8 @@
-id=smoothrom240-allinone
-name=SmoothROM v2.4.1 ALL-IN-ONE (iOS Experience)
-version=v2.4.1
-versionCode=2410
+id=smoothrom250-allinone
+name=SmoothROM v2.5.0 ALL-IN-ONE (Liquid Glass)
+version=v2.5.0
+versionCode=2500
 author=bigfguy8
-description=SmoothROM v2.4.1 iOS Experience Edition ALL-IN-ONE: SystemUI, lock screen, status bar, Control Center and battery palette packs, six wallpapers, five original tones, original boot animation and opt-in gestures. Systemless, EROFS safe, no firmware writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1
+description=SmoothROM v2.5.0 Liquid Glass ALL-IN-ONE: seven selectable light/dark palettes, full SystemUI/status bar/notification/Control Center/lock screen/volume/power/battery/brightness/navbar/dialog accents, six wallpapers, five original tones, boot animation and opt-in gestures. Systemless, EROFS safe, no firmware writes.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0

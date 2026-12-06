@@ -1,0 +1,8 @@
+id=smoothrom250-phase2-rro
+name=SmoothROM Phase 2 RRO (Liquid Glass Shapes)
+version=v2.5.0
+versionCode=2501
+author=bigfguy8
+description=Signed RRO APK overriding drawables, color state lists, and corner-radius dimensions for iOS-style rounded QS tiles, notification cards, and volume panel. Requires v2.5.0 color overlays (separate module). SDK 35+ only.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0

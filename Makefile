@@ -1,13 +1,13 @@
 # SmoothROM LXX521 Makefile
-# v2.4.1 "Device Validation & Refinement"
+# v2.5.0 "Liquid Glass SystemUI"
 #
 # Usage:
-#   make build    build every v2.4.1 KernelSU ZIP + checksums
+#   make build    build every v2.5.0 KernelSU ZIP + checksums
 #   make test     static validation of modules, scripts and overlay packs
 #   make check    verify built ZIPs (integrity, layout, versions)
 #   make sums     write SHA256SUMS.txt for all release artifacts
 #   make release  build + test + check + sums
-#   make clean    remove v2.4.1 build output only (older releases untouched)
+#   make clean    remove v2.5.0 build output only (older releases untouched)
 #
 # Previous releases remain reproducible from their git tags
 # (v2.2.3-fix, v2.2.4, ...). Their module sources are never modified here.
@@ -19,6 +19,9 @@ VERSION_CODE := $(shell cat VERSION 2>/dev/null | tr -d '.')0
 DATE := $(shell date +%Y%m%d)
 
 OUT_DIR := $(ROOT_DIR)/out
+# Single runtime library copied into every module ZIP. Keep the dynamic-palette
+# disable list in srom_fix_dynamic_palette covering BOTH com.android.systemui:*
+# and android:* overlays; tests/run.sh enforces the six-entry list.
 LIB := $(ROOT_DIR)/lib/srom_lib.sh
 
 V240_MODULES := \
@@ -132,12 +135,12 @@ legacy-notes:
 	@git branch --list | sed 's/^/  /'
 
 help:
-	@echo "SmoothROM LXX521 Makefile - v2.4.1 Device Validation"
+	@echo "SmoothROM LXX521 Makefile - v2.5.0 Device Validation"
 	@echo ""
-	@echo "  make build    Build all v2.4.1 KernelSU ZIPs"
+	@echo "  make build    Build all v2.5.0 KernelSU ZIPs"
 	@echo "  make test     Static validation (syntax, module.prop, packs, safety)"
 	@echo "  make check    Verify built ZIP integrity and layout"
 	@echo "  make sums     Generate SHA256SUMS.txt"
 	@echo "  make release  build + test + check + sums"
-	@echo "  make clean    Remove v2.4.1 build output"
+	@echo "  make clean    Remove v2.5.0 build output"
 	@echo "  make version  Show version"

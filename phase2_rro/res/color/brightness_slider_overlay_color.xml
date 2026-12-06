@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Pressed state: iOS blue with 12% alpha -->
+    <item
+        android:state_pressed="true"
+        android:color="#0A84FF"
+        android:alpha="0.12" />
+
+    <!-- Hovered state: iOS blue with 9% alpha -->
+    <item
+        android:state_hovered="true"
+        android:color="#0A84FF"
+        android:alpha="0.09" />
+
+    <!-- Default: iOS blue at 8% alpha -->
+    <item
+        android:color="#0A84FF"
+        android:alpha="0.08" />
+
+</selector>

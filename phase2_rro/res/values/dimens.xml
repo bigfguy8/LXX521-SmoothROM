@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- QS Tile corner radius (iOS-style rounded) -->
+    <!-- Original: 28dp (qs_corner_radius) -->
+    <dimen name="qs_corner_radius" tools:override="true">16dp</dimen>
+
+    <!-- Notification card corner radius (iOS-style rounded) -->
+    <!-- Original: 28dp (notification_corner_radius) -->
+    <dimen name="notification_corner_radius" tools:override="true">16dp</dimen>
+
+    <!-- Notification small card corner radius -->
+    <!-- Original: 4dp (notification_corner_radius_small) -->
+    <dimen name="notification_corner_radius_small" tools:override="true">8dp</dimen>
+
+    <!-- Control popup corner radius (references notification_corner_radius) -->
+    <dimen name="control_popup_corner_radius" tools:override="true">@dimen/notification_corner_radius</dimen>
+
+    <!-- Control popup item corner radius (references notification_corner_radius_small) -->
+    <dimen name="control_popup_item_corner_radius" tools:override="true">@dimen/notification_corner_radius_small</dimen>
+
+    <!-- QS panel padding for better glass feel -->
+    <dimen name="qs_panel_padding" tools:override="true">12dp</dimen>
+    <dimen name="qs_panel_padding_top" tools:override="true">72dp</dimen>
+
+    <!-- QS tile margins for breathing room -->
+    <dimen name="qs_tile_margin_horizontal" tools:override="true">10dp</dimen>
+    <dimen name="qs_tile_margin_vertical" tools:override="true">10dp</dimen>
+
+    <!-- Notification side paddings -->
+    <dimen name="notification_side_paddings" tools:override="true">14dp</dimen>
+
+</resources>

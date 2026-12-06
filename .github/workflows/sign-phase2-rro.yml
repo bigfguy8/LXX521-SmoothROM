@@ -48,9 +48,8 @@ jobs:
       - name: Set up Android SDK build-tools
         uses: android-actions/setup-android@v3
         with:
-          api-level: 35
-          build-tools-version: 35.0.0
-          cmake-version: 3.22.1
+          packages: build-tools;35.0.0,platforms;android-35,cmake;3.22.1
+          accept-android-sdk-licenses: true
 
       # ---------------------------------------------------------
       # Decode Keystore from Secret

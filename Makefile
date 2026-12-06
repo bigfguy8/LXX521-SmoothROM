@@ -19,6 +19,9 @@ VERSION_CODE := $(shell cat VERSION 2>/dev/null | tr -d '.')0
 DATE := $(shell date +%Y%m%d)
 
 OUT_DIR := $(ROOT_DIR)/out
+# Single runtime library copied into every module ZIP. Keep the dynamic-palette
+# disable list in srom_fix_dynamic_palette covering BOTH com.android.systemui:*
+# and android:* overlays; tests/run.sh enforces the six-entry list.
 LIB := $(ROOT_DIR)/lib/srom_lib.sh
 
 V240_MODULES := \

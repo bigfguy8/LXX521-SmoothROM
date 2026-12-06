@@ -1,0 +1,8 @@
+id=smoothrom240-lockscreen
+name=SmoothROM iOS Lock Screen v2.4.0
+version=v2.4.0
+versionCode=2400
+author=bigfguy8
+description=Optional iOS-inspired lock screen colours (clock, PIN/pattern, lock icon, shortcuts). Only resources present on the installed firmware are applied; no /system writes.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0

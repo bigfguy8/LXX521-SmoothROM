@@ -1,0 +1,7 @@
+# SmoothROM v2.4.0 gesture opt-in.
+# INACTIVE while ENABLE=0. Set ENABLE=1, keep only the lines you want, reboot.
+# Only `secure:<key>=<value>` lines are applied. Each original value is backed
+# up to /data/adb/smoothrom/backup and restored by uninstall.sh.
+ENABLE=0
+# 0 = 3-button, 1 = 2-button, 2 = gesture navigation (AOSP secure setting)
+secure:navigation_mode=2

@@ -1,0 +1,8 @@
+id=smoothrom240-controlcenter
+name=SmoothROM iOS Control Center v2.4.0
+version=v2.4.0
+versionCode=2400
+author=bigfguy8
+description=Optional iOS-inspired Control Center styling (QS tiles, active icons, dialog buttons, shade and notification text). Runtime-verified resources only; no /system writes.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0

@@ -31,3 +31,8 @@ out/
 
 # GitHub release-page notes
 RELEASE_NOTES_2.1.0.md
+
+# SmoothROM v2.4.0 generated-asset cache and release binaries
+.gen/
+.cache/
+!modules/smoothrom240-soundanim/system/media/bootanimation.zip

@@ -1,121 +1,129 @@
-# SmoothROM v2.2.3-fix — LXX521
+# SmoothROM v2.4.0 — LXX521 (iOS Experience Edition)
 
-Unofficial **KernelSU-Next** module for the **Lava Play Ultra 5G** (`lxx521`, MT6878/Dimensity 7300). Supports **Android 15 (SDK 35)** and **Android 16 (SDK 36+)** with runtime guards. Built from stock **SW_V13** (`LAVA_LXX521_SW_V13_HW_V1.0_20260811`) — **this firmware is required** for the bundled patched `init_boot.img`.
+Unofficial **KernelSU / KernelSU-Next** customization suite for the
+**Lava Play Ultra 5G** (`LXX521`, MediaTek MT6878 / Dimensity 7300).
 
-> ⚠️ Use **v2.2.3-fix**. The original v2.1 ZIP is broken (no root `service.sh`). Module version `2.2.3`, versionCode=2230.
+* **Primary target:** Android 15 (SDK 35)
+* **Preliminary target:** Android 16 (SDK 36+)
+* **Systemless:** no `/system`, `/vendor` or `/product` writes, EROFS safe
 
-> **Download:** https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.3-fix — active release for v2.2.3-fix (see SHA256SUMS.txt).
-
-## What you get
-
-| Artifact | Purpose |
-|----------|---------|
-| `LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip` | **One ZIP, every install path** — KernelSU / KernelSU-Next Manager, TWRP/OrangeFox, `adb sideload`, `adb push` + fastboot instructions |
-| `LXX521_SmoothROM_v2.2.3_full_features_ksu_module.zip` | Main KernelSU module: battery, thermal, RAM, I/O, network, gaming, debloat, privacy, UI, diagnostics |
-| `LXX521_Glass_Bundle_v2.2.3_ksu.zip` | **Recommended** — merged single module (`smoothrom-glass-bundle`), all 13 overlays, one source of truth |
-| `LXX521_iOS_Glass_Overlay_v1.0_ksu.zip` | Legacy split overlay ZIP — superseded by the bundle (kept for compatibility) |
-| `LXX521_SystemUI_Liquid_Glass_v2.2.3_ksu.zip` | Legacy split overlay ZIP — superseded by the bundle (kept for compatibility) |
-| `init_boot.img` + `flash_init_boot_fastboot.sh` | Fastboot option: verified patched init_boot to both A/B slots |
-| `SHA256SUMS.txt` | Verify every artifact before flashing |
-
-## Repo layout
-
-```
-modules/
-├── smoothrom/          # Main tuning module (battery, thermal, RAM, I/O, network, gaming, debloat, privacy, UI, diagnostics)
-├── liquid-glass/       # SystemUI Liquid Glass — 3 overlays (network speed, QS buttons, notification text)
-├── ios-glass/          # iOS Glass Overlay — 8 overlays (clock, shade, surface, navbar, notification, surface2, accent×2, bg)
-├── glass-bundle/       # Merged single module — all 13 overlays in one KernelSU module
-├── recovery-patches/   # TrustKernel FBE decryption patches for TWRP/OrangeFox
-scripts/                # Legacy scripts directory (deprecated — use modules/)
-Makefile                # Build system: make build|test|check|clean|release|lint|version
-build.sh                # Builds main module (reads VERSION, injects module.prop)
-build_liquid_glass.sh   # Builds liquid-glass module
-build_glass_bundle.sh   # Builds merged glass bundle
-```
-
-## Overlay ownership (single source of truth)
-
-Run `scripts/audit_overlays.sh` via `su -c` to verify no duplicates/overlaps.
-
-| Owner module | Target resource | Overlay | Value |
-|---|---|---|---|
-| `ios-glass-overlay` | `com.android.systemui:color/status_bar_clock_color` | `ios_glass_clock` | `#FFEAF6FF` |
-| `ios-glass-overlay` | `com.android.systemui:color/shade_scrim_background_dark` | `ios_glass_shade` | `#EB1A2433` |
-| `ios-glass-overlay` | `com.android.systemui:color/settingslib_materialColorSurfaceContainerHighest` | `ios_glass_surface` | `#F52A3B52` |
-| `ios-glass-overlay` | `com.android.systemui:color/navigation_bar_home_handle_dark_color` | `ios_glass_navbar` | `#FFEAF6FF` |
-| `ios-glass-overlay` | `com.android.systemui:color/notification_legacy_background_color` | `ios_glass_notification` | `#F51A2433` |
-| `ios-glass-overlay` | `android:color/system_neutral1_900` | `ios_glass_surface2` | `#FF1A2433` |
-| `ios-glass-overlay` | `android:color/system_accent1_100/200/500` | `ios_glass_accent{,2,3}` | `#FFA6D5FF` / `#FF6DB3F2` / `#FF0A84FF` |
-| `ios-glass-overlay` | `android:color/system_background_dark` | `ios_glass_bg` | `#FF0E1520` |
-| `systemui-liquid-glass` | `com.android.systemui:color/connected_network_primary_color` | `sysui_glass_speed` | `#FF0A84FF` |
-| `systemui-liquid-glass` | `com.android.systemui:color/qs_dialog_btn_filled_background` | `sysui_glass_qs_btn` | `#F50A84FF` |
-| `systemui-liquid-glass` | `com.android.systemui:color/notification_primary_text_color` | `sysui_glass_text` | `#FFF6FAFF` |
-
-**Disabled:** `theme_customization_overlay_packages={}` and `com.android.systemui:neutral/accent/dynamic` (wallpaper dynamic palette).
-
-## Flash options (choose ONE)
-
-### Option 1 — KernelSU / KernelSU-Next Manager
-Copy `LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip` to the phone → Modules → Install from storage → select ZIP → reboot. `customize.sh` installs the main module + glass bundle and cleans legacy state.
-
-### Option 2 — TWRP / OrangeFox (one click)
-Copy the same ZIP → Install → select → swipe → reboot. The installer verifies SHA-256, confirms SW_V13, checks `/data` is decrypted, flashes `init_boot_a` **and** `init_boot_b`, installs all modules, cleans stale locks.
-
-### Option 3 — ADB sideload
-```bash
-adb sideload LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip
-```
-
-### Option 4 — Fastboot from PC
-```bash
-adb reboot bootloader
-bash flash_init_boot_fastboot.sh     # verifies SHA-256, flashes both slots
-```
-Boot to Android, then install the same ZIP in KernelSU Manager (Option 1).
-
-### Option 5 — ADB push
-```bash
-adb push LXX521_SmoothROM_v2.2.3_FLASH_ANYWHERE.zip /sdcard/Download/
-```
-Then install in KernelSU/KSU-Next Manager (Option 1).
-
-## Verify before flashing
-```bash
-sha256sum -c SHA256SUMS.txt     # all artifacts must say OK
-```
-
-## After boot — health check
-In Termux with `su`, run `scripts/verify_on_device.sh` (or `check_smoothrom.sh`). It reports SDK, active module, glass overlays, daemon processes, live lock PIDs, log tail and telephony.
-
-## Tuning features (v2.2.3-fix)
-- Exact iOS-blue accent palette (`accent1_100/200/500 = #A6D5FF / #6DB3F2 / #0A84FF`) that renders on MtkSystemUI.
-- Dynamic MT6878 discovery: cpufreq policies, `schedutil`/`sugov_ext` governor dirs, I/O queues — no hardcoded cluster paths.
-- Governor rate limits + boost headroom; ZRAM sized from `MemTotal`, lz4, charging-aware swappiness; bfq/mq-deadline per physical queue.
-- Charging-aware big-cluster cap: relaxes when charging and CPU below 45 °C; conservative cap when hot.
-- 256 KiB log rotation on all `/cache` telemetry logs; bounded logcat (~15 MB); no recursive crash archives; no duplicate daemons.
-- **Dynamic palette fix**: Android 15's wallpaper-derived overlays (`neutral/accent/dynamic`) disabled at boot so glass tints win rendering.
-
-## Build locally
-```bash
-make clean && make build && make test && make check
-# All 4 modules: syntax OK, checksums OK, zip integrity OK
-```
-Individual targets: `make smoothrom`, `make liquid`, `make ios`, `make bundle`.
-
-## Safety
-- Only use this `init_boot` on **LXX521 with SW_V13**. Active slot is `_a`.
-- Never flash `preloader`, `nvram`, `nvdata`, `modem`, `persist`.
-- Unlocking the bootloader wipes data. Battery ≥ 70%.
-- Backup: `/sdcard/lxx521_backup/`.
-- Unofficial — use at your own risk.
-
-## Links
-- **Repository:** https://github.com/bigfguy8/LXX521-SmoothROM
-- **TWRP/OrangeFox tree:** https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521
-- **KernelSU-Next kernel:** https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521-KernelSU
-- **Releases:** https://github.com/bigfguy8/LXX521-SmoothROM/releases
+> **Previous releases are preserved by tag/branch.** Note that the v2.3.0 and
+> v2.3.1 ZIPs were empty/broken (314 B / 205 B) and are superseded by v2.4.0.
+> See `INTEGRATION_AUDIT_v2.4.0_iOS_EXPERIENCE.md`.
 
 ---
 
-Built on the phone (Termux), tested on device, CI on GitHub Actions.
+## What's in v2.4.0
+
+| Module | Contents |
+|---|---|
+| `LXX521_SmoothROM_v2.4.0_ALL_IN_ONE_KSU.zip` | 36 runtime colour overlays, 6 wallpapers, 5 tones, boot animation, opt-in gestures |
+| `..._SystemUI_Ultimate_KSU.zip` | iOS-blue SystemUI + framework palette (11 overlays) |
+| `..._iOS_LockScreen_KSU.zip` | Lock-screen colours (9 overlays) |
+| `..._iOS_StatusBar_KSU.zip` | Status-bar colours (4 overlays) |
+| `..._iOS_ControlCenter_KSU.zip` | QS / shade colours (6 overlays) |
+| `..._iOS_Battery_KSU.zip` | Battery and charging colours (6 overlays) |
+| `..._iOS_Visual_Assets_KSU.zip` | Six original wallpapers + safe font/icon-pack helpers |
+| `..._iOS_Sounds_BootAnimation_KSU.zip` | Five original tones + original boot animation |
+| `..._iOS_Gestures_KSU.zip` | Opt-in Secure Settings with backup/restore |
+
+Every overlay is verified at runtime with `cmd overlay lookup`; resources that
+are absent from the installed firmware are skipped instead of guessed.
+
+**Not included:** the v2.2.4 kernel/thermal tuning scripts. v2.4.0 is the iOS
+visual and media ecosystem; previous tuning releases remain available from
+their tags.
+
+---
+
+## Install
+
+1. Verify:
+   ```sh
+   sha256sum -c SHA256SUMS.txt
+   ```
+2. Copy the ALL-IN-ONE ZIP or the individual modules to the phone.
+3. KernelSU / KernelSU-Next Manager → **Modules** → **Install from storage** →
+   select → reboot.
+
+Individual modules can be installed on top of the ALL-IN-ONE build: they share
+overlay names and skip values that are already correct, so no duplicates are
+created.
+
+## Optional components
+
+* **Wallpapers** → `/sdcard/Pictures/SmoothROM/Wallpapers/`
+* **Sounds** → `/sdcard/Ringtones`, `/sdcard/Notifications`, `/sdcard/Alarms`
+* **Boot animation** → module `system/media/bootanimation.zip` (applies when
+  KernelSU’s systemless overlay is active)
+* **Fonts** → see `assets/fonts/README.md`; a matching `fonts.xml` is required
+* **Icon pack** → see `assets/icons/README.md`; launcher-owned
+* **Gestures** → set `ENABLE=1` in `/data/adb/smoothrom/gestures.conf`, reboot
+
+Full details: `release_notes_v2.4.0.md`.
+
+## Upgrade, rollback, uninstall
+
+* **Upgrade:** install v2.4.0 normally. Superseded pure-visual v2.2.x modules
+  are scheduled for removal; legacy `ios_glass_*` / `sysui_glass_*` overlays are
+  disabled at boot. The mixed `smoothrom-lxx521` module is not removed
+  automatically (it also carries tuning scripts) — the installer warns.
+* **Rollback:** uninstall v2.4.0 in KernelSU, reinstall the previous release
+  ZIP, reboot. Backed-up gesture/theme settings are restored on uninstall.
+* **Uninstall:** removes overlays and restores settings; wallpapers and tones
+  copied to shared storage are intentionally kept.
+
+## Build and test
+
+```sh
+make clean
+make build      # 9 KernelSU ZIPs + sidecar checksums
+make test       # 191 checks: static, mocked runtime, lifecycle
+make sums       # SHA256SUMS.txt
+make check      # 116 ZIP integrity/layout checks
+# or: make release
+```
+
+The test suite covers:
+
+* shell syntax and `module.prop` metadata;
+* 36 unique overlay names/resources and the shared-library contract;
+* safety guardrails (no remount/SELinux/system writes);
+* mocked `cmd overlay` idempotency, resource gating, legacy cleanup;
+* opt-in gesture backup/restore;
+* install → upgrade → uninstall → rollback using the real ZIPs.
+
+## Repository layout
+
+```
+lib/srom_lib.sh              Shared runtime library (packs, gating, backups)
+modules/smoothrom240-*/      v2.4.0 individual modules
+modules/all-in-one-v240/     v2.4.0 ALL-IN-ONE module
+modules/smoothrom/           Previous v2.2.x tuning sources (preserved)
+modules/{liquid-glass,ios-glass,glass-bundle,all-in-one}/
+                             Previous v2.2.x visual sources (preserved)
+tests/                       Static, simulation and lifecycle tests
+tools/                       Generators for wallpapers, tones, boot animation
+Makefile                     build / test / check / sums / release
+```
+
+## Safety
+
+* Root with KernelSU/KernelSU-Next is required; the module flow does not flash
+  `init_boot`, recovery or any other partition.
+* Never flash `preloader`, `nvram`, `nvdata`, `modem` or `persist`.
+* Keep a backup; unlocking the bootloader wipes data.
+* Unofficial — use at your own risk.
+
+## Verification status
+
+Host-side build, static, simulation and lifecycle tests pass. **No physical
+LXX521 was available**, so installation and visual output are not device-verified.
+Use the checklist in `DEVICE_COMPATIBILITY_v2.4.0.md`.
+
+## Links
+
+* **Repository:** https://github.com/bigfguy8/LXX521-SmoothROM
+* **TWRP/OrangeFox tree:** https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521
+* **KernelSU-Next kernel:** https://github.com/bigfguy8/TWRP-Lava-Play-Ultra-lxx521-KernelSU
+* **Releases:** https://github.com/bigfguy8/LXX521-SmoothROM/releases

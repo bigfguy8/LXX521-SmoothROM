@@ -1,0 +1,8 @@
+id=smoothrom240-visual
+name=SmoothROM iOS Visual Assets v2.4.0
+version=v2.4.0
+versionCode=2400
+author=bigfguy8
+description=Optional iOS Experience visual assets: six original gradient wallpapers (also copied to Pictures/SmoothROM), font staging with a safe manual installer, and an icon-pack guide. Additive only; no /system writes.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0

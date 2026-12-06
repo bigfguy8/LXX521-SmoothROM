@@ -1,0 +1,8 @@
+id=smoothrom-lxx521
+name=SmoothROM LXX521 ALL-IN-ONE
+version=v2.2.4
+versionCode=2240
+author=bigfguy8
+description=SmoothROM 2.2.4: unified ALL-IN-ONE KernelSU module with iOS Glass overlays, Liquid Glass translucency, QS tile styling, notification panel glass effects, and full systemless runtime tuning. No /system writes (EROFS safe). Android 15 & 16+.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.4
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.2.4

@@ -408,7 +408,7 @@ srom_palette_values() {
         SROM_S=0xFF4D4D4D; SROM_SD=0xFFC9C9C9
         SROM_T=0xFF8A6D1F; SROM_TD=0xFFE8C766
         SROM_OK=0xFF2E7D32
-        SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F
+        # SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F  # shellcheck disable=SC2034
         SROM_BGL=0xFFFAFAFA; SROM_BGD=0xFF0A0A0A
         SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF131313
         SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80131313
@@ -455,11 +455,11 @@ srom_palette_values() {
         SROM_S=0xFFFF8E72; SROM_SD=0xFFFFC48C
         SROM_T=0xFF6FCF97; SROM_TD=0xFF8FFFC4
         SROM_OK=0xFF4CAF50
-        SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F
+        # SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F  # shellcheck disable=SC2034
         SROM_BGL=0xFFFFF3E0; SROM_BGD=0xFF1A0F08
         SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF1A1208
         SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x801A1208
-        SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x661A1208
+        # SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x661A1208  # shellcheck disable=SC2034
         SROM_CLL=0xFFFFF8E8; SROM_CLD=0xFF1F140A
         SROM_CHL=0xFFFFF0D8; SROM_CHD=0xFF1A1008
         SROM_ONL=0xFF1A0F08; SROM_OND=0xFFFFF8E8
@@ -1022,7 +1022,7 @@ srom_pack_dialogs() {
 srom_pack_dimensions() {
     srom_pack_prepare
     if srom_pack_disabled dimensions; then
-        srom_disable_prefix $(srom_prefix)_dim
+        srom_disable_prefix "$(srom_prefix)_dim"
         srom_log "pack dimensions disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi

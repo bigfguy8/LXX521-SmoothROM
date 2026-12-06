@@ -1,0 +1,8 @@
+id=smoothrom240-gestures
+name=SmoothROM iOS Gestures v2.4.1 (opt-in)
+version=v2.4.1
+versionCode=2410
+author=bigfguy8
+description=Optional, explicitly opt-in gesture configuration. INACTIVE until ENABLE=1 is set in /data/adb/smoothrom/gestures.conf. Only listed Secure Settings are applied, each backed up and restored on uninstall.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1

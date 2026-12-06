@@ -71,9 +71,10 @@ su -c 'settings list secure' > /sdcard/srom_before_secure.txt
 su -c 'cmd overlay list | grep -c "^\[x\] com.android.shell:srom240_"'
 ```
 
-- [ ] Count is **36** for the ALL-IN-ONE package.
+- [ ] Count is **51** defined for the ALL-IN-ONE package, of which **29 activate
+      on LXX521 SW_V13**; the other 22 are logged as absent and skipped.
 - [ ] For an individual module, the count equals that module's pack size
-      (SystemUI 11, Lock 9, Status bar 4, Control Center 6, Battery 6).
+      (SystemUI 14, Lock 13, Status bar 5, Control Center 8, Battery 11).
 
 ```sh
 su -c 'cmd overlay list | grep "com.android.shell:srom240_"'
@@ -208,7 +209,7 @@ that is absent on this firmware will simply not change.
 
 - [ ] Install v2.4.1 over v2.4.0 without uninstalling first.
 - [ ] `module.prop` reports `versionCode=2410`.
-- [ ] Overlay count stays 36 (no duplicates).
+- [ ] Overlay count stays 51 defined / 29 active (no duplicates).
 - [ ] `/sdcard` media is not duplicated or lost.
 - [ ] Gesture and theme backups still restore correctly.
 

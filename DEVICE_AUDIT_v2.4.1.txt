@@ -1,0 +1,132 @@
+SMOOTHROM v2.4.1 — DEVICE AUDIT (read-only)
+Generated: 2026-12-06 03:55 UTC
+Scope: ADB inspection only. Nothing installed or modified by this audit.
+
+PRIVACY: serial number, IMEI, phone number, Wi-Fi/BT MACs and account data
+are omitted. Only build/firmware identifiers needed for reproducibility remain.
+
+== 1. DEVICE IDENTITY ==
+Model              : LAVA LXX521
+Product / device   : LXX521 / LXX521
+Platform           : mt6878 (MediaTek MT6878)
+Android release    : 15
+SDK / API          : 35 (ro.product.first_api_level=35)
+CPU ABI            : arm64-v8a
+Build ID           : AP3A.240905.015.A2
+Display build      : LAVA_LXX521_SW_V13_HW_V1.0_20260811
+Security patch     : 2026-08-05
+Build type         : user
+Verified boot      : green / locked=1
+Display            : 1080x2400 @ 480 dpi
+
+== 2. ROOT / KERNELSU ==
+Manager            : KernelSU-Next v3.4.2 (com.rifsxd.ksunext)
+Kernel             : 6.1.115-android14-11-g6b18f0b574ab-ab12901745
+su binary          : /system/bin/su
+Root context       : uid=0(root) gid=0 root, context=u:r:ksu:s0
+SELinux            : Enforcing
+cmd overlay fabricate: available as root (requires root for shell)
+
+== 3. INSTALLED MODULES (relevant) ==
+ios-glass-overlay        v1.0     [disabled + scheduled remove]
+smoothrom-lxx521         v2.2.2   [installed]
+systemui-liquid-glass    v1.0     [disabled + scheduled remove]
+rezygisk                 v1.0.0   [installed]
+tricky_store             v1.0.6.1 [installed]
+zygisk_lsposed           v2.0.1   [installed]
+NOTE: no v2.4.x SmoothROM module is installed yet.
+
+== 4. CURRENT OVERLAY STATE ==
+Enabled overlays   : 37 total; Disabled: 11 total
+Legacy enabled ios_glass_* (com.android.shell) overlays: 13
+  ios_glass_surface2, ios_glass_accent, ios_glass_accent2,
+  ios_glass_accent3, ios_glass_bg, sysui_glass_speed,
+  sysui_glass_qs_btn, sysui_glass_text, ios_glass_clock,
+  ios_glass_shade, ios_glass_surface, ios_glass_navbar,
+  ios_glass_notification
+
+== 5. SYSTEMUI PACKAGE ==
+Package            : com.android.systemui
+codePath           : /system_ext/priv-app/MtkSystemUI
+versionName/Code   : 15 / 35 (minSdk 35 targetSdk 35)
+APK size           : 65,797,500 bytes (MtkSystemUI.apk)
+
+== 6. SETTINGS SNAPSHOT ==
+theme_customization_overlay_packages : {}
+navigation_mode (secure)             : 2 (gesture navigation already on)
+systemui_theme                        : null
+
+== 7. RESOURCES ==
+Storage            : 107G total, 28G used, 78G available (27%)
+Memory             : 5437 MB total, 5267 MB used, 169 MB free
+Swap               : 2718 MB total, 2147 MB used
+SystemUI PSS/RSS   : 187,594 KB / 238,919 KB
+Battery            : 78%, status=charging, health=good, 35.0 C, 4.197 V
+Crash buffer       : no SystemUI/AndroidRuntime fatal entries in last 400 lines
+
+== 8. OVERLAY RESOURCE MAPPING (v2.4.1 working tree) ==
+Defined overlays   : 51 (36 portable + 15 LXX521/MTK-verified)
+Resolve on device  : 29
+Absent (skipped)   : 22
+All 22 absent names are AOSP-portable names not present in MtkSystemUI;
+the 15 additions are MTK resource names confirmed present in the firmware.
+
+STATUS  OVERLAY                          TARGET                                        WANT        CURRENT
+EXISTS  srom240_sysui_clock              com.android.systemui:color/status_bar_clock_color 0xFFF2F7FF  #ffeaf6ff
+EXISTS  srom240_sysui_shade              com.android.systemui:color/shade_scrim_background_dark 0xE61A2433  #eb1a2433
+EXISTS  srom240_sysui_surface            com.android.systemui:color/settingslib_materialColorSurfaceContainerHighest 0xF02A3B52  #f52a3b52
+EXISTS  srom240_sysui_navbar             com.android.systemui:color/navigation_bar_home_handle_dark_color 0xFFF2F7FF  #ffeaf6ff
+EXISTS  srom240_sysui_notif              com.android.systemui:color/notification_legacy_background_color 0xF01A2433  #f51a2433
+EXISTS  srom240_fw_neutral900            android:color/system_neutral1_900             0xFF1A2433  #ff1a2433
+EXISTS  srom240_fw_accent100             android:color/system_accent1_100              0xFFA6D5FF  #ffa6d5ff
+EXISTS  srom240_fw_accent200             android:color/system_accent1_200              0xFF6DB3F2  #ff6db3f2
+EXISTS  srom240_fw_accent300             android:color/system_accent1_300              0xFF4AA3FF  #ff94aae4
+EXISTS  srom240_fw_accent500             android:color/system_accent1_500              0xFF0A84FF  #ff0a84ff
+EXISTS  srom240_fw_bgdark                android:color/system_background_dark          0xFF0E1520  #ff0e1520
+EXISTS  srom240_sysui_navicon            com.android.systemui:color/navigation_bar_icon_color 0xFFF2F7FF  #e5ffffff
+EXISTS  srom240_sysui_themeicon          com.android.systemui:color/themed_icon_color  0xFF0A84FF  @17170491 -> #ff6db3f2
+EXISTS  srom240_sysui_themeiconbg        com.android.systemui:color/themed_icon_background_color 0xFF0E1520  @17170510 -> #ff2a3042
+ABSENT  srom240_lock_clock               com.android.systemui:color/keyguard_clock_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/keyguard_clock_color
+ABSENT  srom240_lock_digital             com.android.systemui:color/keyguard_clock_digital_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/keyguard_clock_digital_color
+ABSENT  srom240_lock_analog              com.android.systemui:color/keyguard_clock_analog_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/keyguard_clock_analog_color
+ABSENT  srom240_lock_pin                 com.android.systemui:color/keyguard_pin_color 0xFF0A84FF  Error: failed to get the resource com.android.systemui:color/keyguard_pin_color
+ABSENT  srom240_lock_pattern             com.android.systemui:color/keyguard_pattern_color 0xFF4AA3FF  Error: failed to get the resource com.android.systemui:color/keyguard_pattern_color
+ABSENT  srom240_lock_lockicon            com.android.systemui:color/keyguard_lock_icon_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/keyguard_lock_icon_color
+ABSENT  srom240_lock_afford              com.android.systemui:color/keyguard_affordance_icon_color 0xFFA6D5FF  Error: failed to get the resource com.android.systemui:color/keyguard_affordance_icon_color
+ABSENT  srom240_lock_shortcut            com.android.systemui:color/lockscreen_shortcut_icon_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/lockscreen_shortcut_icon_color
+ABSENT  srom240_lock_hint                com.android.systemui:color/wallpaper_lock_hint_text_color 0xFFA6D5FF  Error: failed to get the resource com.android.systemui:color/wallpaper_lock_hint_text_color
+EXISTS  srom240_lock_shadow              com.android.systemui:color/keyguard_shadow_color 0xB3000000  #b2000000
+EXISTS  srom240_lock_uswitch             com.android.systemui:color/keyguard_user_switcher_background_gradient_color 0xB31A2433  #77000000
+EXISTS  srom240_lock_bouncer             com.android.systemui:color/bouncer_password_focus_color 0xFF0A84FF  @17170575 -> #ffc4cae1
+EXISTS  srom240_lock_avatar              com.android.systemui:color/kg_user_switcher_avatar_icon_color 0xFFF2F7FF  @17170447 -> #ffffffff
+ABSENT  srom240_sb_icon                  com.android.systemui:color/status_bar_icon_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/status_bar_icon_color
+ABSENT  srom240_sb_notif                 com.android.systemui:color/status_bar_notification_icon_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/status_bar_notification_icon_color
+EXISTS  srom240_sb_net                   com.android.systemui:color/connected_network_primary_color 0xFF0A84FF  #ff0a84ff
+ABSENT  srom240_sb_bg                    com.android.systemui:color/status_bar_background 0xE01A2433  Error: failed to get the resource com.android.systemui:color/status_bar_background
+EXISTS  srom240_sb_speed                 com.android.systemui:color/status_bar_network_speed_color 0xFFF2F7FF  #ffffffff
+ABSENT  srom240_cc_tile                  com.android.systemui:color/qs_tile_background 0xDCA6D5FF  Error: failed to get the resource com.android.systemui:color/qs_tile_background
+ABSENT  srom240_cc_tileon                com.android.systemui:color/qs_tile_active_icon 0xFF0A84FF  Error: failed to get the resource com.android.systemui:color/qs_tile_active_icon
+EXISTS  srom240_cc_qsbtn                 com.android.systemui:color/qs_dialog_btn_filled_background 0xFF0A84FF  #f50a84ff
+ABSENT  srom240_cc_shade                 com.android.systemui:color/shade_background   0xE61A2433  Error: failed to get the resource com.android.systemui:color/shade_background
+EXISTS  srom240_cc_text                  com.android.systemui:color/notification_primary_text_color 0xFFF6FAFF  #fff6faff
+ABSENT  srom240_cc_header                com.android.systemui:color/qs_header_clock_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/qs_header_clock_color
+EXISTS  srom240_cc_volbg                 com.android.systemui:color/volume_dialog_background_color 0xE61A2433  @17170445 -> #0
+EXISTS  srom240_cc_qstext                com.android.systemui:color/qs_dialog_btn_filled_text_color 0xFFF2F7FF  res/color/qs_dialog_btn_filled_text_color.xml
+ABSENT  srom240_bat_icon                 com.android.systemui:color/battery_icon_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/battery_icon_color
+ABSENT  srom240_bat_text                 com.android.systemui:color/battery_text_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/battery_text_color
+ABSENT  srom240_bat_charge               com.android.systemui:color/battery_charging_color 0xFF30D158  Error: failed to get the resource com.android.systemui:color/battery_charging_color
+ABSENT  srom240_bat_anim                 com.android.systemui:color/charging_animation_color 0xFF0A84FF  Error: failed to get the resource com.android.systemui:color/charging_animation_color
+ABSENT  srom240_bat_animbg               com.android.systemui:color/charging_animation_background_color 0xFF0E1520  Error: failed to get the resource com.android.systemui:color/charging_animation_background_color
+ABSENT  srom240_bat_level                com.android.systemui:color/battery_level_text_color 0xFFF2F7FF  Error: failed to get the resource com.android.systemui:color/battery_level_text_color
+EXISTS  srom240_bat_bvcharge             com.android.systemui:color/bv_battery_charging_color 0xFF30D158  #ff55c415
+EXISTS  srom240_bat_bvlow                com.android.systemui:color/bv_battery_low_color 0xFFFF9F0A  #ffffba1b
+EXISTS  srom240_bat_bvsave               com.android.systemui:color/bv_battery_save_color 0xFF30D158  #fff5a623
+EXISTS  srom240_bat_bvwarn               com.android.systemui:color/bv_battery_warning_color 0xFFFF3B30  #ffff3320
+EXISTS  srom240_bat_saver                com.android.systemui:color/batterymeter_saver_color 0xFF30D158  #fffbbc04
+
+== 9. DEFECT FOUND DURING VALIDATION ==
+Release build 952e105 called: cmd overlay lookup <pkg> <type/name>
+Android 15 MtkSystemUI requires: cmd overlay lookup <pkg> <pkg>:<type/name>
+Result on-device: every probe failed -> all 36 overlays would be skipped.
+Fixed in the working tree (fully-qualified lookup) and covered by the
+updated mock; 15 firmware-verified MTK resource fallbacks were also added.

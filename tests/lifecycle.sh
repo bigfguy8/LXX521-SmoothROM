@@ -39,6 +39,8 @@ pass() { printf '  ok   %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; FAILED=$((FAILED + 1)); }
 ovcount() { ls "$STATE/ov" 2>/dev/null | wc -l | tr -d ' '; }
 encount() { ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' '; }
+TOTAL=$(grep -cE '^[[:space:]]*srom_(sysui|fw)[[:space:]]' "$ROOT/lib/srom_lib.sh")
+LOCK_PACK=$(awk '/^srom_pack_lockscreen\(\)/ {on=1;next} /^}/ {on=0} on && /srom_(sysui|fw) / {c++} END {print c+0}' "$ROOT/lib/srom_lib.sh")
 
 for z in "$AIO" "$LOCK" "$OLD"; do
     [ -f "$z" ] || { echo "missing $z - run 'make build' (and keep the v2.2.4 reference)"; exit 1; }
@@ -80,8 +82,8 @@ if sh "$MODULES/smoothrom240-allinone/service.sh" >/dev/null 2>&1; then
 else
     fail "service.sh failed"
 fi
-[ "$(ovcount)" -eq 36 ] && pass "36 overlays fabricated" || fail "$(ovcount) overlays fabricated"
-[ "$(encount)" -eq 36 ] && pass "36 overlays enabled" || fail "$(encount) overlays enabled"
+[ "$(ovcount)" -eq "$TOTAL" ] && pass "$TOTAL overlays fabricated" || fail "$(ovcount) overlays fabricated"
+[ "$(encount)" -eq "$TOTAL" ] && pass "$TOTAL overlays enabled" || fail "$(encount) overlays enabled"
 wp=$(find "$SDCARD/Pictures/SmoothROM/Wallpapers" -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
 [ "$wp" -eq 6 ] && pass "6 wallpapers copied to shared storage" || fail "$wp wallpapers copied"
 snd=$(find "$SDCARD" -name '*.ogg' 2>/dev/null | wc -l | tr -d ' ')
@@ -104,7 +106,7 @@ sh "$MODULES/smoothrom240-lockscreen/service.sh" >/dev/null 2>&1
 after=$(ovcount)
 [ "$before" -eq "$after" ] && pass "shared overlay names are idempotent (no duplicates)" \
     || fail "upgrade added $((after - before)) duplicate overlays"
-[ "$(encount)" -eq 36 ] && pass "all overlays remain enabled" || fail "$(encount) overlays enabled after upgrade"
+[ "$(encount)" -eq "$TOTAL" ] && pass "all overlays remain enabled" || fail "$(encount) overlays enabled after upgrade"
 
 # ==========================================================================
 echo "== 3. Uninstall =="
@@ -116,10 +118,10 @@ sh "$MODULES/smoothrom240-allinone/uninstall.sh" >/dev/null 2>&1 \
     && pass "uninstall.sh exited 0" || fail "uninstall.sh failed"
 # The standalone lock-screen module is still installed, so its overlays must
 # survive removal of the ALL-IN-ONE package (daily-use safety).
-[ "$(encount)" -eq 9 ] \
-    && pass "standalone module overlays kept (9 lock-screen)" \
-    || fail "$(encount) overlays enabled after ALL-IN-ONE uninstall (expected 9)"
-[ "$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_lock' || true)" -eq 9 ] \
+[ "$(encount)" -eq "$LOCK_PACK" ] \
+    && pass "standalone module overlays kept ($LOCK_PACK lock-screen)" \
+    || fail "$(encount) overlays enabled after ALL-IN-ONE uninstall (expected $LOCK_PACK)"
+[ "$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_lock' || true)" -eq "$LOCK_PACK" ] \
     && pass "kept overlays belong to the installed standalone module" \
     || fail "standalone lock-screen overlays were disabled"
 nav=$(grep 'navigation_mode=' "$STATE/settings" | cut -d= -f2)

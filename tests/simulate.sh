@@ -17,6 +17,8 @@ mkdir -p "$STATE/ov" "$BIN"
 pass() { printf '  ok   %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; FAILED=$((FAILED + 1)); }
 FAILED=0
+TOTAL=$(grep -cE '^[[:space:]]*srom_(sysui|fw)[[:space:]]' "$ROOT/lib/srom_lib.sh")
+SB=$(awk '/^srom_pack_statusbar\(\)/ {on=1;next} /^}/ {on=0} on && /srom_(sysui|fw) / {c++} END {print c+0}' "$ROOT/lib/srom_lib.sh")
 
 # ---- mock: cmd -----------------------------------------------------------
 cat > "$BIN/cmd" <<'MOCK'
@@ -35,6 +37,11 @@ case "$1" in
     exit 0 ;;
   lookup)
     pkg=$2; res=$3
+    # Match Android 15: the resource must be fully qualified.
+    case "$res" in
+      "$pkg":*) res=${res#"$pkg":} ;;
+      *) echo "Error: bad resource name, doesn't match package:type/name" >&2; exit 1 ;;
+    esac
     for f in "$S"/ov/*; do
       [ -f "$f" ] || continue
       n=${f##*/}
@@ -139,10 +146,10 @@ srom_pack_all
 ' >/dev/null 2>&1
 
 n=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom240_' || true)
-if [ "$n" -eq 36 ]; then pass "first run fabricated 36 overlays"; else fail "first run fabricated $n overlays (expected 36)"; fi
+if [ "$n" -eq "$TOTAL" ]; then pass "first run fabricated $TOTAL overlays"; else fail "first run fabricated $n overlays (expected $TOTAL)"; fi
 
 en=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
-if [ "$en" -eq 36 ]; then pass "all 36 overlays enabled"; else fail "$en overlays enabled"; fi
+if [ "$en" -eq "$TOTAL" ]; then pass "all $TOTAL overlays enabled"; else fail "$en overlays enabled"; fi
 if [ -f "$STATE/enabled/ios_glass_legacy" ]; then
     fail "legacy v2.2.x overlay left enabled"
 else
@@ -157,7 +164,7 @@ export SROM_STATE_DIR SROM_LOG_FILE
 srom_pack_all
 ' >/dev/null 2>&1
 n2=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom240_' || true)
-[ "$n2" -eq 36 ] && pass "second run is idempotent (no duplicate overlays)" || fail "second run created $((n2 - 36)) duplicates"
+[ "$n2" -eq "$TOTAL" ] && pass "second run is idempotent (no duplicate overlays)" || fail "second run created $((n2 - TOTAL)) duplicates"
 
 # Unknown firmware resources must be skipped without failure.
 res=$(TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
@@ -177,7 +184,7 @@ srom_disable_prefix srom240_sb_
 sb=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_sb_' || true)
 others=$(ls "$STATE/enabled" 2>/dev/null | grep -vc '^srom240_sb_' || true)
 [ "$sb" -eq 0 ] && pass "prefix cleanup removed status bar overlays" || fail "$sb status bar overlays still enabled"
-[ "$others" -eq 32 ] && pass "prefix cleanup left other overlays untouched" || fail "$others non-statusbar overlays remain (expected 32)"
+[ "$others" -eq "$((TOTAL - SB))" ] && pass "prefix cleanup left other overlays untouched" || fail "$others non-statusbar overlays remain (expected $((TOTAL - SB)))"
 
 # disabled.conf: a listed pack is skipped and its overlays stay disabled.
 printf 'statusbar\n' > "$STATE/disabled.conf"
@@ -188,7 +195,7 @@ srom_pack_all
 d=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_sb_' || true)
 [ "$d" -eq 0 ] && pass "disabled.conf keeps status bar disabled" || fail "$d status bar overlays re-enabled"
 tot=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
-[ "$tot" -eq 32 ] && pass "disabled.conf leaves other packs enabled" || fail "$tot overlays enabled with statusbar disabled"
+[ "$tot" -eq "$((TOTAL - SB))" ] && pass "disabled.conf leaves other packs enabled" || fail "$tot overlays enabled with statusbar disabled"
 
 # Removing the entry re-enables the pack on the next run.
 rm -f "$STATE/disabled.conf"
@@ -197,7 +204,7 @@ TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 srom_pack_all
 ' >/dev/null 2>&1
 tot=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
-[ "$tot" -eq 36 ] && pass "removing disabled.conf restores all 36" || fail "$tot overlays enabled after re-enable"
+[ "$tot" -eq "$TOTAL" ] && pass "removing disabled.conf restores all $TOTAL" || fail "$tot overlays enabled after re-enable"
 
 # Gesture config: ENABLE=0 must not touch settings.
 printf 'ENABLE=0\nsecure:navigation_mode=2\n' > "$STATE/gestures.conf"

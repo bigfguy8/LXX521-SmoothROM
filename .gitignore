@@ -38,3 +38,6 @@ RELEASE_NOTES_2.1.0.md
 !modules/smoothrom240-soundanim/system/media/bootanimation.zip
 # Small rollback reference required by tests/lifecycle.sh
 !modules/all-in-one/LXX521_SmoothROM_v2.2.4_ALL_IN_ONE_KSU.zip
+
+# Local preserved release builds (not source)
+archive/

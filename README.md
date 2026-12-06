@@ -18,7 +18,7 @@ Unofficial **KernelSU / KernelSU-Next** customization suite for the
 
 | Module | Contents |
 |---|---|
-| `LXX521_SmoothROM_v2.4.1_ALL_IN_ONE_KSU.zip` | 36 runtime colour overlays, 6 wallpapers, 5 tones, boot animation, opt-in gestures |
+| `LXX521_SmoothROM_v2.4.1_ALL_IN_ONE_KSU.zip` | 51 runtime colour overlays (29 active on LXX521 SW_V13), 6 wallpapers, 5 tones, boot animation, opt-in gestures |
 | `..._SystemUI_Ultimate_KSU.zip` | iOS-blue SystemUI + framework palette (11 overlays) |
 | `..._iOS_LockScreen_KSU.zip` | Lock-screen colours (9 overlays) |
 | `..._iOS_StatusBar_KSU.zip` | Status-bar colours (4 overlays) |
@@ -79,7 +79,7 @@ Full details: `release_notes_v2.4.1.md`.
 
 ## Upgrade, rollback, uninstall
 
-* **Upgrade:** install v2.4.1 normally. Same 36 resource names as v2.4.0.
+* **Upgrade:** install v2.4.1 normally. The 36 v2.4.0 resource names are unchanged; v2.4.1 adds 15 firmware-verified names.
   Superseded pure-visual v2.2.x modules are scheduled for removal; legacy
   `ios_glass_*` / `sysui_glass_*` overlays are disabled at boot. The mixed
   `smoothrom-lxx521` module is not removed automatically (it also carries
@@ -104,7 +104,7 @@ make check      # 116 ZIP integrity/layout checks
 The test suite covers:
 
 * shell syntax and `module.prop` metadata (`v2.4.1` / `2410`);
-* 36 unique overlay names/resources and the shared-library contract;
+* 51 unique overlay names/resources and the shared-library contract;
 * safety guardrails (no remount/SELinux/system writes);
 * mocked `cmd overlay` idempotency, resource gating, legacy cleanup,
   `disabled.conf` opt-out;

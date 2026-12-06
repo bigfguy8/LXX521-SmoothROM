@@ -26,8 +26,12 @@ force-push and does not modify existing release tags.
 
 ### 1.2 Visual refinement
 
-The 36 resource names are unchanged. Values were adjusted for a more consistent
-iOS-blue hierarchy and clearer glass layering:
+The 36 v2.4.0 resource names are unchanged. Values were adjusted for a more
+consistent iOS-blue hierarchy and clearer glass layering. On top of those,
+v2.4.1 adds **15 firmware-verified resources** discovered during validation on
+the LXX521 `MtkSystemUI` (SW_V13), bringing the library to **51 overlays**.
+Resources absent from a given firmware are skipped safely at runtime, so the
+LXX521 shipping build activates 29 of the 51 and logs the other 22 as absent.
 
 | Element | v2.4.0 | v2.4.1 | Reason |
 |---|---|---|---|
@@ -57,7 +61,8 @@ screenshots) are in `docs/v2.4.1/`:
 
 ### 1.3 Unchanged design
 
-* 36 overlays, `srom240_*` namespace, runtime lookup gating.
+* 51 overlays (36 portable + 15 LXX521/MTK-verified), `srom240_*` namespace,
+  runtime lookup gating: 29 resolve on LXX521 SW_V13, 22 are skipped as absent.
 * Shared overlay names between individual modules and ALL-IN-ONE.
 * Systemless operation; no firmware remount.
 * Opt-in gestures with backup/restore.
@@ -71,15 +76,15 @@ All ZIPs are built from source in this branch. `SHA256SUMS.txt` covers all nine.
 
 | ZIP | Size | SHA-256 |
 |---|---|---|
-| `LXX521_SmoothROM_v2.4.1_ALL_IN_ONE_KSU.zip` | 1.8 MB | `2b28ed9f225e0cdf13931ad9ccb1f3e9ef40a1fbd48b974f9019429685d32301` |
-| `LXX521_SmoothROM_v2.4.1_SystemUI_Ultimate_KSU.zip` | 9 KB | `c3ce0b869e4b6ad920ee63bb513849d73e7cc286224f0ba4d4ee99890f6c9d2e` |
-| `LXX521_SmoothROM_v2.4.1_iOS_LockScreen_KSU.zip` | 9 KB | `bec2406712b1c1693ebf5e000610ce369d90bc9a7b96b97eb302a88afafc8008` |
-| `LXX521_SmoothROM_v2.4.1_iOS_StatusBar_KSU.zip` | 9 KB | `6980c5bcf2b2cd57827a9d545b2c03cd905bccda60aa7db4d111dddc4e351739` |
-| `LXX521_SmoothROM_v2.4.1_iOS_ControlCenter_KSU.zip` | 9 KB | `8cc72734ef9b6751cd757ef729a9bb9e39862439335c54a8f7f0d913b689b0fe` |
-| `LXX521_SmoothROM_v2.4.1_iOS_Battery_KSU.zip` | 9 KB | `2e8f6ba2de6c1f18c82b0ceb9a084f70a0c83053afb55618e34f150367d6510a` |
-| `LXX521_SmoothROM_v2.4.1_iOS_Visual_Assets_KSU.zip` | 375 KB | `a6d7afed52e465e453727d8b27696e785daa52dc827370e0c8bdff23f549f6fb` |
-| `LXX521_SmoothROM_v2.4.1_iOS_Sounds_BootAnimation_KSU.zip` | 1.4 MB | `4ff9c909cd00190f2f9f09ef566cb998c4237bec71cd746bbecab3b110ae66e5` |
-| `LXX521_SmoothROM_v2.4.1_iOS_Gestures_KSU.zip` | 9 KB | `dd778a1a24c81ea6aa028f6efdde0a84761bf610324cacfb4451661166b85c05` |
+| `LXX521_SmoothROM_v2.4.1_ALL_IN_ONE_KSU.zip` | 1.8 MB | `db3b5f20fee8e28117914daa47454ab2350beceb364333ca50482611744beec5` |
+| `LXX521_SmoothROM_v2.4.1_SystemUI_Ultimate_KSU.zip` | 9 KB | `20a9d071d35ab009dd3f8299014b6c80afacd59d6c545ca8bb11f2ed8f060837` |
+| `LXX521_SmoothROM_v2.4.1_iOS_LockScreen_KSU.zip` | 9 KB | `c8be906cdcbc9ea588308662fe2b2977d4c12157997533d4aa6858bb70576891` |
+| `LXX521_SmoothROM_v2.4.1_iOS_StatusBar_KSU.zip` | 9 KB | `ec98b02e8d24c3ce86ff9f43ce319b809a4f36d753c396b3c39df4becebb3707` |
+| `LXX521_SmoothROM_v2.4.1_iOS_ControlCenter_KSU.zip` | 9 KB | `41ecca16eeea0c18e5558be4e9a82eba25a811378fcde55f738975fe6d013c6b` |
+| `LXX521_SmoothROM_v2.4.1_iOS_Battery_KSU.zip` | 9 KB | `9fca58cab93eb3e1678a238d2d4d71d96645fe24db06471b4395c69acd4143ef` |
+| `LXX521_SmoothROM_v2.4.1_iOS_Visual_Assets_KSU.zip` | 375 KB | `4980e3cd24791c99de9ea63b76c2982e472151cff11dcf4093ea0cf3ae995a8d` |
+| `LXX521_SmoothROM_v2.4.1_iOS_Sounds_BootAnimation_KSU.zip` | 1.4 MB | `3b4bc405c37b106f6bf8dde9d4407b3a52377e18683d8490900577a94926cb2d` |
+| `LXX521_SmoothROM_v2.4.1_iOS_Gestures_KSU.zip` | 9 KB | `83ae22d9f6995c556dfcc6d6ff35fb84125b358d993c69bb23d04ad0582a86cd` |
 
 v2.4.0 checksums are archived unchanged in `SHA256SUMS_v2.4.0.txt` and still
 verify. The v2.4.0 ZIPs are left in place.
@@ -108,10 +113,10 @@ make sums
 What the tests cover:
 
 * shell syntax, `module.prop` metadata, version `v2.4.1` / versionCode `2410`;
-* 36 unique overlay names and resources, valid ARGB literals;
+* 51 unique overlay names and resources, valid ARGB literals;
 * shared-library contract for every module call;
 * safety guardrails (no remount/SELinux/`/system` writes);
-* runtime simulation: 36 overlays, idempotent re-run, legacy cleanup,
+* runtime simulation: 51 overlays, idempotent re-run, legacy cleanup,
   `disabled.conf`, theme and gesture backup/restore;
 * lifecycle: install → upgrade → uninstall → rollback, unrelated-module safety,
   standalone-module preservation.
@@ -151,8 +156,8 @@ Reboot. Remove the line and reboot to re-enable.
 
 ## 5. Upgrade, downgrade, uninstall
 
-* **From v2.4.0:** install normally. Same 36 resource names; no duplicate
-  overlays.
+* **From v2.4.0:** install normally. The 36 v2.4.0 names are unchanged; v2.4.1
+  adds 15 firmware-verified names alongside them, so no duplicate overlays.
 * **From v2.2.x:** installer schedules removal of superseded pure-visual
   modules; legacy `ios_glass_*` / `sysui_glass_*` overlays are disabled at boot.
   The mixed `smoothrom-lxx521` module is warned about, not removed.
@@ -169,7 +174,7 @@ Full steps and evidence fields: `DEVICE_VALIDATION_CHECKLIST_v2.4.1.md`.
 
 * `SHA256SUMS.txt` — v2.4.1 checksums
 * `SHA256SUMS_v2.4.0.txt` — preserved v2.4.0 checksums
-* `COMPATIBILITY_REPORT_v2.4.1.md` — matrix, 36-row mapping table, risks
+* `COMPATIBILITY_REPORT_v2.4.1.md` — matrix, 51-row mapping table, risks
 * `DEVICE_VALIDATION_CHECKLIST_v2.4.1.md` — on-device checklist
 * `docs/v2.4.1/` — generated palette/UI previews (not device screenshots)
 * `lib/srom_lib.sh` — shared runtime library

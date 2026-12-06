@@ -124,12 +124,25 @@ srom_lookup_probe() {
 # Return 0 only when the resource is present on THIS firmware. When the
 # lookup subcommand is unavailable we return 0 and let fabricate fail safely.
 srom_resource_exists() {
+    # Distinct names: POSIX sh has no locals, so reusing _pkg/_res here would
+    # clobber the caller's values (service.sh runs under set -u).
+    _re_pkg=$1
+    _re_res=$2
     srom_lookup_probe
     if [ "${SROM_LOOKUP_OK:-1}" = "1" ]; then
-        cmd overlay lookup "$1" "$2" >/dev/null 2>&1
+        # Android requires a fully-qualified resource: package:type/name.
+        # Firmware variants differ; accept a bare type/name and qualify it.
+        case "$_re_res" in
+            *:*) ;;
+            *) _re_res="$_re_pkg:$_re_res" ;;
+        esac
+        cmd overlay lookup "$_re_pkg" "$_re_res" >/dev/null 2>&1
+        _re_rc=$?
     else
-        return 0
+        _re_rc=0
     fi
+    unset _re_pkg _re_res
+    return "$_re_rc"
 }
 
 # --------------------------------------------------------------------------
@@ -153,13 +166,17 @@ srom_cleanup() {
 # True when overlay <name> is enabled and the effective value of target
 # package <pkg>:<res> already equals <want> (case-insensitive ARGB compare).
 srom_is_good() {
-    _n=$1; _res=$2; _pkg=$3; _want=$4
-    _res=${_res#*:}
-    _want=$(printf '%s' "$_want" | tr 'A-Z' 'a-z'); _want=${_want#0x}
-    cmd overlay list 2>/dev/null | awk -v k="[x] com.android.shell:$_n" \
+    _ig_n=$1; _ig_res=$2; _ig_pkg=$3; _ig_want=$4
+    _ig_res=${_ig_res#*:}
+    _ig_want=$(printf '%s' "$_ig_want" | tr 'A-Z' 'a-z'); _ig_want=${_ig_want#0x}
+    cmd overlay list 2>/dev/null | awk -v k="[x] com.android.shell:$_ig_n" \
         '$0==k {f=1} END {exit !f}' || return 1
-    _cur=$(cmd overlay lookup "$_pkg" "$_res" 2>/dev/null | tr 'A-Z' 'a-z')
-    case "$_cur" in *"$_want"*) return 0 ;; *) return 1 ;; esac
+    case "$_ig_res" in
+        *:*) ;;
+        *) _ig_res="$_ig_pkg:$_ig_res" ;;
+    esac
+    _ig_cur=$(cmd overlay lookup "$_ig_pkg" "$_ig_res" 2>/dev/null | tr 'A-Z' 'a-z')
+    case "$_ig_cur" in *"$_ig_want"*) return 0 ;; *) return 1 ;; esac
 }
 
 # Fabricate a colour resource. <pkg> target, <res> simple name (color/foo).
@@ -441,6 +458,10 @@ srom_pack_systemui() {
     srom_fw    srom240_fw_accent300   color/system_accent1_300                               0xFF4AA3FF
     srom_fw    srom240_fw_accent500   color/system_accent1_500                               0xFF0A84FF
     srom_fw    srom240_fw_bgdark      color/system_background_dark                           0xFF0E1520
+    # LXX521 / MTK SystemUI resources verified on SW_V13 (skipped elsewhere).
+    srom_sysui srom240_sysui_navicon    color/navigation_bar_icon_color           0xFFF2F7FF
+    srom_sysui srom240_sysui_themeicon  color/themed_icon_color                   0xFF0A84FF
+    srom_sysui srom240_sysui_themeiconbg color/themed_icon_background_color       0xFF0E1520
 }
 
 srom_pack_lockscreen() {
@@ -460,6 +481,11 @@ srom_pack_lockscreen() {
     srom_sysui srom240_lock_afford   color/keyguard_affordance_icon_color     0xFFA6D5FF
     srom_sysui srom240_lock_shortcut color/lockscreen_shortcut_icon_color     0xFFF2F7FF
     srom_sysui srom240_lock_hint     color/wallpaper_lock_hint_text_color     0xFFA6D5FF
+    # LXX521 / MTK keyguard resources verified on SW_V13 (skipped elsewhere).
+    srom_sysui srom240_lock_shadow   color/keyguard_shadow_color                             0xB3000000
+    srom_sysui srom240_lock_uswitch  color/keyguard_user_switcher_background_gradient_color  0xB31A2433
+    srom_sysui srom240_lock_bouncer  color/bouncer_password_focus_color                       0xFF0A84FF
+    srom_sysui srom240_lock_avatar   color/kg_user_switcher_avatar_icon_color                 0xFFF2F7FF
 }
 
 srom_pack_statusbar() {
@@ -474,6 +500,8 @@ srom_pack_statusbar() {
     srom_sysui srom240_sb_notif    color/status_bar_notification_icon_color     0xFFF2F7FF
     srom_sysui srom240_sb_net      color/connected_network_primary_color        0xFF0A84FF
     srom_sysui srom240_sb_bg       color/status_bar_background                  0xE01A2433
+    # LXX521 / MTK verified resource.
+    srom_sysui srom240_sb_speed    color/status_bar_network_speed_color         0xFFF2F7FF
 }
 
 srom_pack_controlcenter() {
@@ -490,6 +518,9 @@ srom_pack_controlcenter() {
     srom_sysui srom240_cc_shade    color/shade_background                       0xE61A2433
     srom_sysui srom240_cc_text     color/notification_primary_text_color        0xFFF6FAFF
     srom_sysui srom240_cc_header   color/qs_header_clock_color                  0xFFF2F7FF
+    # LXX521 / MTK verified resources.
+    srom_sysui srom240_cc_volbg    color/volume_dialog_background_color         0xE61A2433
+    srom_sysui srom240_cc_qstext   color/qs_dialog_btn_filled_text_color        0xFFF2F7FF
 }
 
 srom_pack_battery() {
@@ -506,6 +537,12 @@ srom_pack_battery() {
     srom_sysui srom240_bat_anim    color/charging_animation_color               0xFF0A84FF
     srom_sysui srom240_bat_animbg  color/charging_animation_background_color    0xFF0E1520
     srom_sysui srom240_bat_level   color/battery_level_text_color               0xFFF2F7FF
+    # LXX521 / MTK verified battery resources (skipped elsewhere).
+    srom_sysui srom240_bat_bvcharge color/bv_battery_charging_color              0xFF30D158
+    srom_sysui srom240_bat_bvlow    color/bv_battery_low_color                   0xFFFF9F0A
+    srom_sysui srom240_bat_bvsave   color/bv_battery_save_color                  0xFF30D158
+    srom_sysui srom240_bat_bvwarn   color/bv_battery_warning_color               0xFFFF3B30
+    srom_sysui srom240_bat_saver    color/batterymeter_saver_color               0xFF30D158
 }
 
 # ALL-IN-ONE convenience entry point.

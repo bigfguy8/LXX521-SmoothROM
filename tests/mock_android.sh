@@ -23,6 +23,11 @@ case "$1" in
     exit 0 ;;
   lookup)
     pkg=$2; res=$3
+    # Match Android 15: the resource must be fully qualified.
+    case "$res" in
+      "$pkg":*) res=${res#"$pkg":} ;;
+      *) echo "Error: bad resource name, doesn't match package:type/name" >&2; exit 1 ;;
+    esac
     for f in "$S"/ov/*; do
       [ -f "$f" ] || continue
       n=${f##*/}

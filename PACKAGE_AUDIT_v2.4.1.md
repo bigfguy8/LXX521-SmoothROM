@@ -69,7 +69,7 @@ Layout checks (`make check`, 116 assertions):
 | Font installer | `install-fonts.sh` + README |
 | Icon-pack guide | `assets/icons/README.md` |
 | Runtime library | `system/bin/srom_lib.sh` |
-| Overlays | 36 `srom240_*` names |
+| Overlays | 51 `srom240_*` names (29 active on LXX521 SW_V13) |
 
 No `system/framework` or `system/app` payload is present.
 
@@ -83,9 +83,9 @@ duplicates, invalid colours, or missing `srom240_` prefix.
 
 Result:
 
-* **36 overlays**
-* **36 distinct names**
-* **36 distinct `package:resource` pairs**
+* **51 overlays**
+* **51 distinct names**
+* **51 distinct `package:resource` pairs**
 * **0 name conflicts**
 * **0 resource conflicts**
 * **0 invalid colour literals**
@@ -134,12 +134,12 @@ Result:
 
 | Pack | Overlays |
 |---|---|
-| systemui | 11 |
-| lockscreen | 9 |
-| statusbar | 4 |
-| controlcenter | 6 |
-| battery | 6 |
-| **total** | **36** |
+| systemui | 14 |
+| lockscreen | 13 |
+| statusbar | 5 |
+| controlcenter | 8 |
+| battery | 11 |
+| **total** | **51** |
 
 ---
 
@@ -147,14 +147,14 @@ Result:
 
 | Scenario | Expected | Result (host-side) |
 |---|---|---|
-| ALL-IN-ONE then individual lock-screen module | 36 overlays, no new names | Pass |
+| ALL-IN-ONE then individual lock-screen module | 51 overlays, no new names | Pass |
 | Second service run | 0 new overlays | Pass |
 | Legacy `ios_glass_*` seeded before pack | disabled after pack | Pass |
 | Legacy `ios_glass_*` / `sysui_glass_*` present | not counted as `srom240_*` | Pass |
 | Missing firmware resource | skipped, no overlay created | Pass |
-| `disabled.conf` contains `statusbar` | 32 enabled, statusbar disabled | Pass |
-| Remove `disabled.conf` | 36 enabled again | Pass |
-| Remove ALL-IN-ONE, standalone lock module installed | 9 lock overlays kept | Pass |
+| `disabled.conf` contains `statusbar` | 46 enabled, statusbar disabled | Pass |
+| Remove `disabled.conf` | 51 enabled again | Pass |
+| Remove ALL-IN-ONE, standalone lock module installed | 13 lock overlays kept | Pass |
 | Remove standalone lock module | 0 enabled | Pass |
 | Unrelated module present | `remove` marker never created | Pass |
 

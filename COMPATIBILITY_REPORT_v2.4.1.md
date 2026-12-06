@@ -58,7 +58,8 @@ Guardrails asserted by `make test`: no `mount -o rw`, no `remount`, no
 Firmware resource names vary by build. Before every overlay:
 
 ```sh
-cmd overlay lookup <package> <resource>
+# Android requires a fully qualified resource name.
+cmd overlay lookup <package> <package>:<resource>
 ```
 
 * **Present** → fabricate with `0x1c` (ARGB8) and enable.
@@ -80,15 +81,19 @@ Expected log fragments:
 
 ### v2.4.1 resource changes
 
-The 36 resource names are unchanged from v2.4.0. Only alpha/colour values were
-refined, plus the new `disabled.conf` and uninstall-scope behaviour. This keeps
-the compatibility surface identical while improving visual consistency.
+The 36 v2.4.0 resource names are unchanged and their values were refined for
+visual consistency. Physical LXX521 validation additionally surfaced 15
+`MtkSystemUI` resources that exist on the shipping firmware under names the
+portable set does not use, so v2.4.1 adds those 15 fallbacks. The library now
+defines **51 overlays**; each firmware activates whichever subset exists
+(LXX521 SW_V13: 29 active, 22 absent-and-skipped).
 
 ---
 
-## 4. Complete overlay mapping (36)
+## 4. Complete overlay mapping (51)
 
 Grouped by pack. Every row is runtime-gated; absent resources are skipped.
+On the LXX521 shipping build (SW_V13) 29 rows resolve and 22 are absent.
 
 | Pack | Overlay | Target resource | Value |
 |---|---|---|---|
@@ -103,6 +108,9 @@ Grouped by pack. Every row is runtime-gated; absent resources are skipped.
 | systemui | `srom240_fw_accent300` | `android:color/system_accent1_300` | `0xFF4AA3FF` |
 | systemui | `srom240_fw_accent500` | `android:color/system_accent1_500` | `0xFF0A84FF` |
 | systemui | `srom240_fw_bgdark` | `android:color/system_background_dark` | `0xFF0E1520` |
+| systemui | `srom240_sysui_navicon` | `com.android.systemui:color/navigation_bar_icon_color` | `0xFFF2F7FF` |
+| systemui | `srom240_sysui_themeicon` | `com.android.systemui:color/themed_icon_color` | `0xFF0A84FF` |
+| systemui | `srom240_sysui_themeiconbg` | `com.android.systemui:color/themed_icon_background_color` | `0xFF0E1520` |
 | lockscreen | `srom240_lock_clock` | `com.android.systemui:color/keyguard_clock_color` | `0xFFF2F7FF` |
 | lockscreen | `srom240_lock_digital` | `com.android.systemui:color/keyguard_clock_digital_color` | `0xFFF2F7FF` |
 | lockscreen | `srom240_lock_analog` | `com.android.systemui:color/keyguard_clock_analog_color` | `0xFFF2F7FF` |
@@ -112,46 +120,57 @@ Grouped by pack. Every row is runtime-gated; absent resources are skipped.
 | lockscreen | `srom240_lock_afford` | `com.android.systemui:color/keyguard_affordance_icon_color` | `0xFFA6D5FF` |
 | lockscreen | `srom240_lock_shortcut` | `com.android.systemui:color/lockscreen_shortcut_icon_color` | `0xFFF2F7FF` |
 | lockscreen | `srom240_lock_hint` | `com.android.systemui:color/wallpaper_lock_hint_text_color` | `0xFFA6D5FF` |
+| lockscreen | `srom240_lock_shadow` | `com.android.systemui:color/keyguard_shadow_color` | `0xB3000000` |
+| lockscreen | `srom240_lock_uswitch` | `com.android.systemui:color/keyguard_user_switcher_background_gradient_color` | `0xB31A2433` |
+| lockscreen | `srom240_lock_bouncer` | `com.android.systemui:color/bouncer_password_focus_color` | `0xFF0A84FF` |
+| lockscreen | `srom240_lock_avatar` | `com.android.systemui:color/kg_user_switcher_avatar_icon_color` | `0xFFF2F7FF` |
 | statusbar | `srom240_sb_icon` | `com.android.systemui:color/status_bar_icon_color` | `0xFFF2F7FF` |
 | statusbar | `srom240_sb_notif` | `com.android.systemui:color/status_bar_notification_icon_color` | `0xFFF2F7FF` |
 | statusbar | `srom240_sb_net` | `com.android.systemui:color/connected_network_primary_color` | `0xFF0A84FF` |
 | statusbar | `srom240_sb_bg` | `com.android.systemui:color/status_bar_background` | `0xE01A2433` |
+| statusbar | `srom240_sb_speed` | `com.android.systemui:color/status_bar_network_speed_color` | `0xFFF2F7FF` |
 | controlcenter | `srom240_cc_tile` | `com.android.systemui:color/qs_tile_background` | `0xDCA6D5FF` |
 | controlcenter | `srom240_cc_tileon` | `com.android.systemui:color/qs_tile_active_icon` | `0xFF0A84FF` |
 | controlcenter | `srom240_cc_qsbtn` | `com.android.systemui:color/qs_dialog_btn_filled_background` | `0xFF0A84FF` |
 | controlcenter | `srom240_cc_shade` | `com.android.systemui:color/shade_background` | `0xE61A2433` |
 | controlcenter | `srom240_cc_text` | `com.android.systemui:color/notification_primary_text_color` | `0xFFF6FAFF` |
 | controlcenter | `srom240_cc_header` | `com.android.systemui:color/qs_header_clock_color` | `0xFFF2F7FF` |
+| controlcenter | `srom240_cc_volbg` | `com.android.systemui:color/volume_dialog_background_color` | `0xE61A2433` |
+| controlcenter | `srom240_cc_qstext` | `com.android.systemui:color/qs_dialog_btn_filled_text_color` | `0xFFF2F7FF` |
 | battery | `srom240_bat_icon` | `com.android.systemui:color/battery_icon_color` | `0xFFF2F7FF` |
 | battery | `srom240_bat_text` | `com.android.systemui:color/battery_text_color` | `0xFFF2F7FF` |
 | battery | `srom240_bat_charge` | `com.android.systemui:color/battery_charging_color` | `0xFF30D158` |
 | battery | `srom240_bat_anim` | `com.android.systemui:color/charging_animation_color` | `0xFF0A84FF` |
 | battery | `srom240_bat_animbg` | `com.android.systemui:color/charging_animation_background_color` | `0xFF0E1520` |
 | battery | `srom240_bat_level` | `com.android.systemui:color/battery_level_text_color` | `0xFFF2F7FF` |
+| battery | `srom240_bat_bvcharge` | `com.android.systemui:color/bv_battery_charging_color` | `0xFF30D158` |
+| battery | `srom240_bat_bvlow` | `com.android.systemui:color/bv_battery_low_color` | `0xFFFF9F0A` |
+| battery | `srom240_bat_bvsave` | `com.android.systemui:color/bv_battery_save_color` | `0xFF30D158` |
+| battery | `srom240_bat_bvwarn` | `com.android.systemui:color/bv_battery_warning_color` | `0xFFFF3B30` |
+| battery | `srom240_bat_saver` | `com.android.systemui:color/batterymeter_saver_color` | `0xFF30D158` |
 
 ### Pack sizes
 
 | Pack / module | Overlays |
 |---|---|
-| `systemui` / `smoothrom240-systemui` | 11 |
-| `lockscreen` / `smoothrom240-lockscreen` | 9 |
-| `statusbar` / `smoothrom240-statusbar` | 4 |
-| `controlcenter` / `smoothrom240-controlcenter` | 6 |
-| `battery` / `smoothrom240-battery` | 6 |
-| `all` / `smoothrom240-allinone` | 36 |
-
+| `systemui` / `smoothrom240-systemui` | 14 |
+| `lockscreen` / `smoothrom240-lockscreen` | 13 |
+| `statusbar` / `smoothrom240-statusbar` | 5 |
+| `controlcenter` / `smoothrom240-controlcenter` | 8 |
+| `battery` / `smoothrom240-battery` | 11 |
+| `all` / `smoothrom240-allinone` | 51 |
 ---
 
 ## 5. Module coexistence
 
 | Combination | Result |
 |---|---|
-| ALL-IN-ONE only | 36 overlays |
+| ALL-IN-ONE only | 51 overlays (firmware-dependent subset active) |
 | One or more individual modules | Sum of their pack sizes |
 | Individual modules on top of ALL-IN-ONE | Idempotent: shared overlay names, values compared before fabricate; no duplicates |
 | Remove ALL-IN-ONE while individual modules remain | Their overlays stay enabled; the uninstall hook checks `smoothrom240-*` module directories |
 | Remove one individual module | Only that pack's overlays are disabled |
-| v2.4.0 → v2.4.1 | In-place upgrade; same resource names |
+| v2.4.0 → v2.4.1 | In-place upgrade; 36 names unchanged, 15 added |
 | v2.2.x visual modules present | `ios_glass_*` / `sysui_glass_*` disabled at boot; superseded modules scheduled for removal |
 | v2.2.4 `smoothrom-lxx521` present | Overlays neutralised; tuning scripts keep running; installer warns (does not remove) |
 
@@ -279,8 +298,8 @@ No user file is deleted. No security feature is disabled.
 | `make test` | 196 checks passed, 0 failed (static + simulation + lifecycle) |
 | `make check` | 116 artifact checks passed, 0 failed |
 | `make sums` | `SHA256SUMS.txt` covers 9/9 ZIPs and verifies |
-| Overlay uniqueness | 36 names, 36 resources, 0 conflicts |
-| Runtime simulation | 36 overlays, 0 duplicates on re-run, legacy cleanup, `disabled.conf`, theme/gesture backup + restore |
+| Overlay uniqueness | 51 names, 51 resources, 0 conflicts |
+| Runtime simulation | 51 overlays, 0 duplicates on re-run, legacy cleanup, `disabled.conf`, theme/gesture backup + restore |
 | Lifecycle | install → upgrade → partial uninstall → final uninstall → rollback to v2.2.4 |
 | v2.4.0 checksums | Preserved in `SHA256SUMS_v2.4.0.txt`, still verify |
 
@@ -292,7 +311,8 @@ These prove script behaviour, not device rendering.
 
 * Physical installation on an LXX521.
 * Visual appearance on the actual panel, in light and dark mode.
-* Which of the 36 resources exist in the shipping firmware build.
+* ~~Which of the 36 resources exist in the shipping firmware build.~~
+  Resolved: 29 of 51 resolve on LXX521 SW_V13 (see validation report).
 * SDK 36 `--user 0` overlay operations on a real Android 16 build.
 * Boot animation rendering on the device.
 * Font and icon-pack behaviour with third-party launchers and user assets.

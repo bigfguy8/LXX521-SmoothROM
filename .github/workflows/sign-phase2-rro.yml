@@ -229,4 +229,4 @@ jobs:
         if: always() && steps.keystore.outputs.keystore_path != ''
         run: |
           rm -f "${{ steps.keystore.outputs.keystore_path }}"
-          echo "Cleaned up temporary keystore"
+          echo "Cleaned up temporary keystore"# Force refresh

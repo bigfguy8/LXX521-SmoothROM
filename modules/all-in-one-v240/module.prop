@@ -1,8 +1,8 @@
 id=smoothrom240-allinone
-name=SmoothROM v2.4.0 ALL-IN-ONE (iOS Experience)
-version=v2.4.0
-versionCode=2400
+name=SmoothROM v2.4.1 ALL-IN-ONE (iOS Experience)
+version=v2.4.1
+versionCode=2410
 author=bigfguy8
-description=SmoothROM v2.4.0 iOS Experience Edition ALL-IN-ONE: SystemUI, lock screen, status bar, Control Center and battery palette packs, six wallpapers, five original tones, original boot animation and opt-in gestures. Systemless, EROFS safe, no firmware writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0
+description=SmoothROM v2.4.1 iOS Experience Edition ALL-IN-ONE: SystemUI, lock screen, status bar, Control Center and battery palette packs, six wallpapers, five original tones, original boot animation and opt-in gestures. Systemless, EROFS safe, no firmware writes.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1

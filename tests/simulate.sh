@@ -1,5 +1,5 @@
 #!/bin/sh
-# SmoothROM v2.4.0 runtime simulation.
+# SmoothROM v2.4.1 runtime simulation.
 # Mocks `cmd overlay`, `settings`, `getprop` and `am` to exercise the real
 # library logic without a device: pack idempotency, firmware resource gating,
 # prefix cleanup, and gesture backup/restore.
@@ -124,7 +124,7 @@ awk '
 # Seed an existing gesture setting to prove backup/restore.
 printf 'navigation_mode=1\ntheme_customization_overlay_packages=color_source=home_wallpaper\n' > "$STATE/settings"
 
-# Seed a legacy v2.2.x overlay that must be neutralised by v2.4.0.
+# Seed a legacy v2.2.x overlay that must be neutralised by v2.4.1.
 cmd overlay fabricate --target com.android.systemui --name ios_glass_legacy \
     com.android.systemui:color/status_bar_clock_color 0x1c 0xFF000000 >/dev/null 2>&1
 cmd overlay enable com.android.shell:ios_glass_legacy >/dev/null 2>&1
@@ -178,6 +178,26 @@ sb=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_sb_' || true)
 others=$(ls "$STATE/enabled" 2>/dev/null | grep -vc '^srom240_sb_' || true)
 [ "$sb" -eq 0 ] && pass "prefix cleanup removed status bar overlays" || fail "$sb status bar overlays still enabled"
 [ "$others" -eq 32 ] && pass "prefix cleanup left other overlays untouched" || fail "$others non-statusbar overlays remain (expected 32)"
+
+# disabled.conf: a listed pack is skipped and its overlays stay disabled.
+printf 'statusbar\n' > "$STATE/disabled.conf"
+TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
+. "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
+srom_pack_all
+' >/dev/null 2>&1
+d=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_sb_' || true)
+[ "$d" -eq 0 ] && pass "disabled.conf keeps status bar disabled" || fail "$d status bar overlays re-enabled"
+tot=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
+[ "$tot" -eq 32 ] && pass "disabled.conf leaves other packs enabled" || fail "$tot overlays enabled with statusbar disabled"
+
+# Removing the entry re-enables the pack on the next run.
+rm -f "$STATE/disabled.conf"
+TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
+. "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
+srom_pack_all
+' >/dev/null 2>&1
+tot=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
+[ "$tot" -eq 36 ] && pass "removing disabled.conf restores all 36" || fail "$tot overlays enabled after re-enable"
 
 # Gesture config: ENABLE=0 must not touch settings.
 printf 'ENABLE=0\nsecure:navigation_mode=2\n' > "$STATE/gestures.conf"

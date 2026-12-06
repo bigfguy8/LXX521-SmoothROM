@@ -1,5 +1,5 @@
 #!/bin/sh
-# SmoothROM v2.4.0 static validation suite. Exits non-zero on any failure.
+# SmoothROM v2.4.1 static validation suite. Exits non-zero on any failure.
 set -u
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT" || exit 1
@@ -47,8 +47,8 @@ for m in $MODULES; do
         *) pass "$m: id=$id" ;;
     esac
     [ -n "$name" ] || fail "$m: empty name"
-    [ "$ver" = "v2.4.0" ] && pass "$m: version=v2.4.0" || fail "$m: version '$ver' != v2.4.0"
-    [ "$vc" = "2400" ] && pass "$m: versionCode=2400" || fail "$m: versionCode '$vc' != 2400"
+    [ "$ver" = "v2.4.1" ] && pass "$m: version=v2.4.1" || fail "$m: version '$ver' != v2.4.1"
+    [ "$vc" = "2410" ] && pass "$m: versionCode=2410" || fail "$m: versionCode '$vc' != 2410"
     [ -n "$desc" ] || fail "$m: empty description"
 done
 
@@ -58,7 +58,7 @@ section "Shared library contract"
 for fn in srom_log srom_detect_sdk srom_wait_boot srom_init srom_sysui srom_fw \
           srom_fix_dynamic_palette srom_disable_prefix srom_finish \
           srom_setting_apply srom_setting_restore_all srom_gesture_config \
-          srom_cleanup_legacy \
+          srom_cleanup_legacy srom_module_installed srom_pack_disabled \
           srom_sync_dir srom_pack_systemui srom_pack_lockscreen \
           srom_pack_statusbar srom_pack_controlcenter srom_pack_battery \
           srom_pack_all; do

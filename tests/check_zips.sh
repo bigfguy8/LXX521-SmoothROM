@@ -1,5 +1,5 @@
 #!/bin/sh
-# SmoothROM v2.4.0 built-artifact verification.
+# SmoothROM v2.4.1 built-artifact verification.
 set -u
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT" || exit 1

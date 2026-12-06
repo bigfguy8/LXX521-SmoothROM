@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043
 # ==========================================================================
-# SmoothROM v2.4.0 "iOS Experience Edition" shared runtime library.
+# SmoothROM v2.4.1 "Device Validation" shared runtime library.
 #
 # Sourced by every module's service.sh / uninstall.sh. All operations are
 # systemless: runtime resource overlays (RRO via `cmd overlay`) and a small
@@ -9,11 +9,11 @@
 # Nothing in /system, /vendor or /product is ever written or remounted.
 # ==========================================================================
 
-SROM_VERSION="2.4.0"
+SROM_VERSION="2.4.1"
 SROM_STATE_DIR="${SROM_STATE_DIR:-/data/adb/smoothrom}"
 SROM_SDCARD="${SROM_SDCARD:-/sdcard}"
 SROM_LOG_MAX=${SROM_LOG_MAX:-262144}
-SROM_LOG_FILE=${SROM_LOG_FILE:-/cache/smoothrom_v240.log}
+SROM_LOG_FILE=${SROM_LOG_FILE:-/cache/smoothrom_v241.log}
 SROM_CHANGED=${SROM_CHANGED:-0}
 
 # --------------------------------------------------------------------------
@@ -228,7 +228,7 @@ srom_cleanup_legacy() {
         if cmd overlay list 2>/dev/null | grep -q "com.android.shell:$_lp"; then
             srom_disable_prefix "$_lp"
             SROM_CHANGED=1
-            srom_log "disabled legacy overlay prefix $_lp (superseded by v2.4.0)"
+            srom_log "disabled legacy overlay prefix $_lp (superseded by v2.4.1)"
         fi
     done
     unset _lp
@@ -387,6 +387,29 @@ srom_gesture_config() {
     unset _conf _mod _en _line _key _val
 }
 
+# Return 0 when a standalone module directory is installed and not scheduled
+# for removal. Used by the ALL-IN-ONE uninstall hook so it never disables
+# overlays that belong to a module the user kept installed.
+srom_module_installed() {
+    _mi_dir="${SMOOTHROM_MODULES_DIR:-/data/adb/modules}/$1"
+    [ -d "$_mi_dir" ] && [ ! -f "$_mi_dir/remove" ]
+    _mi_rc=$?
+    unset _mi_dir
+    return $_mi_rc
+}
+
+# Return 0 when the named pack is listed in /data/adb/smoothrom/disabled.conf.
+# One pack name per line (systemui, lockscreen, statusbar, controlcenter,
+# battery). Absent file means every pack is enabled.
+srom_pack_disabled() {
+    _pd=$SROM_STATE_DIR/disabled.conf
+    [ -f "$_pd" ] || { unset _pd; return 1; }
+    grep -qx "$1" "$_pd" 2>/dev/null
+    _pd_rc=$?
+    unset _pd
+    return $_pd_rc
+}
+
 # --------------------------------------------------------------------------
 # Overlay packs
 # --------------------------------------------------------------------------
@@ -398,14 +421,20 @@ srom_gesture_config() {
 #          deep glass background #0E1520, frosted panel #1A2433.
 
 srom_pack_systemui() {
+    if srom_pack_disabled systemui; then
+        srom_disable_prefix srom240_sysui
+        srom_disable_prefix srom240_fw
+        srom_log "pack systemui disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
     srom_cleanup_legacy
     srom_log "-- pack: SystemUI Ultimate"
     srom_fix_dynamic_palette
-    srom_sysui srom240_sysui_clock    color/status_bar_clock_color                            0xFFE8F4FF
-    srom_sysui srom240_sysui_shade    color/shade_scrim_background_dark                      0xEB1A2433
-    srom_sysui srom240_sysui_surface  color/settingslib_materialColorSurfaceContainerHighest 0xF52A3B52
-    srom_sysui srom240_sysui_navbar   color/navigation_bar_home_handle_dark_color            0xFFEAF6FF
-    srom_sysui srom240_sysui_notif    color/notification_legacy_background_color             0xF51A2433
+    srom_sysui srom240_sysui_clock    color/status_bar_clock_color                            0xFFF2F7FF
+    srom_sysui srom240_sysui_shade    color/shade_scrim_background_dark                      0xE61A2433
+    srom_sysui srom240_sysui_surface  color/settingslib_materialColorSurfaceContainerHighest 0xF02A3B52
+    srom_sysui srom240_sysui_navbar   color/navigation_bar_home_handle_dark_color            0xFFF2F7FF
+    srom_sysui srom240_sysui_notif    color/notification_legacy_background_color             0xF01A2433
     srom_fw    srom240_fw_neutral900  color/system_neutral1_900                              0xFF1A2433
     srom_fw    srom240_fw_accent100   color/system_accent1_100                               0xFFA6D5FF
     srom_fw    srom240_fw_accent200   color/system_accent1_200                               0xFF6DB3F2
@@ -415,45 +444,65 @@ srom_pack_systemui() {
 }
 
 srom_pack_lockscreen() {
+    if srom_pack_disabled lockscreen; then
+        srom_disable_prefix srom240_lock
+        srom_log "pack lockscreen disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
     srom_cleanup_legacy
     srom_log "-- pack: iOS Lock Screen"
     srom_sysui srom240_lock_clock    color/keyguard_clock_color               0xFFF2F7FF
     srom_sysui srom240_lock_digital  color/keyguard_clock_digital_color       0xFFF2F7FF
-    srom_sysui srom240_lock_analog   color/keyguard_clock_analog_color        0xFFE8F4FF
+    srom_sysui srom240_lock_analog   color/keyguard_clock_analog_color        0xFFF2F7FF
     srom_sysui srom240_lock_pin      color/keyguard_pin_color                 0xFF0A84FF
     srom_sysui srom240_lock_pattern  color/keyguard_pattern_color             0xFF4AA3FF
-    srom_sysui srom240_lock_lockicon color/keyguard_lock_icon_color           0xFFEAF6FF
+    srom_sysui srom240_lock_lockicon color/keyguard_lock_icon_color           0xFFF2F7FF
     srom_sysui srom240_lock_afford   color/keyguard_affordance_icon_color     0xFFA6D5FF
-    srom_sysui srom240_lock_shortcut color/lockscreen_shortcut_icon_color     0xFFE8F4FF
+    srom_sysui srom240_lock_shortcut color/lockscreen_shortcut_icon_color     0xFFF2F7FF
     srom_sysui srom240_lock_hint     color/wallpaper_lock_hint_text_color     0xFFA6D5FF
 }
 
 srom_pack_statusbar() {
+    if srom_pack_disabled statusbar; then
+        srom_disable_prefix srom240_sb
+        srom_log "pack statusbar disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
     srom_cleanup_legacy
     srom_log "-- pack: iOS Status Bar"
     srom_sysui srom240_sb_icon     color/status_bar_icon_color                  0xFFF2F7FF
     srom_sysui srom240_sb_notif    color/status_bar_notification_icon_color     0xFFF2F7FF
     srom_sysui srom240_sb_net      color/connected_network_primary_color        0xFF0A84FF
-    srom_sysui srom240_sb_bg       color/status_bar_background                  0xE61A2433
+    srom_sysui srom240_sb_bg       color/status_bar_background                  0xE01A2433
 }
 
 srom_pack_controlcenter() {
+    if srom_pack_disabled controlcenter; then
+        srom_disable_prefix srom240_cc
+        srom_log "pack controlcenter disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
     srom_cleanup_legacy
     srom_log "-- pack: iOS Control Center"
-    srom_sysui srom240_cc_tile     color/qs_tile_background                     0xE0A6D5FF
-    srom_sysui srom240_cc_tileon   color/qs_tile_active_icon                    0xE60A84FF
-    srom_sysui srom240_cc_qsbtn    color/qs_dialog_btn_filled_background        0xE60A84FF
-    srom_sysui srom240_cc_shade    color/shade_background                       0xEB1A2433
+    srom_sysui srom240_cc_tile     color/qs_tile_background                     0xDCA6D5FF
+    srom_sysui srom240_cc_tileon   color/qs_tile_active_icon                    0xFF0A84FF
+    srom_sysui srom240_cc_qsbtn    color/qs_dialog_btn_filled_background        0xFF0A84FF
+    srom_sysui srom240_cc_shade    color/shade_background                       0xE61A2433
     srom_sysui srom240_cc_text     color/notification_primary_text_color        0xFFF6FAFF
-    srom_sysui srom240_cc_header   color/qs_header_clock_color                  0xFFE8F4FF
+    srom_sysui srom240_cc_header   color/qs_header_clock_color                  0xFFF2F7FF
 }
 
 srom_pack_battery() {
+    if srom_pack_disabled battery; then
+        srom_disable_prefix srom240_bat
+        srom_log "pack battery disabled by /data/adb/smoothrom/disabled.conf"
+        return 0
+    fi
     srom_cleanup_legacy
     srom_log "-- pack: iOS Battery & Charging"
     srom_sysui srom240_bat_icon    color/battery_icon_color                     0xFFF2F7FF
     srom_sysui srom240_bat_text    color/battery_text_color                     0xFFF2F7FF
-    srom_sysui srom240_bat_charge  color/battery_charging_color                 0xFF34C759
+    srom_sysui srom240_bat_charge  color/battery_charging_color                 0xFF30D158
     srom_sysui srom240_bat_anim    color/charging_animation_color               0xFF0A84FF
     srom_sysui srom240_bat_animbg  color/charging_animation_background_color    0xFF0E1520
     srom_sysui srom240_bat_level   color/battery_level_text_color               0xFFF2F7FF

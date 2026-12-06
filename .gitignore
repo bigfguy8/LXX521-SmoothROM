@@ -32,7 +32,9 @@ out/
 # GitHub release-page notes
 RELEASE_NOTES_2.1.0.md
 
-# SmoothROM v2.4.0 generated-asset cache and release binaries
+# SmoothROM v2.4.x generated-asset cache and release binaries
 .gen/
 .cache/
 !modules/smoothrom240-soundanim/system/media/bootanimation.zip
+# Small rollback reference required by tests/lifecycle.sh
+!modules/all-in-one/LXX521_SmoothROM_v2.2.4_ALL_IN_ONE_KSU.zip

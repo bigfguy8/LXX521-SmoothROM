@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# KernelSU installer hook for SmoothROM v2.4.0 — SmoothROM iOS Control Center v2.4.0
+# KernelSU installer hook for SmoothROM v2.4.1 — SmoothROM iOS Control Center v2.4.1
 # Never writes to /system, /vendor or /product.
 ui_print() { printf '%s\n' "$1"; }
 [ -n "${MODPATH:-}" ] || { echo "MODPATH is not set - run from KernelSU"; exit 1; }
@@ -15,7 +15,7 @@ fi
 if [ "$API" -ge 37 ]; then
   ui_print "! SDK $API is untested - Android 15 (SDK 35) is the primary target"
 fi
-ui_print "- SmoothROM v2.4.0 SmoothROM iOS Control Center v2.4.0"
+ui_print "- SmoothROM v2.4.1 SmoothROM iOS Control Center v2.4.1"
 ui_print "- Systemless: no firmware partitions are modified"
 
 mkdir -p "$MODPATH/system/bin"
@@ -25,7 +25,7 @@ done
 [ -f "$MODPATH/system/bin/srom_lib.sh" ] && chmod 0755 "$MODPATH/system/bin/srom_lib.sh"
 
 # Remove known-broken v2.3.x test ids and superseded pure-visual modules.
-# Their overlays target the same resources as v2.4.0, so keeping them would
+# Their overlays target the same resources as v2.4.1, so keeping them would
 # make the effective colour order-dependent.
 for legacy in smoothrom_v230_systemui smoothrom_v231_systemui \
               smoothrom-glass-bundle ios-glass-overlay systemui-liquid-glass; do
@@ -36,12 +36,12 @@ for legacy in smoothrom_v230_systemui smoothrom_v231_systemui \
 done
 if [ -d "$MODULES_DIR/smoothrom-lxx521" ]; then
   ui_print "! Legacy smoothrom-lxx521 found."
-  ui_print "! v2.4.0 disables its overlay names at boot, but its tuning scripts"
+  ui_print "! v2.4.1 disables its overlay names at boot, but its tuning scripts"
   ui_print "! keep running. Uninstall it in KernelSU if you do not need them."
 fi
 if [ -d "$MODULES_DIR/smoothrom-lxx521" ]; then
   ui_print "! Legacy smoothrom-lxx521 found."
-  ui_print "! v2.4.0 disables its overlay names at boot, but its tuning scripts"
+  ui_print "! v2.4.1 disables its overlay names at boot, but its tuning scripts"
   ui_print "! keep running. Uninstall it in KernelSU if you do not need them."
 fi
 

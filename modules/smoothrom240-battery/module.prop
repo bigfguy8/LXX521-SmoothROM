@@ -1,8 +1,8 @@
 id=smoothrom240-battery
-name=SmoothROM iOS Battery v2.4.0
-version=v2.4.0
-versionCode=2400
+name=SmoothROM iOS Battery v2.4.1
+version=v2.4.1
+versionCode=2410
 author=bigfguy8
 description=Optional iOS-inspired battery and charging colours (icon, text, charging tint and animation). Runtime-verified resources only; no /system writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.0
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.4.1

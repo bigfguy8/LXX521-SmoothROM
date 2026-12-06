@@ -1,5 +1,5 @@
 #!/bin/sh
-# SmoothROM v2.4.0 end-to-end lifecycle test (host-side, mocked Android).
+# SmoothROM v2.4.1 end-to-end lifecycle test (host-side, mocked Android).
 #
 # Exercises the real release ZIPs:
 #   1. install      -> KernelSU customize.sh + module service.sh
@@ -49,6 +49,9 @@ echo "== 1. Install (ALL-IN-ONE) =="
 # Pre-seed modules from the previous releases to test upgrade handling.
 mkdir -p "$MODULES/smoothrom_v231_systemui" "$MODULES/smoothrom_v230_systemui" "$MODULES/smoothrom-lxx521"
 touch "$MODULES/smoothrom-lxx521/keep-me"
+# A completely unrelated module must never be touched.
+mkdir -p "$MODULES/unrelated-module"
+printf 'id=unrelated-module\n' > "$MODULES/unrelated-module/module.prop"
 
 mkdir -p "$TMP/aio"
 unzip -q "$AIO" -d "$TMP/aio"
@@ -63,6 +66,8 @@ grep -q "Scheduled removal of superseded module: smoothrom_v230_systemui" "$TMP/
     && pass "stale v2.3.0 module scheduled for removal" || fail "stale v2.3.0 not scheduled"
 [ ! -e "$MODULES/smoothrom-lxx521/remove" ] \
     && pass "v2.2.4 module left installed (no data loss)" || fail "v2.2.4 module unexpectedly removed"
+[ -f "$MODULES/unrelated-module/module.prop" ] && [ ! -e "$MODULES/unrelated-module/remove" ] \
+    && pass "unrelated module untouched" || fail "unrelated module was modified"
 [ -f "$STATE/gestures.conf" ] && pass "inactive gesture config seeded" || fail "gesture config missing"
 grep -q '^ENABLE=0' "$STATE/gestures.conf" && pass "gestures installed disabled" || fail "gestures not disabled"
 
@@ -109,7 +114,14 @@ nav=$(grep 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 [ "$nav" = "2" ] && pass "opt-in gesture applied" || fail "gesture not applied ($nav)"
 sh "$MODULES/smoothrom240-allinone/uninstall.sh" >/dev/null 2>&1 \
     && pass "uninstall.sh exited 0" || fail "uninstall.sh failed"
-[ "$(encount)" -eq 0 ] && pass "all srom240 overlays disabled" || fail "$(encount) overlays still enabled"
+# The standalone lock-screen module is still installed, so its overlays must
+# survive removal of the ALL-IN-ONE package (daily-use safety).
+[ "$(encount)" -eq 9 ] \
+    && pass "standalone module overlays kept (9 lock-screen)" \
+    || fail "$(encount) overlays enabled after ALL-IN-ONE uninstall (expected 9)"
+[ "$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_lock' || true)" -eq 9 ] \
+    && pass "kept overlays belong to the installed standalone module" \
+    || fail "standalone lock-screen overlays were disabled"
 nav=$(grep 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 [ "$nav" = "1" ] && pass "gesture setting restored" || fail "gesture setting not restored ($nav)"
 [ -f "$SDCARD/Pictures/SmoothROM/Wallpapers/smoothrom_ios_blue.jpg" ] \
@@ -119,6 +131,12 @@ nav=$(grep 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 theme=$(grep -F 'theme_customization_overlay_packages=' "$STATE/settings" | cut -d= -f2-)
 [ "$theme" = "color_source=home_wallpaper" ] \
     && pass "theme source restored after uninstall" || fail "theme source not restored ($theme)"
+
+# Removing the standalone module must then clear the remaining overlays.
+sh "$MODULES/smoothrom240-lockscreen/uninstall.sh" >/dev/null 2>&1 \
+    && pass "standalone uninstall.sh exited 0" || fail "standalone uninstall failed"
+[ "$(encount)" -eq 0 ] && pass "all srom240 overlays disabled after final uninstall" \
+    || fail "$(encount) overlays still enabled after final uninstall"
 
 # ==========================================================================
 echo "== 4. Rollback (v2.2.4 ALL-IN-ONE) =="
@@ -139,7 +157,7 @@ fi
 oldon=$(ls "$STATE/enabled" 2>/dev/null | grep -cE '^(ios_glass|sysui_glass)' || true)
 [ "$oldon" -ge 1 ] && pass "v2.2.4 overlays restored ($oldon enabled)" || fail "no v2.2.4 overlays enabled"
 newon=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom240_' || true)
-[ "$newon" -eq 0 ] && pass "v2.4.0 overlays stayed disabled during rollback" || fail "$newon v2.4.0 overlays leaked"
+[ "$newon" -eq 0 ] && pass "v2.4.1 overlays stayed disabled during rollback" || fail "$newon v2.4.1 overlays leaked"
 
 printf '\n'
 if [ "$FAILED" -eq 0 ]; then

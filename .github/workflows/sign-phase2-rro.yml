@@ -67,10 +67,12 @@ jobs:
       # ---------------------------------------------------------
       - name: Decode release keystore
         id: keystore
-        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+        env:
+          KS_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           KEYSTORE_PATH="/tmp/release.keystore"
-          echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > "${KEYSTORE_PATH}"
+          echo "${KS_BASE64}" | base64 -d > "${KEYSTORE_PATH}"
           echo "keystore_path=${KEYSTORE_PATH}" >> $GITHUB_OUTPUT
           echo "Keystore written to ${KEYSTORE_PATH} (size: $(stat -c%s "${KEYSTORE_PATH}") bytes)"
 
@@ -99,7 +101,7 @@ jobs:
           echo "Aligned: $(stat -c%s "${{ env.SIGNED_APK }}") bytes"
 
       - name: Sign APK (v1+v2+v3)
-        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
         env:
           KS_PATH: ${{ steps.keystore.outputs.keystore_path }}
           KS_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS }}
@@ -119,7 +121,7 @@ jobs:
           echo "APK signed successfully"
 
       - name: Verify APK signature
-        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
         run: |
           apksigner verify --verbose --min-sdk-version 35 "${{ env.SIGNED_APK }}"
           echo "APK verification passed"
@@ -253,7 +255,7 @@ jobs:
       # Cleanup Keystore (always runs)
       # ---------------------------------------------------------
       - name: Cleanup keystore
-        if: always() && steps.keystore.outputs.keystore_path != ''
+        if: always() && secrets.RELEASE_KEYSTORE_BASE64 != ''
         run: |
           rm -f "${{ steps.keystore.outputs.keystore_path }}"
           echo "Cleaned up temporary keystore"# Force refresh

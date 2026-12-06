@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (e.g., 2.2.3-full)'
+        description: 'Version number (e.g., 3.0.0)'
         required: false
         type: string
 
@@ -69,15 +69,15 @@ jobs:
         run: |
           set -euo pipefail
           # POSIX scripts
-          for f in scripts/*.sh scripts/99-battery-optimize \
-                   ios-glass-overlay/*.sh systemui-liquid-glass/*.sh check_smoothrom.sh; do
-            shellcheck -S warning -x -s sh "$f"
-            /bin/sh -n "$f"
+          for f in lib/srom_lib.sh modules/all-in-one-v300/*.sh \
+                   modules/smoothrom240-*/*.sh; do
+            [ -f "$f" ] && shellcheck -S warning -x -s sh "$f"
+            [ -f "$f" ] && /bin/sh -n "$f"
           done
           # Bash scripts
-          for f in build.sh build_liquid_glass.sh build_glass_bundle.sh verify_flash.sh; do
-            shellcheck -S warning -x -s bash "$f"
-            bash -n "$f"
+          for f in build.sh verify_flash.sh; do
+            [ -f "$f" ] && shellcheck -S warning -x -s bash "$f"
+            [ -f "$f" ] && bash -n "$f"
           done
           echo "static analysis OK"
 
@@ -88,41 +88,27 @@ jobs:
           find . -maxdepth 2 -name '*.sr_tmp' -delete
           echo "clean"
 
-      - name: Sync About & release metadata
-        env:
-          SMOOTHROM_RELEASE_TAG: ${{ steps.version.outputs.TAG }}
-          SMOOTHROM_SYNC_GH_DESCRIPTION: '1'
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: sh scripts/sync_about.sh
-
-      - name: Build clean artifacts
+      - name: Build v3.0.0 ALL_IN_ONE module
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
           set -euo pipefail
-          ./build.sh
-          ./build_liquid_glass.sh
-          ./build_glass_bundle.sh
-          (cd ios-glass-overlay && zip -q -r ../out/LXX521_iOS_Glass_Overlay_v${VERSION}_ksu.zip .)
+          make build
+          cp LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip
+          cp LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip.sha256 LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip.sha256
           mkdir -p release-assets
-          stamped=$(ls LXX521_SmoothROM_*_v${VERSION}_full_features_ksu_module.zip)
-          mv "$stamped" "release-assets/LXX521_SmoothROM_v${VERSION}_full_features_ksu_module.zip"
-          cp LXX521_SystemUI_Liquid_Glass_v${VERSION}_ksu.zip release-assets/
-          cp out/LXX521_iOS_Glass_Overlay_v${VERSION}_ksu.zip release-assets/
-          # Merged single-module bundle supersedes the two split glass ZIPs.
-          cp LXX521_Glass_Bundle_v${VERSION}_ksu.zip \
-             LXX521_Glass_Bundle_v${VERSION}_ksu.zip.sha256 release-assets/
-          cp README.md release-assets/README.txt
+          mv LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip release-assets/
+          mv LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip.sha256 release-assets/
 
       - name: Fetch and verify pinned init_boot
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download "$INIT_BOOT_SOURCE_TAG" \
+          gh release download "${{ env.INIT_BOOT_SOURCE_TAG }}" \
             --repo bigfguy8/LXX521-SmoothROM \
             --pattern 'init_boot.img' --dir release-assets
-          echo "$INIT_BOOT_SHA256  release-assets/init_boot.img" | sha256sum -c -
+          echo "${{ env.INIT_BOOT_SHA256 }}  release-assets/init_boot.img" | sha256sum -c -
           cp "$GITHUB_WORKSPACE/verify_flash.sh" release-assets/flash_init_boot_fastboot.sh
 
       - name: Verify archives and generate checksums
@@ -144,6 +130,7 @@ jobs:
         with:
           name: smoothrom-release-${{ steps.version.outputs.TAG }}
           path: release-assets/*
+          retention-days: 30
 
   release:
     name: Publish immutable release

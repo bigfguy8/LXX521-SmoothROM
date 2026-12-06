@@ -80,6 +80,22 @@ jobs:
           echo "Keystore written to ${KEYSTORE_PATH} (size: $(stat -c%s "${KEYSTORE_PATH}") bytes)"
 
       # ---------------------------------------------------------
+      # Compile Unsigned RRO APK from Source
+      # ---------------------------------------------------------
+      - name: Compile unsigned RRO APK
+        run: |
+          # Compile resources with aapt2
+          aapt2 compile --dir phase2_rro/res -o compiled_res.zip
+          # Link into APK
+          aapt2 link -o "${{ env.UNSIGNED_APK }}" \
+            -I "${{ env.ANDROID_SDK_ROOT }}/platforms/android-35/android.jar" \
+            --manifest phase2_rro/AndroidManifest.xml \
+            -R compiled_res.zip \
+            --auto-add-overlay \
+            --no-version-vectors
+          echo "Compiled unsigned APK: $(stat -c%s "${{ env.UNSIGNED_APK }}") bytes"
+
+      # ---------------------------------------------------------
       # Align & Sign APK
       # ---------------------------------------------------------
       - name: 4-byte align APK

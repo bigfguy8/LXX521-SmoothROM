@@ -1,8 +1,8 @@
 id=smoothrom240-systemui
-name=SmoothROM SystemUI Ultimate v2.5.0
-version=v2.5.0
-versionCode=2500
+name=SmoothROM SystemUI Ultimate v2.7.0
+version=v2.7.0
+versionCode=2700
 author=bigfguy8
 description=Liquid Glass base: seven selectable light/dark palettes, framework Material 3 surfaces, SystemUI shade, notification, Control Center, volume, power, brightness, navigation-bar and dialog accents. Runtime-verified resources only; no /system writes (EROFS safe).
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0

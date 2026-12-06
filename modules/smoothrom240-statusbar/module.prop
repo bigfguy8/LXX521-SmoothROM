@@ -1,8 +1,8 @@
 id=smoothrom240-statusbar
-name=SmoothROM iOS Status Bar v2.5.0
-version=v2.5.0
-versionCode=2500
+name=SmoothROM iOS Status Bar v2.7.0
+version=v2.7.0
+versionCode=2700
 author=bigfguy8
 description=Optional status-bar accent. The clock and icons stay under the firmware light-bar controller so contrast remains correct on light and dark surfaces; only the network-speed label is tinted. No /system writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0

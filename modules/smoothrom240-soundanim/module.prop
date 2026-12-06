@@ -1,8 +1,8 @@
 id=smoothrom240-soundanim
-name=SmoothROM iOS Sounds & Boot Animation v2.5.0
-version=v2.5.0
-versionCode=2500
+name=SmoothROM iOS Sounds & Boot Animation v2.7.0
+version=v2.7.0
+versionCode=2700
 author=bigfguy8
 description=Optional media: five original smooth tones copied to Ringtones/Notifications/Alarms, plus an original 720x1600 boot animation applied through the KernelSU systemless overlay. No firmware writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0

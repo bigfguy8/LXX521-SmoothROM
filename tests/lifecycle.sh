@@ -1,11 +1,11 @@
 #!/bin/sh
-# SmoothROM v2.5.0 end-to-end lifecycle test (host-side, mocked Android).
+# SmoothROM v3.0.0 end-to-end lifecycle test (host-side, mocked Android).
 #
 # Exercises the real release ZIPs:
 #   1. install      -> KernelSU customize.sh + module service.sh
 #   2. upgrade      -> stale v2.3.x/v2.4.x ids scheduled for removal
 #   3. uninstall    -> overlays removed, gesture settings restored, media kept
-#   4. rollback     -> v2.4.1 ALL-IN-ONE ZIP still runs and takes over
+#   4. rollback     -> v3.0.0 ALL-IN-ONE ZIP still runs and takes over
 set -u
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT" || exit 1
@@ -14,7 +14,7 @@ cd "$ROOT" || exit 1
 VERSION=$(cat VERSION)
 AIO="LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip"
 LOCK="LXX521_SmoothROM_v${VERSION}_iOS_LockScreen_KSU.zip"
-OLD="LXX521_SmoothROM_v2.4.1_ALL_IN_ONE_KSU.zip"
+OLD="LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip"
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/srom-life.XXXXXX") || exit 1
 trap 'rm -rf "$TMP"' EXIT
@@ -43,14 +43,14 @@ TOTAL=$(grep -cE '^[[:space:]]*srom_(sysui|fw)[[:space:]]' "$ROOT/lib/srom_lib.s
 LOCK_PACK=$(awk '/^srom_pack_lockscreen\(\)/ {on=1;next} /^}/ {on=0} on && /srom_(sysui|fw) / {c++} END {print c+0}' "$ROOT/lib/srom_lib.sh")
 
 for z in "$AIO" "$LOCK" "$OLD"; do
-    [ -f "$z" ] || { echo "missing $z - run 'make build' (and keep the v2.4.1 reference)"; exit 1; }
+    [ -f "$z" ] || { echo "missing $z - run 'make build' (and keep the v3.0.0 reference)"; exit 1; }
 done
 
 # ==========================================================================
 echo "== 1. Install (ALL-IN-ONE) =="
 # Pre-seed modules from the previous releases to test upgrade handling.
-mkdir -p "$MODULES/smoothrom_v231_systemui" "$MODULES/smoothrom_v230_systemui" "$MODULES/smoothrom240-allinone"
-touch "$MODULES/smoothrom240-allinone/keep-me"
+mkdir -p "$MODULES/smoothrom-lxx521-v3-systemui" "$MODULES/smoothrom-lxx521-v3-systemui" "$MODULES/smoothrom-lxx521-v3-allinone"
+touch "$MODULES/smoothrom-lxx521-v3-allinone/keep-me"
 # A completely unrelated module must never be touched.
 mkdir -p "$MODULES/unrelated-module"
 printf 'id=unrelated-module\n' > "$MODULES/unrelated-module/module.prop"
@@ -62,22 +62,22 @@ if MODPATH="$TMP/aio" sh "$TMP/aio/customize.sh" > "$TMP/install.out" 2>&1; then
 else
     fail "customize.sh failed: $(tail -n1 "$TMP/install.out")"
 fi
-grep -q "Scheduled removal of superseded module: smoothrom_v231_systemui" "$TMP/install.out" \
+grep -q "Scheduled removal of superseded module: smoothrom-lxx521-v3-systemui" "$TMP/install.out" \
     && pass "stale v2.3.1 module scheduled for removal" || fail "stale v2.3.1 not scheduled"
-grep -q "Scheduled removal of superseded module: smoothrom_v230_systemui" "$TMP/install.out" \
+grep -q "Scheduled removal of superseded module: smoothrom-lxx521-v3-systemui" "$TMP/install.out" \
     && pass "stale v2.3.0 module scheduled for removal" || fail "stale v2.3.0 not scheduled"
-[ ! -e "$MODULES/smoothrom240-allinone/remove" ] \
-    && pass "v2.4.1 module left installed (no data loss)" || fail "v2.4.1 module unexpectedly removed"
+[ ! -e "$MODULES/smoothrom-lxx521-v3-allinone/remove" ] \
+    && pass "v3.0.0 module left installed (no data loss)" || fail "v3.0.0 module unexpectedly removed"
 [ -f "$MODULES/unrelated-module/module.prop" ] && [ ! -e "$MODULES/unrelated-module/remove" ] \
     && pass "unrelated module untouched" || fail "unrelated module was modified"
 [ -f "$STATE/gestures.conf" ] && pass "inactive gesture config seeded" || fail "gesture config missing"
 grep -q '^ENABLE=0' "$STATE/gestures.conf" && pass "gestures installed disabled" || fail "gestures not disabled"
 
-# KernelSU "installs" the module directory (id now matches the v2.5.0 module).
-mkdir -p "$MODULES/smoothrom250-allinone"
-cp -a "$TMP/aio/." "$MODULES/smoothrom250-allinone/"
+# KernelSU "installs" the module directory (id now matches the v3.0.0 module).
+mkdir -p "$MODULES/smoothrom-lxx521-v3-allinone"
+cp -a "$TMP/aio/." "$MODULES/smoothrom-lxx521-v3-allinone/"
 
-if sh "$MODULES/smoothrom250-allinone/service.sh" >/dev/null 2>&1; then
+if sh "$MODULES/smoothrom-lxx521-v3-allinone/service.sh" >/dev/null 2>&1; then
     pass "service.sh exited 0"
 else
     fail "service.sh failed"
@@ -100,9 +100,9 @@ unzip -q "$LOCK" -d "$TMP/lock"
 MODPATH="$TMP/lock" sh "$TMP/lock/customize.sh" > "$TMP/upgrade.out" 2>&1 \
     && pass "individual module installer exited 0" || fail "individual module installer failed"
 before=$(ovcount)
-mkdir -p "$MODULES/smoothrom240-lockscreen"
-cp -a "$TMP/lock/." "$MODULES/smoothrom240-lockscreen/"
-sh "$MODULES/smoothrom240-lockscreen/service.sh" >/dev/null 2>&1
+mkdir -p "$MODULES/smoothrom-lxx521-v3-lockscreen"
+cp -a "$TMP/lock/." "$MODULES/smoothrom-lxx521-v3-lockscreen/"
+sh "$MODULES/smoothrom-lxx521-v3-lockscreen/service.sh" >/dev/null 2>&1
 after=$(ovcount)
 [ "$before" -eq "$after" ] && pass "shared overlay names are idempotent (no duplicates)" \
     || fail "upgrade added $((after - before)) duplicate overlays"
@@ -111,17 +111,17 @@ after=$(ovcount)
 # ==========================================================================
 echo "== 3. Uninstall =="
 printf 'ENABLE=1\nsecure:navigation_mode=2\n' > "$STATE/gestures.conf"
-sh "$MODULES/smoothrom250-allinone/service.sh" >/dev/null 2>&1
+sh "$MODULES/smoothrom-lxx521-v3-allinone/service.sh" >/dev/null 2>&1
 nav=$(grep 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 [ "$nav" = "2" ] && pass "opt-in gesture applied" || fail "gesture not applied ($nav)"
-sh "$MODULES/smoothrom250-allinone/uninstall.sh" >/dev/null 2>&1 \
+sh "$MODULES/smoothrom-lxx521-v3-allinone/uninstall.sh" >/dev/null 2>&1 \
     && pass "uninstall.sh exited 0" || fail "uninstall.sh failed"
 # The standalone lock-screen module is still installed, so its overlays must
 # survive removal of the ALL-IN-ONE package (daily-use safety).
 [ "$(encount)" -eq "$LOCK_PACK" ] \
     && pass "standalone module overlays kept ($LOCK_PACK lock-screen)" \
     || fail "$(encount) overlays enabled after ALL-IN-ONE uninstall (expected $LOCK_PACK)"
-[ "$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom250_lock' || true)" -eq "$LOCK_PACK" ] \
+[ "$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom300_lock' || true)" -eq "$LOCK_PACK" ] \
     && pass "kept overlays belong to the installed standalone module" \
     || fail "standalone lock-screen overlays were disabled"
 nav=$(grep 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
@@ -135,19 +135,19 @@ theme=$(grep -F 'theme_customization_overlay_packages=' "$STATE/settings" | cut 
     && pass "theme source restored after uninstall" || fail "theme source not restored ($theme)"
 
 # Removing the standalone module must then clear the remaining overlays.
-sh "$MODULES/smoothrom240-lockscreen/uninstall.sh" >/dev/null 2>&1 \
+sh "$MODULES/smoothrom-lxx521-v3-lockscreen/uninstall.sh" >/dev/null 2>&1 \
     && pass "standalone uninstall.sh exited 0" || fail "standalone uninstall failed"
 [ "$(encount)" -eq 0 ] && pass "all srom250 overlays disabled after final uninstall" \
     || fail "$(encount) overlays still enabled after final uninstall"
 
 # ==========================================================================
-echo "== 4. Rollback (v2.4.1 ALL-IN-ONE) =="
-rm -rf "$MODULES/smoothrom240-allinone" "$MODULES/smoothrom250-allinone"
+echo "== 4. Rollback (v3.0.0 ALL-IN-ONE) =="
+rm -rf "$MODULES/smoothrom-lxx521-v3-allinone" "$MODULES/smoothrom-lxx521-v3-allinone"
 mkdir -p "$TMP/old"
 unzip -q "$OLD" -d "$TMP/old"
-# The v2.4.1 script hard-codes /data/local/tmp for its lock file. Redirect it
+# The v3.0.0 script hard-codes /data/local/tmp for its lock file. Redirect it
 # to the sandbox so the legacy script is host-runnable; no other change.
-sed -i "s|LOCK=/data/local/tmp/srom240_allinone.pid|LOCK=$TMP/old.pid|" "$TMP/old/service.sh"
+sed -i "s|LOCK=/data/local/tmp/srom300_allinone.pid|LOCK=$TMP/old.pid|" "$TMP/old/service.sh"
 if command -v bash >/dev/null 2>&1; then
     bash "$TMP/old/service.sh" >/dev/null 2>&1
     rb=$?
@@ -155,11 +155,11 @@ else
     sh "$TMP/old/service.sh" >/dev/null 2>&1
     rb=$?
 fi
-[ "$rb" -eq 0 ] && pass "v2.4.1 service.sh still runs" || fail "v2.4.1 service.sh failed ($rb)"
-oldon=$(ls "$STATE/enabled" 2>/dev/null | grep -cE '^(srom240_|ios_glass|sysui_glass)' || true)
-[ "$oldon" -ge 1 ] && pass "v2.4.1 overlays restored ($oldon enabled)" || fail "no v2.4.1 overlays enabled"
-newon=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom250_' || true)
-[ "$newon" -eq 0 ] && pass "v2.5.0 overlays stayed disabled during rollback" || fail "$newon v2.5.0 overlays leaked"
+[ "$rb" -eq 0 ] && pass "v3.0.0 service.sh still runs" || fail "v3.0.0 service.sh failed ($rb)"
+oldon=$(ls "$STATE/enabled" 2>/dev/null | grep -cE '^(srom300_|ios_glass|sysui_glass)' || true)
+[ "$oldon" -ge 1 ] && pass "v3.0.0 overlays restored ($oldon enabled)" || fail "no v3.0.0 overlays enabled"
+newon=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom300_' || true)
+[ "$newon" -eq 0 ] && pass "v3.0.0 overlays stayed disabled during rollback" || fail "$newon v3.0.0 overlays leaked"
 
 printf '\n'
 if [ "$FAILED" -eq 0 ]; then

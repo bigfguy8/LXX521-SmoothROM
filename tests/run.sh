@@ -9,9 +9,9 @@ pass() { printf '  ok   %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; FAILED=$((FAILED + 1)); }
 section() { printf '\n== %s ==\n' "$1"; }
 
-MODULES="smoothrom240-systemui smoothrom240-lockscreen smoothrom240-statusbar \
-smoothrom240-controlcenter smoothrom240-battery smoothrom240-visual \
-smoothrom240-soundanim smoothrom240-gestures all-in-one-v240"
+MODULES="smoothrom-lxx521-v3-systemui smoothrom-lxx521-v3-lockscreen smoothrom-lxx521-v3-statusbar \
+smoothrom-lxx521-v3-controlcenter smoothrom-lxx521-v3-battery smoothrom-lxx521-v3-visual \
+smoothrom-lxx521-v3-soundanim smoothrom-lxx521-v3-gestures all-in-one-v240"
 
 # --------------------------------------------------------------------------
 section "Shell syntax"
@@ -115,15 +115,15 @@ END {
 
 # Names must be namespaced and files must be regular files.
 if grep -qE '^[[:space:]]*srom_(sysui|fw)[[:space:]]+[^[:space:]]+' lib/srom_lib.sh; then
-    badnames=$(awk '/^[[:space:]]*srom_(sysui|fw)[[:space:]]/ && $2 !~ /^srom250_/ {print $2}' lib/srom_lib.sh)
-    [ -z "$badnames" ] && pass "all overlay names use srom250_ prefix" || fail "unnamespaced overlays: $badnames"
+    badnames=$(awk '/^[[:space:]]*srom_(sysui|fw)[[:space:]]/ && $2 !~ /^srom300_/ {print $2}' lib/srom_lib.sh)
+    [ -z "$badnames" ] && pass "all overlay names use srom300_ prefix" || fail "unnamespaced overlays: $badnames"
 fi
 
 # --------------------------------------------------------------------------
 section "Safety guardrails"
 # --------------------------------------------------------------------------
 DANGER='mount[[:space:]]+-o[[:space:]]+(rw|remount)|setenforce|magiskpolicy|resetprop|dd[[:space:]]+if=|mkfs|fastboot|rm[[:space:]]+-rf[[:space:]]+/(system|vendor|product)|>[[:space:]]*/system/'
-hits=$(grep -rnE "$DANGER" lib modules/smoothrom240-* modules/all-in-one-v240 2>/dev/null || true)
+hits=$(grep -rnE "$DANGER" lib modules/smoothrom-lxx521-v3-* modules/all-in-one-v240 2>/dev/null || true)
 [ -z "$hits" ] && pass "no remount/security/system-write patterns" || { fail "dangerous pattern found:"; printf '%s\n' "$hits"; }
 
 dirsh=$(find modules -type d -name '*.sh' 2>/dev/null || true)
@@ -139,24 +139,24 @@ fi
 # --------------------------------------------------------------------------
 section "Bundled assets"
 # --------------------------------------------------------------------------
-wp=$(find modules/smoothrom240-visual/system/media/wallpapers -maxdepth 1 -name '*.jpg' 2>/dev/null | wc -l)
+wp=$(find modules/smoothrom-lxx521-v3-visual/system/media/wallpapers -maxdepth 1 -name '*.jpg' 2>/dev/null | wc -l)
 [ "$wp" -eq 6 ] && pass "6 wallpapers bundled" || fail "expected 6 wallpapers, found $wp"
-snd=$(find modules/smoothrom240-soundanim/assets/sounds -name '*.ogg' 2>/dev/null | wc -l)
+snd=$(find modules/smoothrom-lxx521-v3-soundanim/assets/sounds -name '*.ogg' 2>/dev/null | wc -l)
 [ "$snd" -eq 5 ] && pass "5 tones bundled" || fail "expected 5 tones, found $snd"
-if unzip -t modules/smoothrom240-soundanim/system/media/bootanimation.zip >/dev/null 2>&1; then
+if unzip -t modules/smoothrom-lxx521-v3-soundanim/system/media/bootanimation.zip >/dev/null 2>&1; then
     pass "bootanimation.zip is a valid ZIP"
 else
     fail "bootanimation.zip invalid"
 fi
 for f in assets/gestures.conf.sample; do
-    [ -f "modules/smoothrom240-gestures/$f" ] && pass "gestures: $f" || fail "gestures: $f missing"
+    [ -f "modules/smoothrom-lxx521-v3-gestures/$f" ] && pass "gestures: $f" || fail "gestures: $f missing"
 done
-[ -f modules/smoothrom240-visual/install-fonts.sh ] && pass "font installer present" || fail "font installer missing"
+[ -f modules/smoothrom-lxx521-v3-visual/install-fonts.sh ] && pass "font installer present" || fail "font installer missing"
 
 # --------------------------------------------------------------------------
 section "Gestures remain opt-in"
 # --------------------------------------------------------------------------
-if grep -q '^ENABLE=0' modules/smoothrom240-gestures/assets/gestures.conf.sample; then
+if grep -q '^ENABLE=0' modules/smoothrom-lxx521-v3-gestures/assets/gestures.conf.sample; then
     pass "sample config is disabled by default"
 else
     fail "sample gesture config is not disabled"

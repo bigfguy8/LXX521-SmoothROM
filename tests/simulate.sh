@@ -145,7 +145,7 @@ srom_detect_sdk
 srom_pack_all
 ' >/dev/null 2>&1
 
-n=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom250_' || true)
+n=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom300_' || true)
 if [ "$n" -eq "$TOTAL" ]; then pass "first run fabricated $TOTAL overlays"; else fail "first run fabricated $n overlays (expected $TOTAL)"; fi
 
 en=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
@@ -163,7 +163,7 @@ SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
 export SROM_STATE_DIR SROM_LOG_FILE
 srom_pack_all
 ' >/dev/null 2>&1
-n2=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom250_' || true)
+n2=$(ls "$STATE/ov" 2>/dev/null | grep -c '^srom300_' || true)
 [ "$n2" -eq "$TOTAL" ] && pass "second run is idempotent (no duplicate overlays)" || fail "second run created $((n2 - TOTAL)) duplicates"
 
 # Unknown firmware resources must be skipped without failure.
@@ -179,10 +179,10 @@ echo "rc=$?"
 # Prefix cleanup disables only the requested pack.
 TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
-srom_disable_prefix srom250_sb_
+srom_disable_prefix srom300_sb_
 ' >/dev/null 2>&1
-sb=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom250_sb_' || true)
-others=$(ls "$STATE/enabled" 2>/dev/null | grep -vc '^srom250_sb_' || true)
+sb=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom300_sb_' || true)
+others=$(ls "$STATE/enabled" 2>/dev/null | grep -vc '^srom300_sb_' || true)
 [ "$sb" -eq 0 ] && pass "prefix cleanup removed status bar overlays" || fail "$sb status bar overlays still enabled"
 [ "$others" -eq "$((TOTAL - SB))" ] && pass "prefix cleanup left other overlays untouched" || fail "$others non-statusbar overlays remain (expected $((TOTAL - SB)))"
 
@@ -192,7 +192,7 @@ TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
 srom_pack_all
 ' >/dev/null 2>&1
-d=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom250_sb_' || true)
+d=$(ls "$STATE/enabled" 2>/dev/null | grep -c '^srom300_sb_' || true)
 [ "$d" -eq 0 ] && pass "disabled.conf keeps status bar disabled" || fail "$d status bar overlays re-enabled"
 tot=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
 [ "$tot" -eq "$((TOTAL - SB))" ] && pass "disabled.conf leaves other packs enabled" || fail "$tot overlays enabled with statusbar disabled"
@@ -210,7 +210,7 @@ tot=$(ls "$STATE/enabled" 2>/dev/null | wc -l | tr -d ' ')
 printf 'ENABLE=0\nsecure:navigation_mode=2\n' > "$STATE/gestures.conf"
 TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
-srom_gesture_config "$STATE/gestures.conf" srom240_gestures
+srom_gesture_config "$STATE/gestures.conf" srom300_gestures
 ' >/dev/null 2>&1
 v=$(grep -F 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 [ "$v" = "1" ] && pass "ENABLE=0 leaves settings untouched" || fail "ENABLE=0 changed navigation_mode to $v"
@@ -219,31 +219,31 @@ v=$(grep -F 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 printf 'ENABLE=1\nsecure:navigation_mode=2\n' > "$STATE/gestures.conf"
 TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
-srom_gesture_config "$STATE/gestures.conf" srom240_gestures
+srom_gesture_config "$STATE/gestures.conf" srom300_gestures
 ' >/dev/null 2>&1
 v=$(grep -F 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 [ "$v" = "2" ] && pass "ENABLE=1 applies navigation_mode=2" || fail "ENABLE=1 produced navigation_mode=$v"
-[ -f "$STATE/backup/srom240_gestures.navigation_mode" ] && pass "original value backed up" || fail "backup file missing"
-bv=$(cat "$STATE/backup/srom240_gestures.navigation_mode" 2>/dev/null)
+[ -f "$STATE/backup/srom300_gestures.navigation_mode" ] && pass "original value backed up" || fail "backup file missing"
+bv=$(cat "$STATE/backup/srom300_gestures.navigation_mode" 2>/dev/null)
 [ "$bv" = "1" ] && pass "backup contains original value" || fail "backup contains '$bv'"
 
 # Uninstall restore.
 TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
-srom_setting_restore_all srom240_gestures
+srom_setting_restore_all srom300_gestures
 ' >/dev/null 2>&1
 v=$(grep -F 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 [ "$v" = "1" ] && pass "uninstall restored navigation_mode=1" || fail "restore produced navigation_mode=$v"
-[ -f "$STATE/backup/srom240_gestures.navigation_mode" ] && fail "backup not cleaned" || pass "backup cleaned after restore"
+[ -f "$STATE/backup/srom300_gestures.navigation_mode" ] && fail "backup not cleaned" || pass "backup cleaned after restore"
 
 # Theme-source backup/restore (written by srom_fix_dynamic_palette).
 t=$(grep -F 'theme_customization_overlay_packages=' "$STATE/settings" | cut -d= -f2-)
 [ "$t" = "{}" ] && pass "wallpaper theme source cleared" || fail "theme source is '$t'"
-[ -f "$STATE/backup/srom240_theme.theme_customization_overlay_packages" ] \
+[ -f "$STATE/backup/srom300_theme.theme_customization_overlay_packages" ] \
     && pass "theme source backed up" || fail "theme source backup missing"
 TMP="$TMP" STATE="$STATE" ROOT="$ROOT" sh -c '
 . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
-srom_setting_restore_all srom240_theme
+srom_setting_restore_all srom300_theme
 ' >/dev/null 2>&1
 t=$(grep -F 'theme_customization_overlay_packages=' "$STATE/settings" | cut -d= -f2-)
 [ "$t" = "color_source=home_wallpaper" ] && pass "theme source restored" || fail "theme source restore produced '$t'"

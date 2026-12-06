@@ -1,8 +1,8 @@
 id=smoothrom240-battery
-name=SmoothROM iOS Battery v2.5.0
-version=v2.5.0
-versionCode=2500
+name=SmoothROM iOS Battery v2.7.0
+version=v2.7.0
+versionCode=2700
 author=bigfguy8
 description=Optional battery/charging accent (saver tint). The battery icon stays adaptive; runtime-verified resources only; no /system writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0

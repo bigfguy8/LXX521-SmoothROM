@@ -1,8 +1,8 @@
 id=smoothrom240-lockscreen
-name=SmoothROM iOS Lock Screen v2.5.0
-version=v2.5.0
-versionCode=2500
+name=SmoothROM iOS Lock Screen v2.7.0
+version=v2.7.0
+versionCode=2700
 author=bigfguy8
 description=Optional lock-screen accents (shadow, user-switcher glass, PIN/password focus, avatar). Never changes PIN, password or biometric security. Runtime-verified resources only; no /system writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.5.0
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0

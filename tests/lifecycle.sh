@@ -73,11 +73,11 @@ grep -q "Scheduled removal of superseded module: smoothrom_v230_systemui" "$TMP/
 [ -f "$STATE/gestures.conf" ] && pass "inactive gesture config seeded" || fail "gesture config missing"
 grep -q '^ENABLE=0' "$STATE/gestures.conf" && pass "gestures installed disabled" || fail "gestures not disabled"
 
-# KernelSU "installs" the module directory.
-mkdir -p "$MODULES/smoothrom240-allinone"
-cp -a "$TMP/aio/." "$MODULES/smoothrom240-allinone/"
+# KernelSU "installs" the module directory (id now matches the v2.5.0 module).
+mkdir -p "$MODULES/smoothrom250-allinone"
+cp -a "$TMP/aio/." "$MODULES/smoothrom250-allinone/"
 
-if sh "$MODULES/smoothrom240-allinone/service.sh" >/dev/null 2>&1; then
+if sh "$MODULES/smoothrom250-allinone/service.sh" >/dev/null 2>&1; then
     pass "service.sh exited 0"
 else
     fail "service.sh failed"
@@ -111,10 +111,10 @@ after=$(ovcount)
 # ==========================================================================
 echo "== 3. Uninstall =="
 printf 'ENABLE=1\nsecure:navigation_mode=2\n' > "$STATE/gestures.conf"
-sh "$MODULES/smoothrom240-allinone/service.sh" >/dev/null 2>&1
+sh "$MODULES/smoothrom250-allinone/service.sh" >/dev/null 2>&1
 nav=$(grep 'navigation_mode=' "$STATE/settings" | cut -d= -f2)
 [ "$nav" = "2" ] && pass "opt-in gesture applied" || fail "gesture not applied ($nav)"
-sh "$MODULES/smoothrom240-allinone/uninstall.sh" >/dev/null 2>&1 \
+sh "$MODULES/smoothrom250-allinone/uninstall.sh" >/dev/null 2>&1 \
     && pass "uninstall.sh exited 0" || fail "uninstall.sh failed"
 # The standalone lock-screen module is still installed, so its overlays must
 # survive removal of the ALL-IN-ONE package (daily-use safety).
@@ -142,7 +142,7 @@ sh "$MODULES/smoothrom240-lockscreen/uninstall.sh" >/dev/null 2>&1 \
 
 # ==========================================================================
 echo "== 4. Rollback (v2.4.1 ALL-IN-ONE) =="
-rm -rf "$MODULES/smoothrom240-allinone"
+rm -rf "$MODULES/smoothrom240-allinone" "$MODULES/smoothrom250-allinone"
 mkdir -p "$TMP/old"
 unzip -q "$OLD" -d "$TMP/old"
 # The v2.4.1 script hard-codes /data/local/tmp for its lock file. Redirect it

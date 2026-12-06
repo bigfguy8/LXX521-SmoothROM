@@ -78,6 +78,22 @@ for m in $MODULES; do
 done
 
 # --------------------------------------------------------------------------
+section "Dynamic palette disable-list parity"
+# --------------------------------------------------------------------------
+# Dynamic colour extraction can create overlays for both the SystemUI package
+# and the framework package. Both sets must be disabled, otherwise an
+# android:* overlay keeps overriding the SmoothROM palette.
+for overlay in \
+    com.android.systemui:neutral com.android.systemui:accent com.android.systemui:dynamic \
+    android:neutral android:accent android:dynamic; do
+    if grep -q -- "$overlay" lib/srom_lib.sh; then
+        pass "lib disables $overlay"
+    else
+        fail "lib does not disable $overlay"
+    fi
+done
+
+# --------------------------------------------------------------------------
 section "Overlay name / resource uniqueness"
 # --------------------------------------------------------------------------
 awk '

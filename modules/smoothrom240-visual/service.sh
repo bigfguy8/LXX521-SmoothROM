@@ -17,5 +17,5 @@ fi
 if [ -d "$MODDIR/assets/icons" ] && [ -n "$(ls -A "$MODDIR/assets/icons" 2>/dev/null)" ]; then
     srom_log "icon-pack assets found - import the icon pack in your launcher"
 fi
-srom_log "wallpapers available in "$SROM_SDCARD"/Pictures/SmoothROM/Wallpapers"
+srom_log "wallpapers available in $SROM_SDCARD/Pictures/SmoothROM/Wallpapers"
 srom_unlock

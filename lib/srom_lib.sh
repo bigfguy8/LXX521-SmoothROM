@@ -1,36 +1,32 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043,SC2034,SC2046
 # ==========================================================================
-# SmoothROM v2.7.0 "iOS Ultimate Liquid Glass Pro" shared runtime library.
+# SmoothROM v3.0.0 "Liquid Glass Pro" shared runtime library.
 #
-# Advanced iOS-inspired Liquid Glass experience featuring:
-#   - Dynamic Island-inspired notifications
-#   - Floating glass panels
-#   - Adaptive wallpaper colors
-#   - Immersive lock screen
-#   - Glass Control Center
-#   - Live activity cards
-#   - Charging animations
-#   - Edge lighting
-#   - Premium volume HUD
-#   - Customizable translucent navigation
+# Recolors existing framework and SystemUI resources with runtime resource
+# overlays (RRO via `cmd overlay`) and overrides five dimension resources.
+# The pack names are descriptive labels for groups of colour tints; this
+# library does not add new SystemUI features, animations, or hardware effects.
 #
-# All operations are systemless: runtime resource overlays (RRO via `cmd overlay`)
-# and a small number of Secure Settings writes that are backed up before being changed.
+# All operations are systemless: runtime overlays plus a small number of
+# Secure Settings writes that are backed up before being changed.
 # Nothing in /system, /vendor or /product is ever written or remounted.
 # ==========================================================================
 
-SROM_VERSION="2.7.0"
+SROM_VERSION="3.0.0"
 SROM_STATE_DIR="${SROM_STATE_DIR:-/data/adb/smoothrom}"
 SROM_SDCARD="${SROM_SDCARD:-/sdcard}"
+SROM_LOCK_DIR="${SROM_LOCK_DIR:-/data/local/tmp}"
+SROM_RESOURCE_CACHE="${SROM_RESOURCE_CACHE:-/data/resource-cache}"
 SROM_LOG_MAX=${SROM_LOG_MAX:-262144}
-SROM_LOG_FILE=${SROM_LOG_FILE:-/cache/smoothrom_v270.log}
+SROM_LOG_FILE=${SROM_LOG_FILE:-/cache/smoothrom_v300.log}
 SROM_CHANGED=${SROM_CHANGED:-0}
 
 # --------------------------------------------------------------------------
 # Logging (size-capped, one rotation)
 # --------------------------------------------------------------------------
 srom_log() {
+    case "${SROM_LOG_FILE:-}" in ''|/dev/null) return 0 ;; esac
     _srom_line="$(date 2>/dev/null): [v${SROM_VERSION}] $*"
     _srom_sz=0
     [ -f "$SROM_LOG_FILE" ] && _srom_sz=$(wc -c < "$SROM_LOG_FILE" 2>/dev/null || echo 0)
@@ -82,7 +78,7 @@ srom_wait_boot() {
 # --------------------------------------------------------------------------
 srom_lock() {
     _key=${1:-smoothrom}
-    SROM_LOCK=/data/local/tmp/srom270_"$_key".pid
+    SROM_LOCK=$SROM_LOCK_DIR/srom300_"$_key".pid
     if [ -f "$SROM_LOCK" ]; then
         _old=$(cat "$SROM_LOCK" 2>/dev/null || true)
         if [ -n "$_old" ] && [ -d "/proc/$_old" ]; then
@@ -155,19 +151,50 @@ srom_resource_exists() {
 # --------------------------------------------------------------------------
 # Overlay helpers
 # --------------------------------------------------------------------------
-srom_enable() {
+srom_enable_id() {
     if [ "${SMOOTHROM_SDK36:-0}" = "1" ]; then
-        cmd overlay enable --user 0 "com.android.shell:$1" 2>/dev/null || \
-        cmd overlay enable "com.android.shell:$1" 2>/dev/null || true
+        cmd overlay enable --user 0 "$1" 2>/dev/null || \
+        cmd overlay enable "$1" 2>/dev/null
     else
-        cmd overlay enable "com.android.shell:$1" 2>/dev/null || true
+        cmd overlay enable "$1" 2>/dev/null
     fi
+}
+
+srom_enable() {
+    srom_enable_id "com.android.shell:$1"
+    case " ${SROM_ENABLED_NAMES:-} " in
+        *" $1 "*) ;;
+        *) SROM_ENABLED_NAMES="${SROM_ENABLED_NAMES:-} $1" ;;
+    esac
 }
 
 srom_cleanup() {
     cmd overlay disable "com.android.shell:$1" 2>/dev/null || true
-    rm -f /data/resource-cache/com.android.shell-"$1"-* 2>/dev/null || true
-    rm -f /data/resource-cache/data@resource-cache@com.android.shell-"$1"-* 2>/dev/null || true
+    for _rc in "$SROM_RESOURCE_CACHE/com.android.shell-$1"-* \
+               "$SROM_RESOURCE_CACHE/data@resource-cache@com.android.shell-$1"-*; do
+        [ -e "$_rc" ] && rm -f "$_rc" 2>/dev/null
+    done
+    unset _rc
+    if [ -n "${SROM_ENABLED_NAMES:-}" ]; then
+        _cn_new=""
+        for _cn in $SROM_ENABLED_NAMES; do
+            [ "$_cn" = "$1" ] || _cn_new="$_cn_new $_cn"
+        done
+        SROM_ENABLED_NAMES="$_cn_new"
+        unset _cn _cn_new
+    fi
+}
+
+# Cache the enabled overlay names once per run. `cmd overlay list` is an
+# expensive binder round-trip; packs check dozens of overlays per boot.
+srom_overlay_cache_init() {
+    [ "${SROM_OVERLAY_CACHE_READY:-0}" = "1" ] && return 0
+    SROM_ENABLED_NAMES=$(cmd overlay list 2>/dev/null \
+        | sed -n 's/^\[x\][[:space:]]*com\.android\.shell:\([^[:space:]]*\).*/\1/p' \
+        | tr '\n' ' ')
+    SROM_ENABLED_NAMES=" $SROM_ENABLED_NAMES"
+    SROM_OVERLAY_CACHE_READY=1
+    export SROM_ENABLED_NAMES SROM_OVERLAY_CACHE_READY
 }
 
 # True when overlay <name> is enabled and the effective value of target
@@ -175,15 +202,44 @@ srom_cleanup() {
 srom_is_good() {
     _ig_n=$1; _ig_res=$2; _ig_pkg=$3; _ig_want=$4
     _ig_res=${_ig_res#*:}
-    _ig_want=$(printf '%s' "$_ig_want" | tr 'A-Z' 'a-z'); _ig_want=${_ig_want#0x}
-    cmd overlay list 2>/dev/null | awk -v k="[x] com.android.shell:$_ig_n" \
-        '$0==k {f=1} END {exit !f}' || return 1
+    _ig_want=${_ig_want#0x}
+    srom_overlay_cache_init
+    case " $SROM_ENABLED_NAMES " in
+        *" $_ig_n "*) ;;
+        *) return 1 ;;
+    esac
     case "$_ig_res" in
         *:*) ;;
         *) _ig_res="$_ig_pkg:$_ig_res" ;;
     esac
-    _ig_cur=$(cmd overlay lookup "$_ig_pkg" "$_ig_res" 2>/dev/null | tr 'A-Z' 'a-z')
+    _ig_cur=$(cmd overlay lookup "$_ig_pkg" "$_ig_res" 2>/dev/null)
+    case "$_ig_cur" in *"$_ig_want"*) return 0 ;; esac
+    _ig_want=$(printf '%s' "$_ig_want" | tr 'A-Z' 'a-z')
+    _ig_cur=$(printf '%s' "$_ig_cur" | tr 'A-Z' 'a-z')
     case "$_ig_cur" in *"$_ig_want"*) return 0 ;; *) return 1 ;; esac
+}
+
+# True when dimension overlay <name> is enabled and resolves to <dp>.
+# `cmd overlay lookup` renders TYPE_DIMENSION as e.g. "72.0dip", so compare
+# the numeric prefix rather than the raw encoded value.
+srom_is_good_dim() {
+    _gd_n=$1; _gd_res=$2; _gd_pkg=$3; _gd_dp=$4
+    _gd_res=${_gd_res#*:}
+    srom_overlay_cache_init
+    case " $SROM_ENABLED_NAMES " in
+        *" $_gd_n "*) ;;
+        *) return 1 ;;
+    esac
+    case "$_gd_res" in
+        *:*) ;;
+        *) _gd_res="$_gd_pkg:$_gd_res" ;;
+    esac
+    _gd_cur=$(cmd overlay lookup "$_gd_pkg" "$_gd_res" 2>/dev/null)
+    _gd_num=${_gd_cur%%[!0-9.]*}
+    case "$_gd_num" in
+        "$_gd_dp"|"$_gd_dp".0|"$_gd_dp".00) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 # Fabricate a colour resource. <pkg> target, <res> simple name (color/foo).
@@ -221,39 +277,53 @@ srom_fabricate() {
 srom_sysui() { srom_fabricate "$1" com.android.systemui "$2" "$3"; }
 srom_fw()    { srom_fabricate "$1" android "$2" "$3"; }
 
-# Fabricate an integer/dimension resource (type 0x3 = TYPE_INT_DEC).
-srom_fabricate_int() {
-    _name=$1; _pkg=$2; _res=$3; _val=$4
+# Encode a whole number of dp as an Android complex dimension:
+# mantissa << 8 | COMPLEX_RADIX_23p0 (0) << 4 | COMPLEX_UNIT_DIP (1).
+srom_dimension_value() {
+    _dv=${1:-0}
+    case "$_dv" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    printf '0x%x' "$(( (_dv << 8) | 1 ))"
+}
+
+# Fabricate a dimension resource (0x05 = TYPE_DIMENSION).
+srom_fabricate_dim() {
+    _name=$1; _pkg=$2; _res=$3; _dp=$4
     _res=${_res#*:}
+    if ! _val=$(srom_dimension_value "$_dp"); then
+        srom_log "skip dim $_name (invalid value $_dp)"
+        return 1
+    fi
     if ! srom_resource_exists "$_pkg" "$_res"; then
-        srom_log "skip int $_name ($_pkg:$_res absent on this firmware)"
+        srom_log "skip dim $_name ($_pkg:$_res absent on this firmware)"
         return 0
     fi
-    if srom_is_good "$_name" "$_res" "$_pkg" "$_val"; then
-        srom_log "unchanged int $_name"
+    if srom_is_good_dim "$_name" "$_res" "$_pkg" "$_dp"; then
+        srom_log "unchanged dim $_name"
         return 0
     fi
     srom_cleanup "$_name"
     if [ "${SMOOTHROM_SDK36:-0}" = "1" ]; then
         cmd overlay fabricate --user 0 --target "$_pkg" --name "$_name" \
-            "$_pkg:$_res" 0x3 "$_val" 2>/dev/null
+            "$_pkg:$_res" 0x05 "$_val" 2>/dev/null
     else
         cmd overlay fabricate --target "$_pkg" --name "$_name" \
-            "$_pkg:$_res" 0x3 "$_val" 2>/dev/null
+            "$_pkg:$_res" 0x05 "$_val" 2>/dev/null
     fi
     if [ $? -ne 0 ]; then
-        srom_log "FAILED int $_name ($_pkg:$_res=$_val)"
+        srom_log "FAILED dim $_name ($_pkg:$_res=${_dp}dp)"
         return 1
     fi
     srom_enable "$_name"
     SROM_CHANGED=1
-    srom_log "enabled int $_name ($_pkg:$_res=$_val)"
-    unset _name _pkg _res _val
+    srom_log "enabled dim $_name ($_pkg:$_res=${_dp}dp)"
+    unset _name _pkg _res _dp _val
     return 0
 }
 
-srom_sysui_int() { srom_fabricate_int "$1" com.android.systemui "$2" "$3"; }
-srom_fw_int()    { srom_fabricate_int "$1" android "$2" "$3"; }
+srom_sysui_dim() { srom_fabricate_dim "$1" com.android.systemui "$2" "$3"; }
+srom_fw_dim()    { srom_fabricate_dim "$1" android "$2" "$3"; }
 
 # --------------------------------------------------------------------------
 # Design system: eight selectable Liquid Glass Pro palettes
@@ -290,209 +360,254 @@ srom_palette_values() {
     ios)
         # --- iOS Liquid Glass Pro: signature iOS blue, near-white foregrounds ---
         SROM_P=0xFF0A6FD6; SROM_PD=0xFF4AA3FF; SROM_OPD=0xFF001A33
-        # SROM_S=0xFF2F6FB5; SROM_SD=0xFF6DB3F2  # shellcheck disable=SC2034
-        # SROM_T=0xFF5E5CE6; SROM_TD=0xFFA6A5FF  # shellcheck disable=SC2034
+        SROM_S=0xFF2F6FB5; SROM_SD=0xFF6DB3F2
+        SROM_T=0xFF5E5CE6; SROM_TD=0xFFA6A5FF
         SROM_OK=0xFF30D158
-        # SROM_WARN=0xFFFF9F0A; SROM_CRIT=0xFFFF3B30  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFF5F8FF; SROM_BGD=0xFF0E1520  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF121B28  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80121B28  # shellcheck disable=SC2034
+        SROM_WARN=0xFFFF9F0A; SROM_CRIT=0xFFFF3B30
+        SROM_BGL=0xFFF5F8FF; SROM_BGD=0xFF0E1520
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF121B28
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80121B28
         SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x66121B28
-        # SROM_CLL=0xFFF7FAFF; SROM_CLD=0xFF18222F  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFE6EEFB; SROM_CHD=0xFF1F2C3E  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF0E1520; SROM_OND=0xFFF2F7FF  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF46566B; SROM_OVD=0xFFB9C7D9  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFC3D0E2; SROM_OUTD=0xFF33465E  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFF0A6FD6; SROM_SLIDER_D=0xFF4AA3FF  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE60E1520; SROM_ISLAND_BG_D=0xE60E1520  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFF0A6FD6; SROM_EDGE_LIGHT_D=0xFF4AA3FF  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF30D158; SROM_CHARGING_GLOW_D=0xFF30D158  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE60E1520; SROM_LIVE_BG_D=0xE60E1520  # shellcheck disable=SC2034
+        SROM_CLL=0xFFF7FAFF; SROM_CLD=0xFF18222F
+        SROM_CHL=0xFFE6EEFB; SROM_CHD=0xFF1F2C3E
+        SROM_ONL=0xFF0E1520; SROM_OND=0xFFF2F7FF
+        SROM_OVL=0xFF46566B; SROM_OVD=0xFFB9C7D9
+        SROM_OUTL=0xFFC3D0E2; SROM_OUTD=0xFF33465E
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFF0A6FD6; SROM_SLIDER_D=0xFF4AA3FF
+        SROM_ISLAND_BG=0xE60E1520; SROM_ISLAND_BG_D=0xE60E1520
+        SROM_EDGE_LIGHT=0xFF0A6FD6; SROM_EDGE_LIGHT_D=0xFF4AA3FF
+        SROM_CHARGING_GLOW=0xFF30D158; SROM_CHARGING_GLOW_D=0xFF30D158
+        SROM_LIVE_BG=0xE60E1520; SROM_LIVE_BG_D=0xE60E1520
         ;;
     crystal)
         SROM_P=0xFF1F7AE0; SROM_PD=0xFF6FB8FF; SROM_OPD=0xFF001A33
-        # SROM_S=0xFF4B7FB8; SROM_SD=0xFF9CC8F0  # shellcheck disable=SC2034
-        # SROM_T=0xFF7A6CF0; SROM_TD=0xFFC0B8FF  # shellcheck disable=SC2034
+        SROM_S=0xFF4B7FB8; SROM_SD=0xFF9CC8F0
+        SROM_T=0xFF7A6CF0; SROM_TD=0xFFC0B8FF
         SROM_OK=0xFF34C759
-        # SROM_WARN=0xFFF5A623; SROM_CRIT=0xFFFF453A  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFF8FBFF; SROM_BGD=0xFF0A1018  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF101A26  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80101A28  # shellcheck disable=SC2034
+        SROM_WARN=0xFFF5A623; SROM_CRIT=0xFFFF453A
+        SROM_BGL=0xFFF8FBFF; SROM_BGD=0xFF0A1018
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF101A26
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80101A28
         SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x66101A28
-        # SROM_CLL=0xFFF2F8FF; SROM_CLD=0xFF16202D  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFE4F0FF; SROM_CHD=0xFF1D2A3A  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF0B1420; SROM_OND=0xFFF5FAFF  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF4A5A70; SROM_OVD=0xFFB6C6D9  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFC9D8EA; SROM_OUTD=0xFF33465C  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFF1F7AE0; SROM_SLIDER_D=0xFF6FB8FF  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE60A1018; SROM_ISLAND_BG_D=0xE60A1018  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFF1F7AE0; SROM_EDGE_LIGHT_D=0xFF6FB8FF  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF34C759; SROM_CHARGING_GLOW_D=0xFF34C759  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE60A1018; SROM_LIVE_BG_D=0xE60A1018  # shellcheck disable=SC2034
+        SROM_CLL=0xFFF2F8FF; SROM_CLD=0xFF16202D
+        SROM_CHL=0xFFE4F0FF; SROM_CHD=0xFF1D2A3A
+        SROM_ONL=0xFF0B1420; SROM_OND=0xFFF5FAFF
+        SROM_OVL=0xFF4A5A70; SROM_OVD=0xFFB6C6D9
+        SROM_OUTL=0xFFC9D8EA; SROM_OUTD=0xFF33465C
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFF1F7AE0; SROM_SLIDER_D=0xFF6FB8FF
+        SROM_ISLAND_BG=0xE60A1018; SROM_ISLAND_BG_D=0xE60A1018
+        SROM_EDGE_LIGHT=0xFF1F7AE0; SROM_EDGE_LIGHT_D=0xFF6FB8FF
+        SROM_CHARGING_GLOW=0xFF34C759; SROM_CHARGING_GLOW_D=0xFF34C759
+        SROM_LIVE_BG=0xE60A1018; SROM_LIVE_BG_D=0xE60A1018
         ;;
     frosted)
         SROM_P=0xFF4A6E96; SROM_PD=0xFF8FB4D9; SROM_OPD=0xFF0A1A2A
-        # SROM_S=0xFF5E7C99; SROM_SD=0xFF9DB9D4  # shellcheck disable=SC2034
-        # SROM_T=0xFF6B7F8F; SROM_TD=0xFFB0C2D0  # shellcheck disable=SC2034
+        SROM_S=0xFF5E7C99; SROM_SD=0xFF9DB9D4
+        SROM_T=0xFF6B7F8F; SROM_TD=0xFFB0C2D0
         SROM_OK=0xFF4CAF50
-        # SROM_WARN=0xFFFFB74D; SROM_CRIT=0xFFEF5350  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFF2F5F9; SROM_BGD=0xFF12171D  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF1A2027  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x801A2028  # shellcheck disable=SC2034
+        SROM_WARN=0xFFFFB74D; SROM_CRIT=0xFFEF5350
+        SROM_BGL=0xFFF2F5F9; SROM_BGD=0xFF12171D
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF1A2027
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x801A2028
         SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x661A2028
-        # SROM_CLL=0xFFEEF2F7; SROM_CLD=0xFF20272F  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFE2E9F1; SROM_CHD=0xFF28313B  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF171D24; SROM_OND=0xFFEDF3F9  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF55616D; SROM_OVD=0xFFB3C0CC  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFC6D0DA; SROM_OUTD=0xFF3A4652  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFF4A6E96; SROM_SLIDER_D=0xFF8FB4D9  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE612171D; SROM_ISLAND_BG_D=0xE612171D  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFF4A6E96; SROM_EDGE_LIGHT_D=0xFF8FB4D9  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF4CAF50; SROM_CHARGING_GLOW_D=0xFF4CAF50  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE612171D; SROM_LIVE_BG_D=0xE612171D  # shellcheck disable=SC2034
+        SROM_CLL=0xFFEEF2F7; SROM_CLD=0xFF20272F
+        SROM_CHL=0xFFE2E9F1; SROM_CHD=0xFF28313B
+        SROM_ONL=0xFF171D24; SROM_OND=0xFFEDF3F9
+        SROM_OVL=0xFF55616D; SROM_OVD=0xFFB3C0CC
+        SROM_OUTL=0xFFC6D0DA; SROM_OUTD=0xFF3A4652
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFF4A6E96; SROM_SLIDER_D=0xFF8FB4D9
+        SROM_ISLAND_BG=0xE612171D; SROM_ISLAND_BG_D=0xE612171D
+        SROM_EDGE_LIGHT=0xFF4A6E96; SROM_EDGE_LIGHT_D=0xFF8FB4D9
+        SROM_CHARGING_GLOW=0xFF4CAF50; SROM_CHARGING_GLOW_D=0xFF4CAF50
+        SROM_LIVE_BG=0xE612171D; SROM_LIVE_BG_D=0xE612171D
         ;;
     neon)
         SROM_P=0xFF0088A8; SROM_PD=0xFF22E6FF; SROM_OPD=0xFF001A1F
-        # SROM_S=0xFF7B3FE4; SROM_SD=0xFFC08CFF  # shellcheck disable=SC2034
-        # SROM_T=0xFF00A896; SROM_TD=0xFF33FFD6  # shellcheck disable=SC2034
+        SROM_S=0xFF7B3FE4; SROM_SD=0xFFC08CFF
+        SROM_T=0xFF00A896; SROM_TD=0xFF33FFD6
         SROM_OK=0xFF39FF88
-        # SROM_WARN=0xFFFFEB3B; SROM_CRIT=0xFFFF1744  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFF3F4FA; SROM_BGD=0xFF07070C  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF12121C  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x8012121C  # shellcheck disable=SC2034
+        SROM_WARN=0xFFFFEB3B; SROM_CRIT=0xFFFF1744
+        SROM_BGL=0xFFF3F4FA; SROM_BGD=0xFF07070C
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF12121C
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x8012121C
         SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x6612121C
-        # SROM_CLL=0xFFE8EBF5; SROM_CLD=0xFF181826  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFDCE0EF; SROM_CHD=0xFF202032  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF0B0B12; SROM_OND=0xFFEAF6FF  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF4C4C63; SROM_OVD=0xFFB4B4CC  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFC5C5D8; SROM_OUTD=0xFF35354C  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFF0088A8; SROM_SLIDER_D=0xFF22E6FF  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE607070C; SROM_ISLAND_BG_D=0xE607070C  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFF0088A8; SROM_EDGE_LIGHT_D=0xFF22E6FF  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF39FF88; SROM_CHARGING_GLOW_D=0xFF39FF88  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE607070C; SROM_LIVE_BG_D=0xE607070C  # shellcheck disable=SC2034
+        SROM_CLL=0xFFE8EBF5; SROM_CLD=0xFF181826
+        SROM_CHL=0xFFDCE0EF; SROM_CHD=0xFF202032
+        SROM_ONL=0xFF0B0B12; SROM_OND=0xFFEAF6FF
+        SROM_OVL=0xFF4C4C63; SROM_OVD=0xFFB4B4CC
+        SROM_OUTL=0xFFC5C5D8; SROM_OUTD=0xFF35354C
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFF0088A8; SROM_SLIDER_D=0xFF22E6FF
+        SROM_ISLAND_BG=0xE607070C; SROM_ISLAND_BG_D=0xE607070C
+        SROM_EDGE_LIGHT=0xFF0088A8; SROM_EDGE_LIGHT_D=0xFF22E6FF
+        SROM_CHARGING_GLOW=0xFF39FF88; SROM_CHARGING_GLOW_D=0xFF39FF88
+        SROM_LIVE_BG=0xE607070C; SROM_LIVE_BG_D=0xE607070C
         ;;
     aqua)
         SROM_P=0xFF0087A8; SROM_PD=0xFF4FD8E8; SROM_OPD=0xFF00202A
-        # SROM_S=0xFF1E7FB8; SROM_SD=0xFF7FD4F0  # shellcheck disable=SC2034
-        # SROM_T=0xFF0FA3B1; SROM_TD=0xFF6FF0E6  # shellcheck disable=SC2034
+        SROM_S=0xFF1E7FB8; SROM_SD=0xFF7FD4F0
+        SROM_T=0xFF0FA3B1; SROM_TD=0xFF6FF0E6
         SROM_OK=0xFF2ED47A
-        # SROM_WARN=0xFFFFF176; SROM_CRIT=0xFFE53935  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFEFFBFD; SROM_BGD=0xFF06222B  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF0B2C36  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x800B2C36  # shellcheck disable=SC2034
+        SROM_WARN=0xFFFFF176; SROM_CRIT=0xFFE53935
+        SROM_BGL=0xFFEFFBFD; SROM_BGD=0xFF06222B
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF0B2C36
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x800B2C36
         SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x660B2C36
-        # SROM_CLL=0xFFE7F7FA; SROM_CLD=0xFF10323D  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFD6F0F5; SROM_CHD=0xFF163D4A  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF052029; SROM_OND=0xFFEAFBFF  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF3F6672; SROM_OVD=0xFFA9D3DC  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFB8D8DF; SROM_OUTD=0xFF2A5563  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFF0087A8; SROM_SLIDER_D=0xFF4FD8E8  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE606222B; SROM_ISLAND_BG_D=0xE606222B  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFF0087A8; SROM_EDGE_LIGHT_D=0xFF4FD8E8  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF2ED47A; SROM_CHARGING_GLOW_D=0xFF2ED47A  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE606222B; SROM_LIVE_BG_D=0xE606222B  # shellcheck disable=SC2034
+        SROM_CLL=0xFFE7F7FA; SROM_CLD=0xFF10323D
+        SROM_CHL=0xFFD6F0F5; SROM_CHD=0xFF163D4A
+        SROM_ONL=0xFF052029; SROM_OND=0xFFEAFBFF
+        SROM_OVL=0xFF3F6672; SROM_OVD=0xFFA9D3DC
+        SROM_OUTL=0xFFB8D8DF; SROM_OUTD=0xFF2A5563
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFF0087A8; SROM_SLIDER_D=0xFF4FD8E8
+        SROM_ISLAND_BG=0xE606222B; SROM_ISLAND_BG_D=0xE606222B
+        SROM_EDGE_LIGHT=0xFF0087A8; SROM_EDGE_LIGHT_D=0xFF4FD8E8
+        SROM_CHARGING_GLOW=0xFF2ED47A; SROM_CHARGING_GLOW_D=0xFF2ED47A
+        SROM_LIVE_BG=0xE606222B; SROM_LIVE_BG_D=0xE606222B
         ;;
     minimal)
         SROM_P=0xFF1A1A1A; SROM_PD=0xFFF2F2F2; SROM_OPD=0xFF000000
-        # SROM_S=0xFF4D4D4D; SROM_SD=0xFFC9C9C9  # shellcheck disable=SC2034
-        # SROM_T=0xFF8A6D1F; SROM_TD=0xFFE8C766  # shellcheck disable=SC2034
+        SROM_S=0xFF4D4D4D; SROM_SD=0xFFC9C9C9
+        SROM_T=0xFF8A6D1F; SROM_TD=0xFFE8C766
         SROM_OK=0xFF2E7D32
-        # SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFFAFAFA; SROM_BGD=0xFF0A0A0A  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF131313  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80131313  # shellcheck disable=SC2034
+        SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F
+        SROM_BGL=0xFFFAFAFA; SROM_BGD=0xFF0A0A0A
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF131313
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80131313
         SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x66131313
-        # SROM_CLL=0xFFF4F4F4; SROM_CLD=0xFF1A1A1A  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFE9E9E9; SROM_CHD=0xFF232323  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF111111; SROM_OND=0xFFF5F5F5  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF5A5A5A; SROM_OVD=0xFFBDBDBD  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFCFCFCF; SROM_OUTD=0xFF383838  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFF1A1A1A; SROM_SLIDER_D=0xFFF2F2F2  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE60A0A0A; SROM_ISLAND_BG_D=0xE60A0A0A  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFF1A1A1A; SROM_EDGE_LIGHT_D=0xFFF2F2F2  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF2E7D32; SROM_CHARGING_GLOW_D=0xFF2E7D32  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE60A0A0A; SROM_LIVE_BG_D=0xE60A0A0A  # shellcheck disable=SC2034
+        SROM_CLL=0xFFF4F4F4; SROM_CLD=0xFF1A1A1A
+        SROM_CHL=0xFFE9E9E9; SROM_CHD=0xFF232323
+        SROM_ONL=0xFF111111; SROM_OND=0xFFF5F5F5
+        SROM_OVL=0xFF5A5A5A; SROM_OVD=0xFFBDBDBD
+        SROM_OUTL=0xFFCFCFCF; SROM_OUTD=0xFF383838
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFF1A1A1A; SROM_SLIDER_D=0xFFF2F2F2
+        SROM_ISLAND_BG=0xE60A0A0A; SROM_ISLAND_BG_D=0xE60A0A0A
+        SROM_EDGE_LIGHT=0xFF1A1A1A; SROM_EDGE_LIGHT_D=0xFFF2F2F2
+        SROM_CHARGING_GLOW=0xFF2E7D32; SROM_CHARGING_GLOW_D=0xFF2E7D32
+        SROM_LIVE_BG=0xE60A0A0A; SROM_LIVE_BG_D=0xE60A0A0A
         ;;
     aurora)
         SROM_P=0xFF5B4BD6; SROM_PD=0xFF9C8CFF; SROM_OPD=0xFF0E0A2A
-        # SROM_S=0xFF008FB3; SROM_SD=0xFF4FD8F0  # shellcheck disable=SC2034
-        # SROM_T=0xFF8A3FB8; SROM_TD=0xFFC98CFF  # shellcheck disable=SC2034
+        SROM_S=0xFF008FB3; SROM_SD=0xFF4FD8F0
+        SROM_T=0xFF8A3FB8; SROM_TD=0xFFC98CFF
         SROM_OK=0xFF30D158
-        # SROM_WARN=0xFFFFD54F; SROM_CRIT=0xFFE91E63  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFF5F2FF; SROM_BGD=0xFF0B0A18  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF141227  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80141228  # shellcheck disable=SC2034
-        # SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x66141228  # shellcheck disable=SC2034
-        # SROM_CLL=0xFFEFEAFE; SROM_CLD=0xFF1B1834  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFE3DCFB; SROM_CHD=0xFF241F45  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF100E1F; SROM_OND=0xFFF0EDFF  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF524C6E; SROM_OVD=0xFFBBB4DC  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFCDC5E8; SROM_OUTD=0xFF3A3458  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFF5B4BD6; SROM_SLIDER_D=0xFF9C8CFF  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE60B0A18; SROM_ISLAND_BG_D=0xE60B0A18  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFF5B4BD6; SROM_EDGE_LIGHT_D=0xFF9C8CFF  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF30D158; SROM_CHARGING_GLOW_D=0xFF30D158  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE60B0A18; SROM_LIVE_BG_D=0xE60B0A18  # shellcheck disable=SC2034
+        SROM_WARN=0xFFFFD54F; SROM_CRIT=0xFFE91E63
+        SROM_BGL=0xFFF5F2FF; SROM_BGD=0xFF0B0A18
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF141227
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x80141228
+        SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x66141228
+        SROM_CLL=0xFFEFEAFE; SROM_CLD=0xFF1B1834
+        SROM_CHL=0xFFE3DCFB; SROM_CHD=0xFF241F45
+        SROM_ONL=0xFF100E1F; SROM_OND=0xFFF0EDFF
+        SROM_OVL=0xFF524C6E; SROM_OVD=0xFFBBB4DC
+        SROM_OUTL=0xFFCDC5E8; SROM_OUTD=0xFF3A3458
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFF5B4BD6; SROM_SLIDER_D=0xFF9C8CFF
+        SROM_ISLAND_BG=0xE60B0A18; SROM_ISLAND_BG_D=0xE60B0A18
+        SROM_EDGE_LIGHT=0xFF5B4BD6; SROM_EDGE_LIGHT_D=0xFF9C8CFF
+        SROM_CHARGING_GLOW=0xFF30D158; SROM_CHARGING_GLOW_D=0xFF30D158
+        SROM_LIVE_BG=0xE60B0A18; SROM_LIVE_BG_D=0xE60B0A18
         ;;
     sunrise)
         # --- Sunrise: warm coral/gold gradient ---
         SROM_P=0xFFFF6B35; SROM_PD=0xFFFFAB40; SROM_OPD=0xFF1A0A00
-        # SROM_S=0xFFFF8E72; SROM_SD=0xFFFFC48C  # shellcheck disable=SC2034
-        # SROM_T=0xFF6FCF97; SROM_TD=0xFF8FFFC4  # shellcheck disable=SC2034
+        SROM_S=0xFFFF8E72; SROM_SD=0xFFFFC48C
+        SROM_T=0xFF6FCF97; SROM_TD=0xFF8FFFC4
         SROM_OK=0xFF4CAF50
-        # SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F  # shellcheck disable=SC2034
-        # SROM_BGL=0xFFFFF3E0; SROM_BGD=0xFF1A0F08  # shellcheck disable=SC2034
-        # SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF1A1208  # shellcheck disable=SC2034
-        # SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x801A1208  # shellcheck disable=SC2034
-        # SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x661A1208  # shellcheck disable=SC2034
-        # SROM_CLL=0xFFFFF8E8; SROM_CLD=0xFF1F140A  # shellcheck disable=SC2034
-        # SROM_CHL=0xFFFFF0D8; SROM_CHD=0xFF1A1008  # shellcheck disable=SC2034
-        # SROM_ONL=0xFF1A0F08; SROM_OND=0xFFFFF8E8  # shellcheck disable=SC2034
-        # SROM_OVL=0xFF8B6D4A; SROM_OVD=0xFFD4B88C  # shellcheck disable=SC2034
-        # SROM_OUTL=0xFFF0D8B8; SROM_OUTD=0xFF4A3A20  # shellcheck disable=SC2034
-        # SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF  # shellcheck disable=SC2034
-        # SROM_SCL=0x40000000; SROM_SCD=0x80000000  # shellcheck disable=SC2034
-        # SROM_SLIDER_L=0xFFFF6B35; SROM_SLIDER_D=0xFFFFAB40  # shellcheck disable=SC2034
-        # SROM_ISLAND_BG=0xE61A0F08; SROM_ISLAND_BG_D=0xE61A0F08  # shellcheck disable=SC2034
-        # SROM_EDGE_LIGHT=0xFFFF6B35; SROM_EDGE_LIGHT_D=0xFFFFAB40  # shellcheck disable=SC2034
-        # SROM_CHARGING_GLOW=0xFF4CAF50; SROM_CHARGING_GLOW_D=0xFF4CAF50  # shellcheck disable=SC2034
-        # SROM_LIVE_BG=0xE61A0F08; SROM_LIVE_BG_D=0xE61A0F08  # shellcheck disable=SC2034
+        SROM_WARN=0xFFFFC107; SROM_CRIT=0xFFD32F2F
+        SROM_BGL=0xFFFFF3E0; SROM_BGD=0xFF1A0F08
+        SROM_SURL=0xFFFFFFFF; SROM_SURD=0xFF1A1208
+        SROM_GLSL=0xE6FFFFFF; SROM_GLSD=0x801A1208
+        SROM_GLS2L=0xD9FFFFFF; SROM_GLS2D=0x661A1208
+        SROM_CLL=0xFFFFF8E8; SROM_CLD=0xFF1F140A
+        SROM_CHL=0xFFFFF0D8; SROM_CHD=0xFF1A1008
+        SROM_ONL=0xFF1A0F08; SROM_OND=0xFFFFF8E8
+        SROM_OVL=0xFF8B6D4A; SROM_OVD=0xFFD4B88C
+        SROM_OUTL=0xFFF0D8B8; SROM_OUTD=0xFF4A3A20
+        SROM_GDL=0x33000000; SROM_GDD=0x33FFFFFF
+        SROM_SCL=0x40000000; SROM_SCD=0x80000000
+        SROM_SLIDER_L=0xFFFF6B35; SROM_SLIDER_D=0xFFFFAB40
+        SROM_ISLAND_BG=0xE61A0F08; SROM_ISLAND_BG_D=0xE61A0F08
+        SROM_EDGE_LIGHT=0xFFFF6B35; SROM_EDGE_LIGHT_D=0xFFFFAB40
+        SROM_CHARGING_GLOW=0xFF4CAF50; SROM_CHARGING_GLOW_D=0xFF4CAF50
+        SROM_LIVE_BG=0xE61A0F08; SROM_LIVE_BG_D=0xE61A0F08
         ;;
     esac
 }
 
 # --------------------------------------------------------------------------
-# Dynamic palette neutralization
+# Dynamic palette neutralization / restoration
 # --------------------------------------------------------------------------
+# Record an enabled dynamic-palette overlay before disabling it. The marker
+# file lets uninstall (and palette opt-out) restore only the overlays that
+# were enabled before SmoothROM changed them.
+srom_dynamic_backup() {
+    _db_dir="$SROM_STATE_DIR/backup"
+    mkdir -p "$_db_dir" 2>/dev/null || return 1
+    _db_f="$_db_dir/dynamic.$1"
+    [ -f "$_db_f" ] && { unset _db_dir _db_f; return 0; }
+    printf 'enabled\n' > "$_db_f" 2>/dev/null || { unset _db_dir _db_f; return 1; }
+    unset _db_dir _db_f
+    return 0
+}
+
+srom_restore_dynamic_palette() {
+    _rd_dir="$SROM_STATE_DIR/backup"
+    [ -d "$_rd_dir" ] || { unset _rd_dir; return 0; }
+    for _rd_f in "$_rd_dir"/dynamic.*; do
+        [ -f "$_rd_f" ] || continue
+        _rd_id=${_rd_f##*/dynamic.}
+        if srom_enable_id "$_rd_id"; then
+            rm -f "$_rd_f" 2>/dev/null || true
+            SROM_CHANGED=1
+            srom_log "restored dynamic palette: $_rd_id"
+        else
+            srom_log "failed to restore dynamic palette $_rd_id (state kept)"
+        fi
+    done
+    unset _rd_dir _rd_f _rd_id
+}
+
 srom_fix_dynamic_palette() {
     _ts=$(settings get secure theme_customization_overlay_packages 2>/dev/null || echo "")
     case "$_ts" in
         *home_wallpaper*)
-            srom_setting_backup srom240_theme theme_customization_overlay_packages
-            settings put secure theme_customization_overlay_packages '{}' 2>/dev/null || true
-            srom_log "cleared wallpaper-derived colour source (backup kept)"
+            if srom_setting_backup srom300_theme theme_customization_overlay_packages; then
+                if settings put secure theme_customization_overlay_packages '{}' 2>/dev/null; then
+                    SROM_CHANGED=1
+                    srom_log "cleared wallpaper-derived colour source (backup kept)"
+                else
+                    srom_log "failed to clear wallpaper-derived colour source"
+                fi
+            else
+                srom_log "skip clearing colour source (backup failed)"
+            fi
             ;;
     esac
     for _d in com.android.systemui:neutral com.android.systemui:accent com.android.systemui:dynamic \
               android:neutral android:accent android:dynamic; do
         if cmd overlay list 2>/dev/null | grep -q "^\[x\] $_d"; then
-            cmd overlay disable "$_d" 2>/dev/null || true
-            srom_log "disabled dynamic palette: $_d"
+            if srom_dynamic_backup "$_d"; then
+                if cmd overlay disable "$_d" 2>/dev/null; then
+                    SROM_CHANGED=1
+                    srom_log "disabled dynamic palette: $_d"
+                else
+                    srom_log "failed to disable dynamic palette: $_d"
+                fi
+            else
+                srom_log "skip disabling $_d (state backup failed)"
+            fi
         fi
     done
     unset _ts _d
@@ -502,30 +617,44 @@ srom_fix_dynamic_palette() {
 # Legacy overlay cleanup
 # --------------------------------------------------------------------------
 srom_cleanup_legacy() {
-    for _lp in srom240_ srom241_ srom250_ ios_glass_ sysui_glass_; do
-        if cmd overlay list 2>/dev/null | grep -q "^\[x\].*com\.android\.shell:$_lp"; then
+    # Pack functions all call srom_pack_prepare; scan the overlay table once.
+    [ "${SROM_LEGACY_CLEANED:-0}" = "1" ] && return 0
+    srom_overlay_cache_init
+    for _lp in srom240_ srom241_ srom250_ srom270_ srom280_ srom290_ ios_glass_ sysui_glass_; do
+        case " $SROM_ENABLED_NAMES " in
+        *" $_lp"*)
             srom_disable_prefix "$_lp"
             SROM_CHANGED=1
-            srom_log "disabled superseded overlay prefix $_lp (v2.7.0 owns the palette)"
-        fi
+            srom_log "disabled superseded overlay prefix $_lp (v3.0.0 owns the palette)"
+            ;;
+        esac
     done
+    SROM_LEGACY_CLEANED=1
     unset _lp
 }
 
 srom_disable_prefix() {
     _pfx=$1
-    cmd overlay list 2>/dev/null | sed -n "s/^\[.\][[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p" | \
-    while IFS= read -r _n; do
+    _removed=0
+    # Android 15's `cmd overlay list` marks enabled overlays `[x]`, disabled
+    # overlays `[ ]` or `---`, depending on idmap state. Match all three.
+    for _n in $(cmd overlay list 2>/dev/null \
+            | sed -n \
+                -e "s/^\[x\][[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p" \
+                -e "s/^\[ \][[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p" \
+                -e "s/^---[[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p"); do
         [ -n "$_n" ] || continue
         srom_cleanup "$_n"
         srom_log "removed $_n"
+        _removed=1
     done
-    unset _pfx
+    [ "$_removed" = "1" ] && SROM_CHANGED=1
+    unset _pfx _n _removed
 }
 
-# Return the overlay prefix for the current version (e.g. srom270).
+# Return the overlay prefix for the current version (e.g. srom300).
 srom_prefix() {
-    printf 'srom%s' "${SROM_VERSION:-2.7.0}" | tr -d '.'
+    printf 'srom%s' "${SROM_VERSION:-3.0.0}" | tr -d '.'
 }
 
 # --------------------------------------------------------------------------
@@ -599,6 +728,19 @@ srom_setting_apply() {
     unset _sa_module _sa_key _sa_want _sa_cur
 }
 
+# Write or delete one Secure Setting. Returns the settings command status so
+# callers can keep their backup when the restore could not be applied.
+srom_setting_write() {
+    _sw_key=$1; _sw_val=$2
+    case "$_sw_val" in
+        ''|null) settings delete secure "$_sw_key" 2>/dev/null ;;
+        *)       settings put secure "$_sw_key" "$_sw_val" 2>/dev/null ;;
+    esac
+    _sw_rc=$?
+    unset _sw_key _sw_val
+    return $_sw_rc
+}
+
 srom_setting_restore_all() {
     _module=$1
     _dir="$SROM_STATE_DIR/backup"
@@ -607,14 +749,76 @@ srom_setting_restore_all() {
         [ -f "$_f" ] || continue
         _key=${_f##*/}; _key=${_key#$_module.}
         _v=$(cat "$_f" 2>/dev/null || echo "")
-        case "$_v" in
-            ''|null) settings delete secure "$_key" 2>/dev/null || true ;;
-            *)       settings put secure "$_key" "$_v" 2>/dev/null || true ;;
-        esac
-        rm -f "$_f" 2>/dev/null || true
-        srom_log "restored secure/$_key"
+        if srom_setting_write "$_key" "$_v"; then
+            SROM_CHANGED=1
+            rm -f "$_f" 2>/dev/null || true
+            srom_log "restored secure/$_key"
+        else
+            srom_log "failed to restore secure/$_key (backup kept)"
+        fi
     done
     unset _module _dir _f _key _v
+}
+
+# v2.4.x-v2.9.x stored their originals under srom240_theme plus
+# srom240_gestures (v2.4/v2.5), srom280_gestures (v2.8), and srom290_gestures
+# (v2.9). KernelSU normally runs the old uninstall hooks first, but an
+# interrupted migration can leave those backups orphaned. Adopt them only when
+# the current value still matches what the old module applied, so a user change
+# made after the old module was removed is never overwritten.
+srom_adopt_legacy_backups() {
+    _ab_dir="$SROM_STATE_DIR/backup"
+    [ -d "$_ab_dir" ] || { unset _ab_dir; return 0; }
+    for _ab_f in "$_ab_dir"/srom240_theme.* \
+                 "$_ab_dir"/srom240_gestures.* \
+                 "$_ab_dir"/srom280_gestures.* \
+                 "$_ab_dir"/srom290_gestures.*; do
+        [ -f "$_ab_f" ] || continue
+        _ab_base=${_ab_f##*/}
+        case "$_ab_base" in
+            srom240_theme.*)
+                _ab_key=${_ab_base#srom240_theme.}
+                case "$_ab_key" in
+                    theme_customization_overlay_packages) _ab_expect='{}' ;;
+                    *)
+                        srom_log "legacy backup $_ab_base kept (unknown key, user setting preserved)"
+                        continue
+                        ;;
+                esac
+                ;;
+            srom240_gestures.*|srom280_gestures.*|srom290_gestures.*)
+                _ab_key=${_ab_base#*_gestures.}
+                case "$_ab_key" in
+                    navigation_mode) _ab_expect=2 ;;
+                    *)
+                        srom_log "legacy backup $_ab_base kept (unknown key, user setting preserved)"
+                        continue
+                        ;;
+                esac
+                ;;
+            *) continue ;;
+        esac
+        _ab_cur=$(settings get secure "$_ab_key" 2>/dev/null || echo "")
+        if [ "$_ab_cur" != "$_ab_expect" ]; then
+            _ab_v=$(cat "$_ab_f" 2>/dev/null || echo "")
+            if [ "$_ab_cur" = "$_ab_v" ]; then
+                rm -f "$_ab_f" 2>/dev/null || true
+                srom_log "removed redundant legacy backup $_ab_base (value already restored)"
+            else
+                srom_log "legacy backup $_ab_base kept (current $_ab_key='$_ab_cur' is user-owned)"
+            fi
+            continue
+        fi
+        _ab_v=$(cat "$_ab_f" 2>/dev/null || echo "")
+        if srom_setting_write "$_ab_key" "$_ab_v"; then
+            SROM_CHANGED=1
+            rm -f "$_ab_f" 2>/dev/null || true
+            srom_log "adopted orphaned legacy backup $_ab_base (restored $_ab_v)"
+        else
+            srom_log "failed to adopt legacy backup $_ab_base (backup kept)"
+        fi
+    done
+    unset _ab_dir _ab_f _ab_base _ab_key _ab_expect _ab_cur _ab_v
 }
 
 # --------------------------------------------------------------------------
@@ -653,7 +857,7 @@ srom_scan_media() {
 # --------------------------------------------------------------------------
 srom_gesture_config() {
     _conf=${1:-$SROM_STATE_DIR/gestures.conf}
-    _mod=${2:-srom240_gestures}
+    _mod=${2:-srom300_gestures}
     if [ ! -f "$_conf" ]; then
         srom_log "gesture config absent ($_conf) - gestures untouched"
         unset _conf _mod
@@ -702,7 +906,7 @@ srom_pack_disabled() {
 }
 
 # --------------------------------------------------------------------------
-# Overlay packs (v2.7.0 Pro)
+# Overlay packs (v3.0.0 Pro)
 # --------------------------------------------------------------------------
 
 srom_pack_prepare() {
@@ -715,6 +919,8 @@ srom_pack_palette() {
     srom_pack_prepare
     if srom_pack_disabled palette; then
         srom_disable_prefix $(srom_prefix)_fw
+        srom_setting_restore_all srom300_theme
+        srom_restore_dynamic_palette
         srom_log "pack palette disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
@@ -722,58 +928,58 @@ srom_pack_palette() {
     srom_log "-- pack: framework palette ($SROM_STYLE, light+dark)"
 
     # Light scheme
-    srom_fw srom270_fw_primary_l        color/system_primary_light                   "$SROM_P"
-    srom_fw srom270_fw_on_primary_l     color/system_on_primary_light               0xFFFFFFFF
-    srom_fw srom270_fw_pcont_l          color/system_primary_container_light        "$SROM_CHL"
-    srom_fw srom270_fw_on_pcont_l       color/system_on_primary_container_light     "$SROM_ONL"
-    srom_fw srom270_fw_secondary_l      color/system_secondary_light                "$SROM_S"
-    srom_fw srom270_fw_scont_l          color/system_secondary_container_light      "$SROM_CLL"
-    srom_fw srom270_fw_on_scont_l       color/system_on_secondary_container_light   "$SROM_ONL"
-    srom_fw srom270_fw_tertiary_l       color/system_tertiary_light                 "$SROM_T"
-    srom_fw srom270_fw_tcont_l          color/system_tertiary_container_light       "$SROM_CLL"
-    srom_fw srom270_fw_on_tcont_l       color/system_on_tertiary_container_light    "$SROM_ONL"
-    srom_fw srom270_fw_bg_l             color/system_background_light               "$SROM_BGL"
-    srom_fw srom270_fw_surface_l        color/system_surface_light                  "$SROM_SURL"
-    srom_fw srom270_fw_sbright_l        color/system_surface_bright_light           0xFFFFFFFF
-    srom_fw srom270_fw_sdim_l           color/system_surface_dim_light              "$SROM_CLL"
-    srom_fw srom270_fw_sclowest_l       color/system_surface_container_lowest_light 0xFFFFFFFF
-    srom_fw srom270_fw_sclow_l          color/system_surface_container_low_light    "$SROM_CLL"
-    srom_fw srom270_fw_sc_l             color/system_surface_container_light        "$SROM_CLL"
-    srom_fw srom270_fw_schigh_l         color/system_surface_container_high_light   "$SROM_CHL"
-    srom_fw srom270_fw_schighest_l      color/system_surface_container_highest_light "$SROM_CHL"
-    srom_fw srom270_fw_svariant_l       color/system_surface_variant_light          "$SROM_CLL"
-    srom_fw srom270_fw_on_surface_l     color/system_on_surface_light               "$SROM_ONL"
-    srom_fw srom270_fw_on_bg_l          color/system_on_background_light            "$SROM_ONL"
-    srom_fw srom270_fw_on_svar_l        color/system_on_surface_variant_light       "$SROM_OVL"
-    srom_fw srom270_fw_outline_l        color/system_outline_light                  "$SROM_OUTL"
-    srom_fw srom270_fw_outline_var_l    color/system_outline_variant_light          "$SROM_OUTL"
+    srom_fw srom300_fw_primary_l        color/system_primary_light                   "$SROM_P"
+    srom_fw srom300_fw_on_primary_l     color/system_on_primary_light               0xFFFFFFFF
+    srom_fw srom300_fw_pcont_l          color/system_primary_container_light        "$SROM_CHL"
+    srom_fw srom300_fw_on_pcont_l       color/system_on_primary_container_light     "$SROM_ONL"
+    srom_fw srom300_fw_secondary_l      color/system_secondary_light                "$SROM_S"
+    srom_fw srom300_fw_scont_l          color/system_secondary_container_light      "$SROM_CLL"
+    srom_fw srom300_fw_on_scont_l       color/system_on_secondary_container_light   "$SROM_ONL"
+    srom_fw srom300_fw_tertiary_l       color/system_tertiary_light                 "$SROM_T"
+    srom_fw srom300_fw_tcont_l          color/system_tertiary_container_light       "$SROM_CLL"
+    srom_fw srom300_fw_on_tcont_l       color/system_on_tertiary_container_light    "$SROM_ONL"
+    srom_fw srom300_fw_bg_l             color/system_background_light               "$SROM_BGL"
+    srom_fw srom300_fw_surface_l        color/system_surface_light                  "$SROM_SURL"
+    srom_fw srom300_fw_sbright_l        color/system_surface_bright_light           0xFFFFFFFF
+    srom_fw srom300_fw_sdim_l           color/system_surface_dim_light              "$SROM_CLL"
+    srom_fw srom300_fw_sclowest_l       color/system_surface_container_lowest_light 0xFFFFFFFF
+    srom_fw srom300_fw_sclow_l          color/system_surface_container_low_light    "$SROM_CLL"
+    srom_fw srom300_fw_sc_l             color/system_surface_container_light        "$SROM_CLL"
+    srom_fw srom300_fw_schigh_l         color/system_surface_container_high_light   "$SROM_CHL"
+    srom_fw srom300_fw_schighest_l      color/system_surface_container_highest_light "$SROM_CHL"
+    srom_fw srom300_fw_svariant_l       color/system_surface_variant_light          "$SROM_CLL"
+    srom_fw srom300_fw_on_surface_l     color/system_on_surface_light               "$SROM_ONL"
+    srom_fw srom300_fw_on_bg_l          color/system_on_background_light            "$SROM_ONL"
+    srom_fw srom300_fw_on_svar_l        color/system_on_surface_variant_light       "$SROM_OVL"
+    srom_fw srom300_fw_outline_l        color/system_outline_light                  "$SROM_OUTL"
+    srom_fw srom300_fw_outline_var_l    color/system_outline_variant_light          "$SROM_OUTL"
 
     # Dark scheme
-    srom_fw srom270_fw_primary_d        color/system_primary_dark                   "$SROM_PD"
-    srom_fw srom270_fw_on_primary_d     color/system_on_primary_dark                "$SROM_OPD"
-    srom_fw srom270_fw_pcont_d          color/system_primary_container_dark         "$SROM_CHD"
-    srom_fw srom270_fw_on_pcont_d       color/system_on_primary_container_dark      "$SROM_OND"
-    srom_fw srom270_fw_secondary_d      color/system_secondary_dark                 "$SROM_SD"
-    srom_fw srom270_fw_scont_d          color/system_secondary_container_dark       "$SROM_CLD"
-    srom_fw srom270_fw_on_scont_d       color/system_on_secondary_container_dark    "$SROM_OND"
-    srom_fw srom270_fw_tertiary_d       color/system_tertiary_dark                  "$SROM_TD"
-    srom_fw srom270_fw_tcont_d          color/system_tertiary_container_dark        "$SROM_CLD"
-    srom_fw srom270_fw_on_tcont_d       color/system_on_tertiary_container_dark     "$SROM_OND"
-    srom_fw srom270_fw_bg_d             color/system_background_dark                "$SROM_BGD"
-    srom_fw srom270_fw_surface_d        color/system_surface_dark                   "$SROM_SURD"
-    srom_fw srom270_fw_sbright_d        color/system_surface_bright_dark            "$SROM_CHD"
-    srom_fw srom270_fw_sdim_d           color/system_surface_dim_dark               "$SROM_BGD"
-    srom_fw srom270_fw_sclowest_d       color/system_surface_container_lowest_dark  "$SROM_BGD"
-    srom_fw srom270_fw_sclow_d          color/system_surface_container_low_dark     "$SROM_CLD"
-    srom_fw srom270_fw_sc_d             color/system_surface_container_dark         "$SROM_CLD"
-    srom_fw srom270_fw_schigh_d         color/system_surface_container_high_dark    "$SROM_CHD"
-    srom_fw srom270_fw_schighest_d      color/system_surface_container_highest_dark "$SROM_CHD"
-    srom_fw srom270_fw_svariant_d       color/system_surface_variant_dark           "$SROM_CHD"
-    srom_fw srom270_fw_on_surface_d     color/system_on_surface_dark                "$SROM_OND"
-    srom_fw srom270_fw_on_bg_d          color/system_on_background_dark             "$SROM_OND"
-    srom_fw srom270_fw_on_svar_d        color/system_on_surface_variant_dark        "$SROM_OVD"
-    srom_fw srom270_fw_outline_d        color/system_outline_dark                   "$SROM_OVD"
-    srom_fw srom270_fw_outline_var_d    color/system_outline_variant_dark           "$SROM_OUTD"
+    srom_fw srom300_fw_primary_d        color/system_primary_dark                   "$SROM_PD"
+    srom_fw srom300_fw_on_primary_d     color/system_on_primary_dark                "$SROM_OPD"
+    srom_fw srom300_fw_pcont_d          color/system_primary_container_dark         "$SROM_CHD"
+    srom_fw srom300_fw_on_pcont_d       color/system_on_primary_container_dark      "$SROM_OND"
+    srom_fw srom300_fw_secondary_d      color/system_secondary_dark                 "$SROM_SD"
+    srom_fw srom300_fw_scont_d          color/system_secondary_container_dark       "$SROM_CLD"
+    srom_fw srom300_fw_on_scont_d       color/system_on_secondary_container_dark    "$SROM_OND"
+    srom_fw srom300_fw_tertiary_d       color/system_tertiary_dark                  "$SROM_TD"
+    srom_fw srom300_fw_tcont_d          color/system_tertiary_container_dark        "$SROM_CLD"
+    srom_fw srom300_fw_on_tcont_d       color/system_on_tertiary_container_dark     "$SROM_OND"
+    srom_fw srom300_fw_bg_d             color/system_background_dark                "$SROM_BGD"
+    srom_fw srom300_fw_surface_d        color/system_surface_dark                   "$SROM_SURD"
+    srom_fw srom300_fw_sbright_d        color/system_surface_bright_dark            "$SROM_CHD"
+    srom_fw srom300_fw_sdim_d           color/system_surface_dim_dark               "$SROM_BGD"
+    srom_fw srom300_fw_sclowest_d       color/system_surface_container_lowest_dark  "$SROM_BGD"
+    srom_fw srom300_fw_sclow_d          color/system_surface_container_low_dark     "$SROM_CLD"
+    srom_fw srom300_fw_sc_d             color/system_surface_container_dark         "$SROM_CLD"
+    srom_fw srom300_fw_schigh_d         color/system_surface_container_high_dark    "$SROM_CHD"
+    srom_fw srom300_fw_schighest_d      color/system_surface_container_highest_dark "$SROM_CHD"
+    srom_fw srom300_fw_svariant_d       color/system_surface_variant_dark           "$SROM_CHD"
+    srom_fw srom300_fw_on_surface_d     color/system_on_surface_dark                "$SROM_OND"
+    srom_fw srom300_fw_on_bg_d          color/system_on_background_dark             "$SROM_OND"
+    srom_fw srom300_fw_on_svar_d        color/system_on_surface_variant_dark        "$SROM_OVD"
+    srom_fw srom300_fw_outline_d        color/system_outline_dark                   "$SROM_OVD"
+    srom_fw srom300_fw_outline_var_d    color/system_outline_variant_dark           "$SROM_OUTD"
 }
 
 # --- SystemUI shade/surface accents --------------------------------------
@@ -785,13 +991,12 @@ srom_pack_systemui() {
         return 0
     fi
     srom_log "-- pack: SystemUI surfaces (Liquid Glass Pro)"
-    srom_sysui srom270_sysui_shade      color/shade_scrim_background_dark         0xE60E1520
-    srom_sysui srom270_sysui_glass      color/disconnected_network_primary_color  "$SROM_GLSL"
-    srom_sysui srom270_sysui_glass2     color/connected_network_primary_color     "$SROM_GLS2L"
-    srom_sysui srom270_sysui_island_bg  color/connected_network_primary_color     "$SROM_ISLAND_BG"
+    srom_sysui srom300_sysui_shade      color/shade_scrim_background_dark         0xE60E1520
+    srom_sysui srom300_sysui_glass      color/disconnected_network_primary_color  "$SROM_GLSL"
+    srom_sysui srom300_sysui_glass2     color/connected_network_primary_color     "$SROM_GLS2L"
 }
 
-# --- Dynamic Island-inspired notifications ---------------------------------
+# --- Dynamic Island-inspired notification tints ----------------------------
 srom_pack_dynamic_island() {
     srom_pack_prepare
     if srom_pack_disabled dynamic_island; then
@@ -799,14 +1004,12 @@ srom_pack_dynamic_island() {
         srom_log "pack dynamic_island disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Dynamic Island notifications (Liquid Glass Pro)"
+    srom_log "-- pack: Dynamic Island-inspired notification tints"
     # Island pill background (dark mode)
-    srom_sysui srom270_island_bg      color/notification_state_color_dark       "$SROM_ISLAND_BG_D"
-    srom_sysui srom270_island_ripple  color/notification_ripple_tinted_color    0x330A84FF
-    srom_sysui srom270_island_accent  color/notification_focus_overlay_color    0x1F0A84FF
-    # Live activity card
-    srom_sysui srom270_live_bg        color/notification_state_color_dark       "$SROM_LIVE_BG_D"
-    srom_sysui srom270_live_accent    color/bouncer_password_focus_color        "$SROM_P"
+    srom_sysui srom300_island_bg      color/notification_state_color_dark       "$SROM_ISLAND_BG_D"
+    srom_sysui srom300_island_ripple  color/notification_ripple_tinted_color    0x330A84FF
+    srom_sysui srom300_island_accent  color/notification_focus_overlay_color    0x1F0A84FF
+    # Live-activity surface tint
 }
 
 # --- Floating glass panels -------------------------------------------------
@@ -817,11 +1020,11 @@ srom_pack_floating_panels() {
         srom_log "pack floating_panels disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Floating glass panels (Liquid Glass Pro)"
-    srom_sysui srom270_float_bg       color/qs_dialog_btn_filled_background     "$SROM_GLSL"
-    srom_sysui srom270_float_bg2      color/qs_dialog_btn_filled_large_background "$SROM_GLS2L"
-    srom_sysui srom270_float_border   color/qs_dialog_btn_outline               "$SROM_GDL"
-    srom_sysui srom270_float_ripple   color/qs_tile_ripple_color                0x330A84FF
+    srom_log "-- pack: floating panel tints"
+    srom_sysui srom300_float_bg       color/qs_dialog_btn_filled_background     "$SROM_GLSL"
+    srom_sysui srom300_float_bg2      color/qs_dialog_btn_filled_large_background "$SROM_GLS2L"
+    srom_sysui srom300_float_border   color/qs_dialog_btn_outline               "$SROM_GDL"
+    srom_sysui srom300_float_ripple   color/qs_tile_ripple_color                0x330A84FF
 }
 
 # --- Immersive lock screen -------------------------------------------------
@@ -833,14 +1036,13 @@ srom_pack_lockscreen() {
         return 0
     fi
     srom_log "-- pack: lock screen (Immersive Liquid Glass Pro)"
-    srom_sysui srom270_lock_shadow       color/keyguard_shadow_color                            0x66000000
-    srom_sysui srom270_lock_uswitch      color/keyguard_user_switcher_background_gradient_color 0xB30E1520
-    srom_sysui srom270_lock_bouncer      color/bouncer_password_focus_color                     "$SROM_P"
-    srom_sysui srom270_lock_avatar       color/kg_user_switcher_avatar_icon_color               0xFFF2F7FF
-    srom_sysui srom270_lock_bg           color/kg_user_switcher_rounded_background_color        "$SROM_GLSL"
-    srom_sysui srom270_lock_clock        color/clock_default_large                         0xFFFFFFFF
-    srom_sysui srom270_lock_date         color/clock_default_small                         0xFFB9C7D9
-    srom_sysui srom270_lock_media_bg     color/media_player_solid_button_bg                 "$SROM_GLSL"
+    srom_sysui srom300_lock_shadow       color/keyguard_shadow_color                            0x66000000
+    srom_sysui srom300_lock_uswitch      color/keyguard_user_switcher_background_gradient_color 0xB30E1520
+    srom_sysui srom300_lock_bouncer      color/bouncer_password_focus_color                     "$SROM_P"
+    srom_sysui srom300_lock_avatar       color/kg_user_switcher_avatar_icon_color               0xFFF2F7FF
+    srom_sysui srom300_lock_bg           color/kg_user_switcher_rounded_background_color        "$SROM_GLSL"
+    srom_sysui srom300_lock_clock        color/clock_default_large                         0xFFFFFFFF
+    srom_sysui srom300_lock_media_bg     color/media_player_solid_button_bg                 "$SROM_GLSL"
 }
 
 # --- Glass Control Center --------------------------------------------------
@@ -852,13 +1054,10 @@ srom_pack_controlcenter() {
         return 0
     fi
     srom_log "-- pack: Control Center (Glass Pro)"
-    srom_sysui srom270_cc_ripple      color/qs_tile_ripple_color                    0x330A84FF
-    srom_sysui srom270_cc_bg          color/qs_dialog_btn_filled_background         "$SROM_GLSL"
-    srom_sysui srom270_cc_bg2         color/qs_dialog_btn_filled_large_background   "$SROM_GLS2L"
-    srom_sysui srom270_cc_btn_text    color/qs_dialog_btn_filled_text_color         "$SROM_ONL"
-    srom_sysui srom270_cc_btn_outline color/qs_dialog_btn_outline_text              "$SROM_OVL"
-    srom_sysui srom270_cc_header      color/combined_qs_header                      "$SROM_GLSL"
-    srom_sysui srom270_cc_footer      color/qs_footer_impl                          "$SROM_GLS2L"
+    srom_sysui srom300_cc_btn_text    color/qs_dialog_btn_filled_text_color         "$SROM_ONL"
+    srom_sysui srom300_cc_btn_outline color/qs_dialog_btn_outline_text              "$SROM_OVL"
+    srom_sysui srom300_cc_header      color/combined_qs_header                      "$SROM_GLSL"
+    srom_sysui srom300_cc_footer      color/qs_footer_impl                          "$SROM_GLS2L"
 }
 
 # --- Status bar ------------------------------------------------------------
@@ -870,13 +1069,12 @@ srom_pack_statusbar() {
         return 0
     fi
     srom_log "-- pack: status bar (Liquid Glass Pro)"
-    srom_sysui srom270_sb_speed       color/status_bar_network_speed_color          "$SROM_P"
-    srom_sysui srom270_sb_glass       color/connected_network_primary_color         "$SROM_GLSL"
-    srom_sysui srom270_sb_clock       color/clock_default_small                     0xFFFFFFFF
-    srom_sysui srom270_sb_battery     color/bv_status_bar_battery                   0xFFFFFFFF
+    srom_sysui srom300_sb_speed       color/status_bar_network_speed_color          "$SROM_P"
+    srom_sysui srom300_sb_clock       color/clock_default_small                     0xFFFFFFFF
+    srom_sysui srom300_sb_battery     color/bv_status_bar_battery                   0xFFFFFFFF
 }
 
-# --- Live activity cards ---------------------------------------------------
+# --- Live-activity surface tints -------------------------------------------
 srom_pack_live_activities() {
     srom_pack_prepare
     if srom_pack_disabled live_activities; then
@@ -884,14 +1082,12 @@ srom_pack_live_activities() {
         srom_log "pack live_activities disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Live activity cards (Liquid Glass Pro)"
-    srom_sysui srom270_live_card_bg   color/notification_state_color_dark       "$SROM_LIVE_BG_D"
-    srom_sysui srom270_live_accent    color/bouncer_password_focus_color        "$SROM_P"
-    srom_sysui srom270_live_progress  color/batterymeter_plus_color             "$SROM_P"
-    srom_sysui srom270_live_bg        color/notification_state_color_dark       "$SROM_LIVE_BG_D"
+    srom_log "-- pack: live-activity surface tints"
+    srom_sysui srom300_live_card_bg   color/notification_state_color_dark       "$SROM_ISLAND_BG_D"
+    srom_sysui srom300_live_accent    color/bouncer_password_focus_color        "$SROM_P"
 }
 
-# --- Charging animations ---------------------------------------------------
+# --- Charging indicator tints ----------------------------------------------
 srom_pack_charging() {
     srom_pack_prepare
     if srom_pack_disabled charging; then
@@ -899,15 +1095,13 @@ srom_pack_charging() {
         srom_log "pack charging disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Charging animations (Liquid Glass Pro)"
-    srom_sysui srom270_charge_bg      color/battery_status_chip               "$SROM_GLSL"
-    srom_sysui srom270_charge_bolt    color/batterymeter_bolt_color           "$SROM_CHARGING_GLOW"
-    srom_sysui srom270_charge_plus    color/batterymeter_plus_color           "$SROM_CHARGING_GLOW"
-    srom_sysui srom270_charge_glow    color/connected_network_primary_color   "$SROM_CHARGING_GLOW_D"
-    srom_sysui srom270_charge_bg2     color/battery_status_chip               "$SROM_GLS2L"
+    srom_log "-- pack: charging indicator tints"
+    srom_sysui srom300_charge_bg      color/battery_status_chip               "$SROM_GLSL"
+    srom_sysui srom300_charge_bolt    color/batterymeter_bolt_color           "$SROM_CHARGING_GLOW"
+    srom_sysui srom300_charge_plus    color/batterymeter_plus_color           "$SROM_CHARGING_GLOW"
 }
 
-# --- Edge lighting ---------------------------------------------------------
+# --- Edge tint -------------------------------------------------------------
 srom_pack_edge_lighting() {
     srom_pack_prepare
     if srom_pack_disabled edge_lighting; then
@@ -915,14 +1109,11 @@ srom_pack_edge_lighting() {
         srom_log "pack edge_lighting disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Edge lighting (Liquid Glass Pro)"
-    srom_sysui srom270_edge_color     color/connected_network_primary_color   "$SROM_EDGE_LIGHT"
-    srom_sysui srom270_edge_color_d   color/disconnected_network_primary_color "$SROM_EDGE_LIGHT_D"
-    srom_sysui srom270_edge_bg        color/shade_disabled                    "$SROM_SCL"
-    srom_sysui srom270_edge_border    color/shade_disabled                    "$SROM_GDL"
+    srom_log "-- pack: edge tint"
+    srom_sysui srom300_edge_bg        color/shade_disabled                    "$SROM_SCL"
 }
 
-# --- Premium volume HUD ----------------------------------------------------
+# --- Volume panel tints ----------------------------------------------------
 srom_pack_volume() {
     srom_pack_prepare
     if srom_pack_disabled volume; then
@@ -930,14 +1121,13 @@ srom_pack_volume() {
         srom_log "pack volume disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Volume HUD (Premium Liquid Glass Pro)"
-    srom_sysui srom270_vol_bg         color/volume_dialog_background_color             "$SROM_GLSL"
-    srom_sysui srom270_vol_bgblur     color/volume_dialog_background_color_above_blur  "$SROM_GLS2L"
-    srom_sysui srom270_vol_slider     color/brightness_slider_overlay_color            "$SROM_SLIDER_L"
-    srom_sysui srom270_vol_track      color/brightness_slider_track                    "$SROM_GLS2L"
-    srom_sysui srom270_vol_thumb      color/brightness_slider_overlay_color            "$SROM_SLIDER_L"
-    srom_sysui srom270_vol_media_bg   color/media_player_solid_button_bg               "$SROM_GLSL"
-    srom_sysui srom270_vol_icon       color/media_player_outline_button_bg             "$SROM_OVL"
+    srom_log "-- pack: volume panel tints"
+    srom_sysui srom300_vol_bg         color/volume_dialog_background_color             "$SROM_GLSL"
+    srom_sysui srom300_vol_bgblur     color/volume_dialog_background_color_above_blur  "$SROM_GLS2L"
+    srom_sysui srom300_vol_slider     color/brightness_slider_overlay_color            "$SROM_SLIDER_L"
+    srom_sysui srom300_vol_track      color/brightness_slider_track                    "$SROM_GLS2L"
+    srom_sysui srom300_vol_media_bg   color/media_player_solid_button_bg               "$SROM_GLSL"
+    srom_sysui srom300_vol_icon       color/media_player_outline_button_bg             "$SROM_OVL"
 }
 
 # --- Power menu ------------------------------------------------------------
@@ -949,10 +1139,10 @@ srom_pack_power() {
         return 0
     fi
     srom_log "-- pack: Power menu (Liquid Glass Pro)"
-    srom_sysui srom270_pwr_grid       color/global_actions_grid_background    "$SROM_GLSL"
-    srom_sysui srom270_pwr_lite       color/global_actions_lite_background    "$SROM_GLS2L"
-    srom_sysui srom270_pwr_text       color/global_actions_shutdown_ui_text   0xFFF2F7FF
-    srom_sysui srom270_pwr_item       color/global_actions_power_item         "$SROM_GLSL"
+    srom_sysui srom300_pwr_grid       color/global_actions_grid_background    "$SROM_GLSL"
+    srom_sysui srom300_pwr_lite       color/global_actions_lite_background    "$SROM_GLS2L"
+    srom_sysui srom300_pwr_text       color/global_actions_shutdown_ui_text   0xFFF2F7FF
+    srom_sysui srom300_pwr_item       color/global_actions_power_item         "$SROM_GLSL"
 }
 
 # --- Battery ---------------------------------------------------------------
@@ -964,9 +1154,7 @@ srom_pack_battery() {
         return 0
     fi
     srom_log "-- pack: Battery (Liquid Glass Pro)"
-    srom_sysui srom270_bat_saver      color/batterymeter_saver_color          "$SROM_OK"
-    srom_sysui srom270_bat_charging   color/batterymeter_plus_color           "$SROM_CHARGING_GLOW"
-    srom_sysui srom270_bat_critical   color/batterymeter_bolt_color           "$SROM_CRIT"
+    srom_sysui srom300_bat_saver      color/batterymeter_saver_color          "$SROM_OK"
 }
 
 # --- Brightness ------------------------------------------------------------
@@ -978,9 +1166,8 @@ srom_pack_brightness() {
         return 0
     fi
     srom_log "-- pack: Brightness slider (Liquid Glass Pro)"
-    srom_sysui srom270_bri_overlay    color/brightness_slider_overlay_color      "$SROM_SLIDER_L"
-    srom_sysui srom270_bri_track      color/brightness_slider_track              "$SROM_GLS2L"
-    srom_sysui srom270_bri_slider     color/brightness_slider_overlay_color      "$SROM_SLIDER_L"
+    srom_sysui srom300_bri_overlay    color/brightness_slider_overlay_color      "$SROM_SLIDER_L"
+    srom_sysui srom300_bri_track      color/brightness_slider_track              "$SROM_GLS2L"
 }
 
 # --- Navigation bar --------------------------------------------------------
@@ -992,11 +1179,9 @@ srom_pack_navbar() {
         return 0
     fi
     srom_log "-- pack: Navigation bar (Customizable Liquid Glass Pro)"
-    srom_sysui srom270_nav_handle_dark   color/navigation_bar_home_handle_dark_color   "$SROM_GLSL"
-    srom_sysui srom270_nav_handle_light  color/navigation_bar_home_handle_light_color  "$SROM_GLSL"
-    srom_sysui srom270_nav_bar_bg        color/navigation_bar_home_handle_dark_color   "$SROM_GLS2L"
-    srom_sysui srom270_nav_gesture       color/navigation_bar_home_handle_dark_color   "$SROM_GLSL"
-    srom_sysui_int srom270_nav_height    dim/navigation_bar_height                  72
+    srom_sysui srom300_nav_handle_dark   color/navigation_bar_home_handle_dark_color   "$SROM_GLSL"
+    srom_sysui srom300_nav_handle_light  color/navigation_bar_home_handle_light_color  "$SROM_GLSL"
+    srom_fw_dim    srom300_nav_height    dimen/navigation_bar_height               72
 }
 
 # --- System dialogs / credential UI ----------------------------------------
@@ -1008,14 +1193,14 @@ srom_pack_dialogs() {
         return 0
     fi
     srom_log "-- pack: System dialogs (Liquid Glass Pro)"
-    srom_sysui srom270_dlg_accent_l   color/sud_color_accent_light                        "$SROM_P"
-    srom_sysui srom270_dlg_accent_d   color/sud_color_accent_dark                         "$SROM_PD"
-    srom_sysui srom270_dlg_bg_l       color/sud_glif_background_color_light               "$SROM_GLSL"
-    srom_sysui srom270_dlg_bg_d       color/sud_glif_background_color_dark                "$SROM_GLSD"
-    srom_sysui srom270_dlg_v3bg_l     color/sud_glif_v3_dialog_background_color_light     "$SROM_GLSL"
-    srom_sysui srom270_dlg_v3bg_d     color/sud_glif_v3_dialog_background_color_dark      "$SROM_GLSD"
-    srom_sysui srom270_dlg_win_l      color/sud_glif_window_bg_light_color                "$SROM_GLSL"
-    srom_sysui srom270_dlg_win_d      color/sud_glif_window_bg_dark_color                 "$SROM_GLSD"
+    srom_sysui srom300_dlg_accent_l   color/sud_color_accent_light                        "$SROM_P"
+    srom_sysui srom300_dlg_accent_d   color/sud_color_accent_dark                         "$SROM_PD"
+    srom_sysui srom300_dlg_bg_l       color/sud_glif_background_color_light               "$SROM_GLSL"
+    srom_sysui srom300_dlg_bg_d       color/sud_glif_background_color_dark                "$SROM_GLSD"
+    srom_sysui srom300_dlg_v3bg_l     color/sud_glif_v3_dialog_background_color_light     "$SROM_GLSL"
+    srom_sysui srom300_dlg_v3bg_d     color/sud_glif_v3_dialog_background_color_dark      "$SROM_GLSD"
+    srom_sysui srom300_dlg_win_l      color/sud_glif_window_bg_light_color                "$SROM_GLSL"
+    srom_sysui srom300_dlg_win_d      color/sud_glif_window_bg_dark_color                 "$SROM_GLSD"
 }
 
 # --- Dimension overlays: corner radii for rounded panels -------------------
@@ -1027,17 +1212,17 @@ srom_pack_dimensions() {
         return 0
     fi
     srom_log "-- pack: Dimensions (Rounded corners, Liquid Glass Pro)"
-    srom_sysui_int srom270_dim_notif_corner     dim/notification_card_corner_radius       28
-    srom_sysui_int srom270_dim_qs_corner        dim/quick_settings_tile_corner_radius     24
-    srom_sysui_int srom270_dim_dialog_corner    dim/dialog_corner_radius                  24
-    srom_sysui_int srom270_dim_lock_corner      dim/lockscreen_medialayout_corner_radius  28
-    srom_sysui_int srom270_dim_island_corner    dim/notification_card_corner_radius       32
-    srom_sysui_int srom270_dim_cc_corner        dim/quick_settings_tile_corner_radius     28
-    srom_sysui_int srom270_dim_vol_corner       dim/volume_dialog_corner_radius           24
+    # Resource names/packages verified against LXX521 SW_V13 (SDK 35).
+    # `cmd overlay lookup` accepts the full `dimen/` type name, not `dim/`.
+    srom_sysui_dim srom300_dim_notif_corner     dimen/notification_corner_radius          28
+    srom_sysui_dim srom300_dim_qs_corner        dimen/qs_corner_radius                    24
+    srom_fw_dim    srom300_dim_dialog_corner    dimen/dialog_corner_radius                24
+    srom_sysui_dim srom300_dim_vol_corner       dimen/volume_dialog_slider_corner_radius  24
 }
 
 # ALL-IN-ONE convenience entry point.
 srom_pack_all() {
+    srom_overlay_cache_init
     srom_pack_palette
     srom_pack_systemui
     srom_pack_dynamic_island
@@ -1052,8 +1237,6 @@ srom_pack_all() {
     srom_pack_navbar
     srom_pack_dialogs
     srom_pack_dimensions
-    srom_pack_dynamic_island
-    srom_pack_floating_panels
     srom_pack_live_activities
     srom_pack_charging
     srom_pack_edge_lighting

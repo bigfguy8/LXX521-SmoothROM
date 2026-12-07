@@ -17,8 +17,11 @@ case "$1" in
     for f in "$S"/ov/*; do
       [ -f "$f" ] || continue
       n=${f##*/}
-      if [ -f "$S/enabled/$n" ]; then printf '[x] com.android.shell:%s\n' "$n"
-      else printf '[ ] com.android.shell:%s\n' "$n"; fi
+      id=""
+      IFS='|' read -r _p _r _v _t id < "$f" 2>/dev/null || :
+      [ -n "$id" ] || id="com.android.shell:$n"
+      if [ -f "$S/enabled/$n" ]; then printf '[x] %s\n' "$id"
+      else printf '%s %s\n' '---' "$id"; fi
     done
     exit 0 ;;
   lookup)
@@ -31,9 +34,16 @@ case "$1" in
     for f in "$S"/ov/*; do
       [ -f "$f" ] || continue
       n=${f##*/}
-      IFS='|' read -r p r v e < "$f"
+      IFS='|' read -r p r v t id < "$f"
       if [ "$p" = "$pkg" ] && [ "$r" = "$res" ] && [ -f "$S/enabled/$n" ]; then
-        printf '%s\n' "$v"; exit 0
+        if [ "$t" = "0x05" ] || [ "$t" = "5" ]; then
+          num=$((v))
+          dp=$(( (num >> 8) & 0xffffff ))
+          printf '%s.0dip\n' "$dp"
+        else
+          printf '%s\n' "$v"
+        fi
+        exit 0
       fi
     done
     line=$(grep -F "$pkg:$res=" "$S/base" 2>/dev/null | head -n1)
@@ -49,25 +59,34 @@ case "$1" in
         *) break ;;
       esac
     done
-    res=$1; val=$3
+    res=$1; type=$2; val=$3
     mkdir -p "$S/enabled"
-    printf '%s|%s|%s|0\n' "$pkg" "${res#*:}" "$val" > "$S/ov/$name"
+    printf '%s|%s|%s|%s|%s\n' "$pkg" "${res#*:}" "$val" "$type" \
+        "com.android.shell:$name" > "$S/ov/$name"
     exit 0 ;;
   enable|disable)
     op=$1; shift
-    n=""
+    id=""
     for a in "$@"; do
       case "$a" in
         --user|0) ;;
-        *) n=${a#com.android.shell:} ;;
+        *) id=$a ;;
       esac
     done
     mkdir -p "$S/enabled"
-    if [ "$op" = "enable" ]; then
-      [ -f "$S/ov/$n" ] && : > "$S/enabled/$n"
-    else
-      rm -f "$S/enabled/$n"
-    fi
+    for f in "$S"/ov/*; do
+      [ -f "$f" ] || continue
+      rid=""
+      IFS='|' read -r _p _r _v _t rid < "$f" 2>/dev/null || :
+      [ -n "$rid" ] || rid="com.android.shell:${f##*/}"
+      [ "$rid" = "$id" ] || continue
+      n=${f##*/}
+      if [ "$op" = "enable" ]; then
+        : > "$S/enabled/$n"
+      else
+        rm -f "$S/enabled/$n"
+      fi
+    done
     exit 0 ;;
 esac
 exit 1
@@ -95,7 +114,7 @@ MOCK
     cat > "$BIN/getprop" <<'MOCK'
 #!/bin/sh
 case "$1" in
-  ro.build.version.sdk) echo 35 ;;
+  ro.build.version.sdk) echo "${MOCK_SDK:-35}" ;;
   sys.boot_completed) echo 1 ;;
   *) echo "" ;;
 esac
@@ -111,7 +130,13 @@ MOCK
 exit 0
 MOCK
 
-    chmod 0755 "$BIN"/cmd "$BIN"/settings "$BIN"/getprop "$BIN"/am "$BIN"/dumpsys
+    # Never let a host test kill a real SystemUI process.
+    cat > "$BIN/pidof" <<'MOCK'
+#!/bin/sh
+exit 1
+MOCK
+
+    chmod 0755 "$BIN"/cmd "$BIN"/settings "$BIN"/getprop "$BIN"/am "$BIN"/dumpsys "$BIN"/pidof
     [ -f "$STATE/settings" ] || : > "$STATE/settings"
     [ -f "$STATE/base" ] || : > "$STATE/base"
     export PATH="$BIN:$PATH"
@@ -122,7 +147,7 @@ seed_base_resources() {
     ROOT=$1
     STATE=$2
     awk '
-    /^[[:space:]]*srom_sysui[[:space:]]/ { print "com.android.systemui:" $3 }
-    /^[[:space:]]*srom_fw[[:space:]]/    { print "android:" $3 }
+    /^[[:space:]]*srom_sysui(_int|_dim)?[[:space:]]/ { print "com.android.systemui:" $3 }
+    /^[[:space:]]*srom_fw(_int|_dim)?[[:space:]]/    { print "android:" $3 }
     ' "$ROOT/lib/srom_lib.sh" | sort -u | sed 's/$/=0xffffffff/' > "$STATE/base"
 }

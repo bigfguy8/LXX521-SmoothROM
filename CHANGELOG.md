@@ -3,64 +3,79 @@
 All notable changes to SmoothROM LXX521 are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
-Versioning follows [SemVer](https://semver.org/) (major.minor.patch), but release tags use `v{major}.{minor}` (e.g., v3.0).
+Versioning follows [SemVer](https://semver.org/) (`major.minor.patch`), and
+release tags use the same form (e.g., `v3.0.0`).
 
-## [Unreleased]
-
-### Added
-- Centralized `VERSION` file as single source of truth for version number
-- `scripts/module.prop` for KernelSU module metadata (id, version, description, min/max KernelSU)
-- `build.sh` — automated build script reading VERSION, generating module ZIP with proper naming
-- `verify_flash.sh` — pre-flash SHA-256 verification script with colored output
-- GitHub Actions CI/CD (`.github/workflows/build.yml`) — automated builds on tag push, release creation
-- GitHub Actions lint/test (`.github/workflows/lint.yml`) — ShellCheck on all shell scripts, build verification
-- `CHANGELOG.md` — this file
-
-### Changed
-- `scripts/service.sh` now reads version from `VERSION` file at runtime
-- Consolidated `gaming_mode.sh` and `gaming_mode_toggle.sh` into single `gaming_mode.sh` with subcommands (on/off/toggle/status)
-- Build script appends new artifact checksum to `SHA256SUMS.txt`
-- Updated `README.md` with build instructions and repo layout
-- Updated `.gitignore` to exclude build artifacts (`out/`, `*.sha256`)
-
-### Fixed
-- Removed duplicate code in gaming mode scripts (thermal trip points, cpu_boost settings)
-
-## [3.0.0] — 2026-12-06 — "Fresh Start"
+## [3.0.0] — 2026-12-07 — "Fresh Start"
 
 ### Added
-- Clean architecture — no legacy v2.x baggage
-- Modular KernelSU modules (9 independent ZIPs)
-- Core tuning: CPU, GPU, RAM, thermal, battery, gaming, debloat, network, privacy
-- Visual theming: 6 wallpapers, 5 tones, boot animation
+- Single ALL-IN-ONE KernelSU module (`smoothrom300-allinone`)
+- 108 overlay definitions (103 colour tints and 5 dimension overrides)
+  targeting 103 distinct framework and SystemUI resources; 101 resolve on
+  LXX521 SW_V13 and 7 absent colour targets are skipped
+- Eight selectable styles: `ios`, `crystal`, `frosted`, `neon`, `aqua`,
+  `minimal`, `aurora`, `sunrise`
+- SystemUI color tints for notification surfaces, lock screen, Control Center,
+  volume HUD, power menu, navigation, dialogs, and battery/charging indicators.
+  These are recolors, not new SystemUI features or animations
+- Five `TYPE_DIMENSION` overrides: navigation-bar height and notification,
+  Quick Settings, dialog, and volume-slider corner radii
+- 6 wallpapers, 5 tones, and a boot animation (720×1600, 36 frames, 12 fps)
 - Opt-in gestures via `/data/adb/smoothrom/gestures.conf`
-- Per-module opt-out via `/data/adb/smoothrom/disabled.conf`
-- Systemless: no `/system`, `/vendor`, `/product` writes, EROFS safe
+- Per-pack opt-out via `/data/adb/smoothrom/disabled.conf`
+- Dynamic-palette state recording and restoration on uninstall/palette opt-out
+- Systemless operation: no `/system`, `/vendor`, or `/product` writes
+- `make lint`, `make build`, `make test`, `make sums`, `make check`,
+  `make verify-release`, `make reproducibility-check`, and `make release`
+- Deterministic Python ZIP builder with sorted entries, fixed timestamps, and
+  normalized modes
+- CI lint/build/test artifact verification and a tag/manual release workflow
+  with an expected-SHA-256 gate
 
 ### Changed
-- Major version bump to 3.0.0 — clean architecture, no v2.x legacy
-- Module ID: `smoothrom-lxx521-v3` (was `smoothrom-lxx521`)
+- Major version bump to 3.0.0
+- Module ID: `smoothrom300-allinone` (was `smoothrom250-allinone`); the
+  installer removes superseded v2.4.x through v2.9.x module IDs
 - Version scheme: `v3.0.0` / `versionCode=3000`
-- Removed all v2.x legacy modules (`srom240_*`, `ios_glass_*`, `sysui_glass_*`)
-- Removed all Phase 2 RRO GitHub Actions workflows
-- Simplified to 2 workflows: `build.yml` + `lint.yml`
+- Single release artifact: `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip`
+- Installer now requires Android 15 (SDK 35); Android 16 remains best-effort
+- `build.sh` is now a compatibility wrapper around `make build`
+- README and release notes describe the single-module layout and distinguish
+  color tints from new features
 
 ### Removed
-- All v2.x Liquid Glass themes (ios, crystal, frosted, neon, aqua, minimal, aurora)
-- All v2.x Liquid Glass overlays (76 colour overlays)
-- All Phase 2 RRO APK workflows
-- All v2.5.0 Liquid Glass workflows
+- Split v2.x module IDs and their build/release assumptions
+- The stale `full_features` build path
+- Phase 2 RRO APK workflows
 
 ### Fixed
-- Clean architecture — no v2.x legacy code
-- Clean module IDs — no conflicts with v2.x modules
-- Clean workflows — only `build.yml` and `lint.yml` remain
+- Restored palette variables that had been commented out, which would have
+  fabricated overlays with empty values
+- Removed duplicate overlay names and conflicting shared-resource values
+- Added `smoothrom250-*`, `smoothrom280-*`, and `smoothrom290-*` to the
+  installer migration list, and adopted orphaned v2.8/v2.9 gesture backups
+- Added the missing v3.0.0 boot animation asset
+- Made `make lint` fail on ShellCheck warnings
+- Removed the broken `init_boot` download from the release workflow
+- Scoped the source secret scan to shipped files
+- Fabricated the five dimension resources as `TYPE_DIMENSION` (`0x05`) with
+  correctly encoded dp values instead of `TYPE_STRING` (`0x03`); corrected the
+  resource packages and names to the ones present in LXX521 SW_V13
+- Recorded and restored dynamic-palette overlay state; dynamic-only changes now
+  set `SROM_CHANGED` so SystemUI reloads
+- Made clean builds byte-reproducible and added an expected-SHA-256 release gate
+- Release workflow now runs tests/checks and uses the checked-in release notes
+- Corrected boot-animation fps, Android 16 wording, and feature overclaims
+- Scanned copied wallpapers as well as tones for media visibility
 
 ### Verified
-- Clean build: 9 KernelSU ZIPs + SHA256SUMS
-- 196+ static/mocked tests passing
-- 116+ ZIP integrity/layout checks passing
-- Clean working tree
+- `make lint`, `make build`, `make test`, `make sums`, `make check`,
+  `make verify-release`, and `make reproducibility-check`
+- Two clean builds produce the same SHA-256
+- Static metadata, palette completeness, overlay conflict, dimension encoding,
+  mocked runtime, and install/upgrade/uninstall/rollback lifecycle checks
+- ZIP integrity, module metadata, permissions, embedded library hash, bundled
+  assets, checksums, and secret scans
 
 ## [2.5.0] — 2026-12-06 — "Liquid Glass"
 

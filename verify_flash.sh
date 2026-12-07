@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
-# Pre-flash verification script for SmoothROM LXX521
-# Verifies ZIP integrity before flashing via adb sideload or recovery
+# Pre-install verification script for SmoothROM LXX521
+# Verifies ZIP integrity and checksum before installing the KernelSU module.
 # Usage: ./verify_flash.sh [ZIP_FILE] [SHA256SUMS_FILE]
 
 set -euo pipefail
@@ -28,14 +28,14 @@ show_usage() {
     cat <<EOF
 Usage: $0 [ZIP_FILE] [SHA256SUMS_FILE]
 
-Verifies a SmoothROM ZIP file against known checksums before flashing.
+Verifies a SmoothROM ZIP file against known checksums before installation.
 
 Arguments:
   ZIP_FILE        Path to the ZIP file to verify (optional, will prompt if omitted)
   SHA256SUMS_FILE Path to checksum file (default: SHA256SUMS.txt in repo root)
 
 Examples:
-  $0 LXX521_SmoothROM_20261202_fixed_2.1.zip
+  $0 LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip
   $0 /path/to/module.zip SHA256SUMS.txt
   $0  # Interactive mode
 
@@ -112,12 +112,12 @@ echo "========================================="
 if [ -n "$EXPECTED_HASH" ] && [ "$ACTUAL_HASH" = "$EXPECTED_HASH" ]; then
     log_ok "CHECKSUM MATCH — File is intact and authentic"
     echo
-    log_info "Safe to flash via:"
-    echo "  adb sideload $ZIP_FILE"
+    log_info "Safe to install via KernelSU Manager -> Modules -> Install from storage:"
+    echo "  $ZIP_FILE"
     exit 0
 else
     log_err "CHECKSUM MISMATCH — File is corrupted or tampered"
     echo
-    log_err "DO NOT FLASH THIS FILE"
+    log_err "DO NOT INSTALL THIS FILE"
     exit 3
 fi

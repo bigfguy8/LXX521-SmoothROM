@@ -10,28 +10,38 @@ release tags use the same form (e.g., `v3.0.0`).
 
 ### Added
 - Single ALL-IN-ONE KernelSU module (`smoothrom300-allinone`)
-- 109 runtime RRO overlays covering the framework palette and SystemUI packs
+- 108 overlay definitions (103 colour tints and 5 dimension overrides)
+  targeting 103 distinct framework and SystemUI resources; 101 resolve on
+  LXX521 SW_V13 and 7 absent colour targets are skipped
 - Eight selectable styles: `ios`, `crystal`, `frosted`, `neon`, `aqua`,
   `minimal`, `aurora`, `sunrise`
-- Dynamic Island notifications, floating glass panels, live activity cards,
-  charging animations, edge lighting, premium volume HUD, translucent
-  navigation, and rounded dimensions
-- 6 wallpapers, 5 tones, and a boot animation
+- SystemUI color tints for notification surfaces, lock screen, Control Center,
+  volume HUD, power menu, navigation, dialogs, and battery/charging indicators.
+  These are recolors, not new SystemUI features or animations
+- Five `TYPE_DIMENSION` overrides: navigation-bar height and notification,
+  Quick Settings, dialog, and volume-slider corner radii
+- 6 wallpapers, 5 tones, and a boot animation (720×1600, 36 frames, 12 fps)
 - Opt-in gestures via `/data/adb/smoothrom/gestures.conf`
 - Per-pack opt-out via `/data/adb/smoothrom/disabled.conf`
+- Dynamic-palette state recording and restoration on uninstall/palette opt-out
 - Systemless operation: no `/system`, `/vendor`, or `/product` writes
-- `make lint`, `make build`, `make test`, `make sums`, `make check`, and
-  `make release` targets
+- `make lint`, `make build`, `make test`, `make sums`, `make check`,
+  `make verify-release`, `make reproducibility-check`, and `make release`
+- Deterministic Python ZIP builder with sorted entries, fixed timestamps, and
+  normalized modes
 - CI lint/build/test artifact verification and a tag/manual release workflow
+  with an expected-SHA-256 gate
 
 ### Changed
 - Major version bump to 3.0.0
 - Module ID: `smoothrom300-allinone` (was `smoothrom250-allinone`); the
-  installer removes superseded v2.4.x and v2.5.x module IDs
+  installer removes superseded v2.4.x through v2.9.x module IDs
 - Version scheme: `v3.0.0` / `versionCode=3000`
 - Single release artifact: `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip`
+- Installer now requires Android 15 (SDK 35); Android 16 remains best-effort
 - `build.sh` is now a compatibility wrapper around `make build`
-- README and release notes describe the single-module layout
+- README and release notes describe the single-module layout and distinguish
+  color tints from new features
 
 ### Removed
 - Split v2.x module IDs and their build/release assumptions
@@ -42,16 +52,28 @@ release tags use the same form (e.g., `v3.0.0`).
 - Restored palette variables that had been commented out, which would have
   fabricated overlays with empty values
 - Removed duplicate overlay names and conflicting shared-resource values
-- Added `smoothrom250-*` to the installer migration list
+- Added `smoothrom250-*`, `smoothrom280-*`, and `smoothrom290-*` to the
+  installer migration list, and adopted orphaned v2.8/v2.9 gesture backups
 - Added the missing v3.0.0 boot animation asset
 - Made `make lint` fail on ShellCheck warnings
 - Removed the broken `init_boot` download from the release workflow
 - Scoped the source secret scan to shipped files
+- Fabricated the five dimension resources as `TYPE_DIMENSION` (`0x05`) with
+  correctly encoded dp values instead of `TYPE_STRING` (`0x03`); corrected the
+  resource packages and names to the ones present in LXX521 SW_V13
+- Recorded and restored dynamic-palette overlay state; dynamic-only changes now
+  set `SROM_CHANGED` so SystemUI reloads
+- Made clean builds byte-reproducible and added an expected-SHA-256 release gate
+- Release workflow now runs tests/checks and uses the checked-in release notes
+- Corrected boot-animation fps, Android 16 wording, and feature overclaims
+- Scanned copied wallpapers as well as tones for media visibility
 
 ### Verified
-- `make lint`, `make build`, `make test`, `make sums`, and `make check`
-- Static metadata, palette completeness, overlay conflict, mocked runtime,
-  and install/upgrade/uninstall/rollback lifecycle checks
+- `make lint`, `make build`, `make test`, `make sums`, `make check`,
+  `make verify-release`, and `make reproducibility-check`
+- Two clean builds produce the same SHA-256
+- Static metadata, palette completeness, overlay conflict, dimension encoding,
+  mocked runtime, and install/upgrade/uninstall/rollback lifecycle checks
 - ZIP integrity, module metadata, permissions, embedded library hash, bundled
   assets, checksums, and secret scans
 

@@ -95,7 +95,7 @@ done
 # --------------------------------------------------------------------------
 section "Migration and compatibility"
 # --------------------------------------------------------------------------
-for legacy in smoothrom240-allinone smoothrom250-allinone; do
+for legacy in smoothrom240-allinone smoothrom250-allinone smoothrom280-allinone smoothrom290-allinone; do
     if grep -q "$legacy" "$MODDIR/customize.sh"; then
         pass "legacy $legacy scheduled for removal"
     else
@@ -107,13 +107,26 @@ if sed -n '/for legacy in/,/; do/p' "$MODDIR/customize.sh" | grep -q "$EXPECTED_
 else
     pass "new module id is not self-removed"
 fi
-for prefix in srom240_ srom250_ srom270_; do
+for prefix in srom240_ srom250_ srom270_ srom280_ srom290_; do
     if grep -q "$prefix" lib/srom_lib.sh; then
         pass "library cleans old prefix $prefix"
     else
         fail "library does not clean old prefix $prefix"
     fi
 done
+grep -q '^srom_adopt_legacy_backups()' lib/srom_lib.sh \
+    && pass "library adopts orphaned v2.4-v2.9 backups" \
+    || fail "library does not adopt orphaned legacy backups"
+for backup in srom240_theme srom240_gestures srom280_gestures srom290_gestures; do
+    if grep -q "$backup" lib/srom_lib.sh; then
+        pass "library recognizes $backup backups"
+    else
+        fail "library does not recognize $backup backups"
+    fi
+done
+grep -q 'srom_adopt_legacy_backups' "$MODDIR/service.sh" \
+    && pass "service adopts legacy backups before applying v3" \
+    || fail "service does not adopt legacy backups"
 if grep -q 'srom300_' "$MODDIR/uninstall.sh"; then
     pass "uninstall hook targets srom300_ overlays"
 else
@@ -124,7 +137,7 @@ fi
 uninstall_prefixes=$(sed -n '/for _p in/,/; do/p' "$MODDIR/uninstall.sh" \
     | grep -oE 'srom300_[a-z]+' | sort -u)
 uncovered=""
-for name in $(awk '/^[[:space:]]*srom_(sysui|fw)(_int)?[[:space:]]/ {print $2}' \
+for name in $(awk '/^[[:space:]]*srom_(sysui|fw)(_int|_dim)?[[:space:]]/ {print $2}' \
         lib/srom_lib.sh | sort -u); do
     covered=0
     for p in $uninstall_prefixes; do
@@ -141,11 +154,14 @@ section "Shared library contract"
 for fn in srom_log srom_detect_sdk srom_wait_boot srom_lock srom_unlock srom_init \
           srom_lookup_probe srom_resource_exists srom_enable srom_cleanup srom_is_good \
           srom_overlay_cache_init \
-          srom_fabricate srom_sysui srom_fw srom_fabricate_int srom_sysui_int srom_fw_int \
+          srom_fabricate srom_sysui srom_fw srom_fabricate_dim srom_sysui_dim srom_fw_dim \
+          srom_dimension_value srom_is_good_dim srom_enable_id \
           srom_style_load srom_palette_values srom_fix_dynamic_palette \
+          srom_dynamic_backup srom_restore_dynamic_palette \
           srom_cleanup_legacy srom_disable_prefix srom_prefix srom_restart_sysui \
           srom_finish srom_setting_file srom_setting_backup srom_setting_apply \
-          srom_setting_restore_all srom_sync_dir srom_scan_media srom_gesture_config \
+          srom_setting_write srom_setting_restore_all srom_adopt_legacy_backups \
+          srom_sync_dir srom_scan_media srom_gesture_config \
           srom_module_installed srom_pack_disabled srom_pack_prepare \
           srom_pack_palette srom_pack_systemui srom_pack_dynamic_island \
           srom_pack_floating_panels srom_pack_lockscreen srom_pack_controlcenter \
@@ -177,14 +193,25 @@ for overlay in \
         fail "lib does not disable $overlay"
     fi
 done
+grep -q '^srom_dynamic_backup()' lib/srom_lib.sh \
+    && pass "lib records dynamic-palette state" || fail "dynamic-palette state is not recorded"
+grep -q '^srom_restore_dynamic_palette()' lib/srom_lib.sh \
+    && pass "lib restores dynamic-palette state" || fail "dynamic-palette state is not restored"
+grep -q 'srom_restore_dynamic_palette' "$MODDIR/uninstall.sh" \
+    && pass "uninstall restores dynamic-palette state" || fail "uninstall does not restore dynamic palette"
+optout_restore=$(sed -n '/^srom_pack_palette()/,/^}/p' lib/srom_lib.sh \
+    | sed -n '/srom_pack_disabled palette/,/return 0/p' \
+    | grep -c 'srom_restore_dynamic_palette')
+[ "$optout_restore" -ge 1 ] && pass "palette opt-out restores dynamic palette" \
+    || fail "palette opt-out leaves dynamic palette disabled"
 
 # --------------------------------------------------------------------------
 section "Overlay name / resource uniqueness"
 # --------------------------------------------------------------------------
 awk '
-/^[[:space:]]*srom_sysui(_int)?[[:space:]]/ { pkg="com.android.systemui"; name=$2; res=$3; val=$4 }
-/^[[:space:]]*srom_fw(_int)?[[:space:]]/    { pkg="android";             name=$2; res=$3; val=$4 }
-/^[[:space:]]*srom_(sysui|fw)(_int)?[[:space:]]/ {
+/^[[:space:]]*srom_sysui(_dim)?[[:space:]]/ { pkg="com.android.systemui"; name=$2; res=$3; val=$4 }
+/^[[:space:]]*srom_fw(_dim)?[[:space:]]/    { pkg="android";             name=$2; res=$3; val=$4 }
+/^[[:space:]]*srom_(sysui|fw)(_dim)?[[:space:]]/ {
     key=pkg ":" res
     # Colour literals, SROM palette references, or integer dimensions.
     if (val !~ /^0x[0-9A-Fa-f]+$/ && val !~ /^\$SROM_[A-Z0-9_]+$/ \
@@ -204,8 +231,8 @@ END {
     if (bad) exit 1
 }' lib/srom_lib.sh || fail "overlay pack conflict"
 
-if grep -qE '^[[:space:]]*srom_(sysui|fw)(_int)?[[:space:]]+[^[:space:]]+' lib/srom_lib.sh; then
-    badnames=$(awk '/^[[:space:]]*srom_(sysui|fw)(_int)?[[:space:]]/ && $2 !~ /^srom300_/ {print $2}' lib/srom_lib.sh)
+if grep -qE '^[[:space:]]*srom_(sysui|fw)(_int|_dim)?[[:space:]]+[^[:space:]]+' lib/srom_lib.sh; then
+    badnames=$(awk '/^[[:space:]]*srom_(sysui|fw)(_int|_dim)?[[:space:]]/ && $2 !~ /^srom300_/ {print $2}' lib/srom_lib.sh)
     [ -z "$badnames" ] && pass "all overlay names use srom300_ prefix" || fail "unnamespaced overlays: $badnames"
 fi
 
@@ -213,9 +240,147 @@ dups=$(sed -n '/^srom_pack_all()/,/^}/p' lib/srom_lib.sh | grep -oE 'srom_pack_[
 [ -z "$dups" ] && pass "srom_pack_all has no duplicate pack calls" || fail "duplicate pack calls: $dups"
 
 # --------------------------------------------------------------------------
+section "Dimension overlay type and encoding"
+# --------------------------------------------------------------------------
+if grep -q 'TYPE_DIMENSION' lib/srom_lib.sh && grep -q '0x05' lib/srom_lib.sh; then
+    pass "dimension fabricator documents/uses 0x05 (TYPE_DIMENSION)"
+else
+    fail "dimension fabricator does not use 0x05"
+fi
+if grep -qE 'srom_(sysui|fw|fabricate)_int' lib/srom_lib.sh; then
+    fail "legacy integer fabricator still present"
+else
+    pass "no integer-typed dimension fabricator"
+fi
+dim_bad=$(awk '
+/^[[:space:]]*srom_(sysui|fw)_dim[[:space:]]/ {
+    if ($3 !~ /^dimen\// || $4 !~ /^[0-9]+$/) print $2 ":" $3 "=" $4
+}' lib/srom_lib.sh)
+[ -z "$dim_bad" ] && pass "all dimension calls use dimen/ and integer dp values" \
+    || fail "malformed dimension calls: $dim_bad"
+dim72=$(SROM_STYLE=ios sh -c '. ./lib/srom_lib.sh; srom_dimension_value 72')
+dim28=$(SROM_STYLE=ios sh -c '. ./lib/srom_lib.sh; srom_dimension_value 28')
+dim24=$(SROM_STYLE=ios sh -c '. ./lib/srom_lib.sh; srom_dimension_value 24')
+[ "$dim72" = "0x4801" ] && [ "$dim28" = "0x1c01" ] && [ "$dim24" = "0x1801" ] \
+    && pass "dp values encode as complex dimensions" \
+    || fail "dimension encoding mismatch: 72=$dim72 28=$dim28 24=$dim24"
+
+dim_contract_ok=1
+grep -qE 'srom_fw_dim[[:space:]]+srom300_nav_height[[:space:]]+dimen/navigation_bar_height[[:space:]]+72' lib/srom_lib.sh \
+    || dim_contract_ok=0
+grep -qE 'srom_sysui_dim[[:space:]]+srom300_dim_notif_corner[[:space:]]+dimen/notification_corner_radius[[:space:]]+28' lib/srom_lib.sh \
+    || dim_contract_ok=0
+grep -qE 'srom_sysui_dim[[:space:]]+srom300_dim_qs_corner[[:space:]]+dimen/qs_corner_radius[[:space:]]+24' lib/srom_lib.sh \
+    || dim_contract_ok=0
+grep -qE 'srom_fw_dim[[:space:]]+srom300_dim_dialog_corner[[:space:]]+dimen/dialog_corner_radius[[:space:]]+24' lib/srom_lib.sh \
+    || dim_contract_ok=0
+grep -qE 'srom_sysui_dim[[:space:]]+srom300_dim_vol_corner[[:space:]]+dimen/volume_dialog_slider_corner_radius[[:space:]]+24' lib/srom_lib.sh \
+    || dim_contract_ok=0
+grep -q 'lockscreen_medialayout_corner_radius' lib/srom_lib.sh && dim_contract_ok=0
+grep -qE 'srom_(sysui|fw)_dim[[:space:]]+[^[:space:]]+[[:space:]]+dim/' lib/srom_lib.sh && dim_contract_ok=0
+[ "$dim_contract_ok" -eq 1 ] \
+    && pass "dimension resources match LXX521 SW_V13 packages and names" \
+    || fail "dimension resource contract does not match LXX521 SW_V13"
+
+# --------------------------------------------------------------------------
+section "SDK gate and release copy"
+# --------------------------------------------------------------------------
+grep -q 'Android 15 (SDK 35) required' "$MODDIR/customize.sh" \
+    && pass "installer requires SDK 35" || fail "installer does not require SDK 35"
+if grep -q 'SDK 34' "$MODDIR/customize.sh"; then
+    fail "installer still advertises SDK 34"
+else
+    pass "installer no longer advertises SDK 34"
+fi
+if grep -Eq '30 ?fps' release_notes_v3.0.0.md README.md CHANGELOG.md; then
+    fail "documentation still claims 30fps"
+else
+    pass "boot animation documentation does not claim 30fps"
+fi
+grep -Eq '12 ?fps' release_notes_v3.0.0.md \
+    && pass "release notes document 12fps" || fail "release notes do not document 12fps"
+if grep -qE '@SHA256@|@SIZE@' release_notes_v3.0.0.md; then
+    fail "release notes still contain artifact placeholders"
+else
+    pass "release notes contain final artifact metadata"
+fi
+if grep -q 'adaptive wallpaper colors' "$MODDIR/module.prop"; then
+    fail "module.prop still claims adaptive wallpaper colors"
+else
+    pass "module.prop does not claim adaptive wallpaper colors"
+fi
+if grep -q 'Android 15 & 16+' .github/workflows/build.yml; then
+    fail "release workflow still claims Android 15 & 16+"
+else
+    pass "release workflow does not overclaim Android 16"
+fi
+grep -q 'best-effort and untested' release_notes_v3.0.0.md \
+    && pass "release notes mark Android 16 best-effort and untested" \
+    || fail "release notes do not qualify Android 16 support"
+
+# --------------------------------------------------------------------------
+section "Deterministic build and expected-hash gate"
+# --------------------------------------------------------------------------
+[ -f tools/build_zip.py ] && pass "deterministic ZIP builder present" \
+    || fail "tools/build_zip.py missing"
+grep -q 'tools/build_zip.py' Makefile && pass "Makefile uses deterministic builder" \
+    || fail "Makefile does not use deterministic builder"
+if grep -q 'zip -q -r' Makefile; then
+    fail "Makefile still uses non-deterministic zip -r"
+else
+    pass "Makefile no longer uses zip -r"
+fi
+grep -q '^verify-release:' Makefile && pass "verify-release target present" \
+    || fail "verify-release target missing"
+grep -q '^reproducibility-check:' Makefile && pass "reproducibility-check target present" \
+    || fail "reproducibility-check target missing"
+if [ -f EXPECTED_SHA256 ] && grep -Eq '^[0-9a-fA-F]{64}$' EXPECTED_SHA256; then
+    pass "EXPECTED_SHA256 is a 64-character hash"
+    expected_sha=$(tr -d '[:space:]' < EXPECTED_SHA256)
+    grep -qi "$expected_sha" release_notes_v3.0.0.md \
+        && pass "release notes reference EXPECTED_SHA256" \
+        || fail "release notes do not reference EXPECTED_SHA256"
+else
+    fail "EXPECTED_SHA256 missing or malformed"
+fi
+if grep -q 'SOURCE_DATE_EPOCH' tools/build_zip.py; then
+    fail "deterministic builder still depends on SOURCE_DATE_EPOCH"
+else
+    pass "deterministic builder uses a fixed timestamp"
+fi
+for step in 'make lint' 'make build' 'make test' 'make sums' 'make check' 'make verify-release'; do
+    if grep -q -- "$step" .github/workflows/build.yml; then
+        pass "release workflow runs: $step"
+    else
+        fail "release workflow does not run: $step"
+    fi
+done
+if grep -q "github.event.inputs.publish == 'true'" .github/workflows/build.yml \
+        && grep -q 'default: false' .github/workflows/build.yml; then
+    pass "manual release publication requires explicit opt-in"
+else
+    fail "manual workflow can publish without explicit opt-in"
+fi
+if grep -q 'branches:' .github/workflows/build.yml; then
+    fail "release workflow publishes from ordinary branch pushes"
+else
+    pass "release workflow has no branch-push trigger"
+fi
+if grep -q 'body_path: release_notes_v' .github/workflows/build.yml; then
+    pass "release workflow uses checked-in release notes"
+else
+    fail "release workflow does not use checked-in release notes"
+fi
+if grep -q 'Prepare release notes' .github/workflows/build.yml; then
+    fail "release workflow still generates canned release notes"
+else
+    pass "release workflow no longer uses canned notes"
+fi
+
+# --------------------------------------------------------------------------
 section "Palette completeness (all styles)"
 # --------------------------------------------------------------------------
-palette_vars=$(grep -E '^[[:space:]]*srom_(sysui|fw)(_int)?[[:space:]]' lib/srom_lib.sh \
+palette_vars=$(grep -E '^[[:space:]]*srom_(sysui|fw)(_int|_dim)?[[:space:]]' lib/srom_lib.sh \
     | grep -oE '\$SROM_[A-Z0-9_]+' | tr -d '$' | sort -u)
 for style in ios crystal frosted neon aqua minimal aurora sunrise; do
     missing=$(

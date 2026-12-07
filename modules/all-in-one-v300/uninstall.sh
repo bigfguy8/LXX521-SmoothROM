@@ -17,6 +17,7 @@ unset _p
 
 srom_setting_restore_all srom300_theme
 srom_setting_restore_all srom300_gestures
+srom_restore_dynamic_palette
 
 srom_restart_sysui
 srom_log "uninstall complete - shared-storage media kept"

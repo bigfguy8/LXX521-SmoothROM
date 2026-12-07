@@ -1,22 +1,15 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043,SC2034,SC2046
 # ==========================================================================
-# SmoothROM v3.0.0 "iOS Ultimate Liquid Glass Pro" shared runtime library.
+# SmoothROM v3.0.0 "Liquid Glass Pro" shared runtime library.
 #
-# Advanced iOS-inspired Liquid Glass experience featuring:
-#   - Dynamic Island-inspired notifications
-#   - Floating glass panels
-#   - Adaptive wallpaper colors
-#   - Immersive lock screen
-#   - Glass Control Center
-#   - Live activity cards
-#   - Charging animations
-#   - Edge lighting
-#   - Premium volume HUD
-#   - Customizable translucent navigation
+# Recolors existing framework and SystemUI resources with runtime resource
+# overlays (RRO via `cmd overlay`) and overrides five dimension resources.
+# The pack names are descriptive labels for groups of colour tints; this
+# library does not add new SystemUI features, animations, or hardware effects.
 #
-# All operations are systemless: runtime resource overlays (RRO via `cmd overlay`)
-# and a small number of Secure Settings writes that are backed up before being changed.
+# All operations are systemless: runtime overlays plus a small number of
+# Secure Settings writes that are backed up before being changed.
 # Nothing in /system, /vendor or /product is ever written or remounted.
 # ==========================================================================
 
@@ -158,13 +151,17 @@ srom_resource_exists() {
 # --------------------------------------------------------------------------
 # Overlay helpers
 # --------------------------------------------------------------------------
-srom_enable() {
+srom_enable_id() {
     if [ "${SMOOTHROM_SDK36:-0}" = "1" ]; then
-        cmd overlay enable --user 0 "com.android.shell:$1" 2>/dev/null || \
-        cmd overlay enable "com.android.shell:$1" 2>/dev/null || true
+        cmd overlay enable --user 0 "$1" 2>/dev/null || \
+        cmd overlay enable "$1" 2>/dev/null
     else
-        cmd overlay enable "com.android.shell:$1" 2>/dev/null || true
+        cmd overlay enable "$1" 2>/dev/null
     fi
+}
+
+srom_enable() {
+    srom_enable_id "com.android.shell:$1"
     case " ${SROM_ENABLED_NAMES:-} " in
         *" $1 "*) ;;
         *) SROM_ENABLED_NAMES="${SROM_ENABLED_NAMES:-} $1" ;;
@@ -222,6 +219,29 @@ srom_is_good() {
     case "$_ig_cur" in *"$_ig_want"*) return 0 ;; *) return 1 ;; esac
 }
 
+# True when dimension overlay <name> is enabled and resolves to <dp>.
+# `cmd overlay lookup` renders TYPE_DIMENSION as e.g. "72.0dip", so compare
+# the numeric prefix rather than the raw encoded value.
+srom_is_good_dim() {
+    _gd_n=$1; _gd_res=$2; _gd_pkg=$3; _gd_dp=$4
+    _gd_res=${_gd_res#*:}
+    srom_overlay_cache_init
+    case " $SROM_ENABLED_NAMES " in
+        *" $_gd_n "*) ;;
+        *) return 1 ;;
+    esac
+    case "$_gd_res" in
+        *:*) ;;
+        *) _gd_res="$_gd_pkg:$_gd_res" ;;
+    esac
+    _gd_cur=$(cmd overlay lookup "$_gd_pkg" "$_gd_res" 2>/dev/null)
+    _gd_num=${_gd_cur%%[!0-9.]*}
+    case "$_gd_num" in
+        "$_gd_dp"|"$_gd_dp".0|"$_gd_dp".00) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 # Fabricate a colour resource. <pkg> target, <res> simple name (color/foo).
 # Type 0x1c = TYPE_INT_COLOR_ARGB8.
 srom_fabricate() {
@@ -257,39 +277,53 @@ srom_fabricate() {
 srom_sysui() { srom_fabricate "$1" com.android.systemui "$2" "$3"; }
 srom_fw()    { srom_fabricate "$1" android "$2" "$3"; }
 
-# Fabricate an integer/dimension resource (type 0x3 = TYPE_INT_DEC).
-srom_fabricate_int() {
-    _name=$1; _pkg=$2; _res=$3; _val=$4
+# Encode a whole number of dp as an Android complex dimension:
+# mantissa << 8 | COMPLEX_RADIX_23p0 (0) << 4 | COMPLEX_UNIT_DIP (1).
+srom_dimension_value() {
+    _dv=${1:-0}
+    case "$_dv" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    printf '0x%x' "$(( (_dv << 8) | 1 ))"
+}
+
+# Fabricate a dimension resource (0x05 = TYPE_DIMENSION).
+srom_fabricate_dim() {
+    _name=$1; _pkg=$2; _res=$3; _dp=$4
     _res=${_res#*:}
+    if ! _val=$(srom_dimension_value "$_dp"); then
+        srom_log "skip dim $_name (invalid value $_dp)"
+        return 1
+    fi
     if ! srom_resource_exists "$_pkg" "$_res"; then
-        srom_log "skip int $_name ($_pkg:$_res absent on this firmware)"
+        srom_log "skip dim $_name ($_pkg:$_res absent on this firmware)"
         return 0
     fi
-    if srom_is_good "$_name" "$_res" "$_pkg" "$_val"; then
-        srom_log "unchanged int $_name"
+    if srom_is_good_dim "$_name" "$_res" "$_pkg" "$_dp"; then
+        srom_log "unchanged dim $_name"
         return 0
     fi
     srom_cleanup "$_name"
     if [ "${SMOOTHROM_SDK36:-0}" = "1" ]; then
         cmd overlay fabricate --user 0 --target "$_pkg" --name "$_name" \
-            "$_pkg:$_res" 0x3 "$_val" 2>/dev/null
+            "$_pkg:$_res" 0x05 "$_val" 2>/dev/null
     else
         cmd overlay fabricate --target "$_pkg" --name "$_name" \
-            "$_pkg:$_res" 0x3 "$_val" 2>/dev/null
+            "$_pkg:$_res" 0x05 "$_val" 2>/dev/null
     fi
     if [ $? -ne 0 ]; then
-        srom_log "FAILED int $_name ($_pkg:$_res=$_val)"
+        srom_log "FAILED dim $_name ($_pkg:$_res=${_dp}dp)"
         return 1
     fi
     srom_enable "$_name"
     SROM_CHANGED=1
-    srom_log "enabled int $_name ($_pkg:$_res=$_val)"
-    unset _name _pkg _res _val
+    srom_log "enabled dim $_name ($_pkg:$_res=${_dp}dp)"
+    unset _name _pkg _res _dp _val
     return 0
 }
 
-srom_sysui_int() { srom_fabricate_int "$1" com.android.systemui "$2" "$3"; }
-srom_fw_int()    { srom_fabricate_int "$1" android "$2" "$3"; }
+srom_sysui_dim() { srom_fabricate_dim "$1" com.android.systemui "$2" "$3"; }
+srom_fw_dim()    { srom_fabricate_dim "$1" android "$2" "$3"; }
 
 # --------------------------------------------------------------------------
 # Design system: eight selectable Liquid Glass Pro palettes
@@ -513,22 +547,67 @@ srom_palette_values() {
 }
 
 # --------------------------------------------------------------------------
-# Dynamic palette neutralization
+# Dynamic palette neutralization / restoration
 # --------------------------------------------------------------------------
+# Record an enabled dynamic-palette overlay before disabling it. The marker
+# file lets uninstall (and palette opt-out) restore only the overlays that
+# were enabled before SmoothROM changed them.
+srom_dynamic_backup() {
+    _db_dir="$SROM_STATE_DIR/backup"
+    mkdir -p "$_db_dir" 2>/dev/null || return 1
+    _db_f="$_db_dir/dynamic.$1"
+    [ -f "$_db_f" ] && { unset _db_dir _db_f; return 0; }
+    printf 'enabled\n' > "$_db_f" 2>/dev/null || { unset _db_dir _db_f; return 1; }
+    unset _db_dir _db_f
+    return 0
+}
+
+srom_restore_dynamic_palette() {
+    _rd_dir="$SROM_STATE_DIR/backup"
+    [ -d "$_rd_dir" ] || { unset _rd_dir; return 0; }
+    for _rd_f in "$_rd_dir"/dynamic.*; do
+        [ -f "$_rd_f" ] || continue
+        _rd_id=${_rd_f##*/dynamic.}
+        if srom_enable_id "$_rd_id"; then
+            rm -f "$_rd_f" 2>/dev/null || true
+            SROM_CHANGED=1
+            srom_log "restored dynamic palette: $_rd_id"
+        else
+            srom_log "failed to restore dynamic palette $_rd_id (state kept)"
+        fi
+    done
+    unset _rd_dir _rd_f _rd_id
+}
+
 srom_fix_dynamic_palette() {
     _ts=$(settings get secure theme_customization_overlay_packages 2>/dev/null || echo "")
     case "$_ts" in
         *home_wallpaper*)
-            srom_setting_backup srom300_theme theme_customization_overlay_packages
-            settings put secure theme_customization_overlay_packages '{}' 2>/dev/null || true
-            srom_log "cleared wallpaper-derived colour source (backup kept)"
+            if srom_setting_backup srom300_theme theme_customization_overlay_packages; then
+                if settings put secure theme_customization_overlay_packages '{}' 2>/dev/null; then
+                    SROM_CHANGED=1
+                    srom_log "cleared wallpaper-derived colour source (backup kept)"
+                else
+                    srom_log "failed to clear wallpaper-derived colour source"
+                fi
+            else
+                srom_log "skip clearing colour source (backup failed)"
+            fi
             ;;
     esac
     for _d in com.android.systemui:neutral com.android.systemui:accent com.android.systemui:dynamic \
               android:neutral android:accent android:dynamic; do
         if cmd overlay list 2>/dev/null | grep -q "^\[x\] $_d"; then
-            cmd overlay disable "$_d" 2>/dev/null || true
-            srom_log "disabled dynamic palette: $_d"
+            if srom_dynamic_backup "$_d"; then
+                if cmd overlay disable "$_d" 2>/dev/null; then
+                    SROM_CHANGED=1
+                    srom_log "disabled dynamic palette: $_d"
+                else
+                    srom_log "failed to disable dynamic palette: $_d"
+                fi
+            else
+                srom_log "skip disabling $_d (state backup failed)"
+            fi
         fi
     done
     unset _ts _d
@@ -541,7 +620,7 @@ srom_cleanup_legacy() {
     # Pack functions all call srom_pack_prepare; scan the overlay table once.
     [ "${SROM_LEGACY_CLEANED:-0}" = "1" ] && return 0
     srom_overlay_cache_init
-    for _lp in srom240_ srom241_ srom250_ srom270_ ios_glass_ sysui_glass_; do
+    for _lp in srom240_ srom241_ srom250_ srom270_ srom280_ srom290_ ios_glass_ sysui_glass_; do
         case " $SROM_ENABLED_NAMES " in
         *" $_lp"*)
             srom_disable_prefix "$_lp"
@@ -557,8 +636,13 @@ srom_cleanup_legacy() {
 srom_disable_prefix() {
     _pfx=$1
     _removed=0
+    # Android 15's `cmd overlay list` marks enabled overlays `[x]`, disabled
+    # overlays `[ ]` or `---`, depending on idmap state. Match all three.
     for _n in $(cmd overlay list 2>/dev/null \
-            | sed -n "s/^\[.\][[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p"); do
+            | sed -n \
+                -e "s/^\[x\][[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p" \
+                -e "s/^\[ \][[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p" \
+                -e "s/^---[[:space:]]*com\.android\.shell:\(${_pfx}[^ ]*\).*/\1/p"); do
         [ -n "$_n" ] || continue
         srom_cleanup "$_n"
         srom_log "removed $_n"
@@ -644,6 +728,19 @@ srom_setting_apply() {
     unset _sa_module _sa_key _sa_want _sa_cur
 }
 
+# Write or delete one Secure Setting. Returns the settings command status so
+# callers can keep their backup when the restore could not be applied.
+srom_setting_write() {
+    _sw_key=$1; _sw_val=$2
+    case "$_sw_val" in
+        ''|null) settings delete secure "$_sw_key" 2>/dev/null ;;
+        *)       settings put secure "$_sw_key" "$_sw_val" 2>/dev/null ;;
+    esac
+    _sw_rc=$?
+    unset _sw_key _sw_val
+    return $_sw_rc
+}
+
 srom_setting_restore_all() {
     _module=$1
     _dir="$SROM_STATE_DIR/backup"
@@ -652,14 +749,76 @@ srom_setting_restore_all() {
         [ -f "$_f" ] || continue
         _key=${_f##*/}; _key=${_key#$_module.}
         _v=$(cat "$_f" 2>/dev/null || echo "")
-        case "$_v" in
-            ''|null) settings delete secure "$_key" 2>/dev/null || true ;;
-            *)       settings put secure "$_key" "$_v" 2>/dev/null || true ;;
-        esac
-        rm -f "$_f" 2>/dev/null || true
-        srom_log "restored secure/$_key"
+        if srom_setting_write "$_key" "$_v"; then
+            SROM_CHANGED=1
+            rm -f "$_f" 2>/dev/null || true
+            srom_log "restored secure/$_key"
+        else
+            srom_log "failed to restore secure/$_key (backup kept)"
+        fi
     done
     unset _module _dir _f _key _v
+}
+
+# v2.4.x-v2.9.x stored their originals under srom240_theme plus
+# srom240_gestures (v2.4/v2.5), srom280_gestures (v2.8), and srom290_gestures
+# (v2.9). KernelSU normally runs the old uninstall hooks first, but an
+# interrupted migration can leave those backups orphaned. Adopt them only when
+# the current value still matches what the old module applied, so a user change
+# made after the old module was removed is never overwritten.
+srom_adopt_legacy_backups() {
+    _ab_dir="$SROM_STATE_DIR/backup"
+    [ -d "$_ab_dir" ] || { unset _ab_dir; return 0; }
+    for _ab_f in "$_ab_dir"/srom240_theme.* \
+                 "$_ab_dir"/srom240_gestures.* \
+                 "$_ab_dir"/srom280_gestures.* \
+                 "$_ab_dir"/srom290_gestures.*; do
+        [ -f "$_ab_f" ] || continue
+        _ab_base=${_ab_f##*/}
+        case "$_ab_base" in
+            srom240_theme.*)
+                _ab_key=${_ab_base#srom240_theme.}
+                case "$_ab_key" in
+                    theme_customization_overlay_packages) _ab_expect='{}' ;;
+                    *)
+                        srom_log "legacy backup $_ab_base kept (unknown key, user setting preserved)"
+                        continue
+                        ;;
+                esac
+                ;;
+            srom240_gestures.*|srom280_gestures.*|srom290_gestures.*)
+                _ab_key=${_ab_base#*_gestures.}
+                case "$_ab_key" in
+                    navigation_mode) _ab_expect=2 ;;
+                    *)
+                        srom_log "legacy backup $_ab_base kept (unknown key, user setting preserved)"
+                        continue
+                        ;;
+                esac
+                ;;
+            *) continue ;;
+        esac
+        _ab_cur=$(settings get secure "$_ab_key" 2>/dev/null || echo "")
+        if [ "$_ab_cur" != "$_ab_expect" ]; then
+            _ab_v=$(cat "$_ab_f" 2>/dev/null || echo "")
+            if [ "$_ab_cur" = "$_ab_v" ]; then
+                rm -f "$_ab_f" 2>/dev/null || true
+                srom_log "removed redundant legacy backup $_ab_base (value already restored)"
+            else
+                srom_log "legacy backup $_ab_base kept (current $_ab_key='$_ab_cur' is user-owned)"
+            fi
+            continue
+        fi
+        _ab_v=$(cat "$_ab_f" 2>/dev/null || echo "")
+        if srom_setting_write "$_ab_key" "$_ab_v"; then
+            SROM_CHANGED=1
+            rm -f "$_ab_f" 2>/dev/null || true
+            srom_log "adopted orphaned legacy backup $_ab_base (restored $_ab_v)"
+        else
+            srom_log "failed to adopt legacy backup $_ab_base (backup kept)"
+        fi
+    done
+    unset _ab_dir _ab_f _ab_base _ab_key _ab_expect _ab_cur _ab_v
 }
 
 # --------------------------------------------------------------------------
@@ -761,6 +920,7 @@ srom_pack_palette() {
     if srom_pack_disabled palette; then
         srom_disable_prefix $(srom_prefix)_fw
         srom_setting_restore_all srom300_theme
+        srom_restore_dynamic_palette
         srom_log "pack palette disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
@@ -836,7 +996,7 @@ srom_pack_systemui() {
     srom_sysui srom300_sysui_glass2     color/connected_network_primary_color     "$SROM_GLS2L"
 }
 
-# --- Dynamic Island-inspired notifications ---------------------------------
+# --- Dynamic Island-inspired notification tints ----------------------------
 srom_pack_dynamic_island() {
     srom_pack_prepare
     if srom_pack_disabled dynamic_island; then
@@ -844,12 +1004,12 @@ srom_pack_dynamic_island() {
         srom_log "pack dynamic_island disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Dynamic Island notifications (Liquid Glass Pro)"
+    srom_log "-- pack: Dynamic Island-inspired notification tints"
     # Island pill background (dark mode)
     srom_sysui srom300_island_bg      color/notification_state_color_dark       "$SROM_ISLAND_BG_D"
     srom_sysui srom300_island_ripple  color/notification_ripple_tinted_color    0x330A84FF
     srom_sysui srom300_island_accent  color/notification_focus_overlay_color    0x1F0A84FF
-    # Live activity card
+    # Live-activity surface tint
 }
 
 # --- Floating glass panels -------------------------------------------------
@@ -860,7 +1020,7 @@ srom_pack_floating_panels() {
         srom_log "pack floating_panels disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Floating glass panels (Liquid Glass Pro)"
+    srom_log "-- pack: floating panel tints"
     srom_sysui srom300_float_bg       color/qs_dialog_btn_filled_background     "$SROM_GLSL"
     srom_sysui srom300_float_bg2      color/qs_dialog_btn_filled_large_background "$SROM_GLS2L"
     srom_sysui srom300_float_border   color/qs_dialog_btn_outline               "$SROM_GDL"
@@ -914,7 +1074,7 @@ srom_pack_statusbar() {
     srom_sysui srom300_sb_battery     color/bv_status_bar_battery                   0xFFFFFFFF
 }
 
-# --- Live activity cards ---------------------------------------------------
+# --- Live-activity surface tints -------------------------------------------
 srom_pack_live_activities() {
     srom_pack_prepare
     if srom_pack_disabled live_activities; then
@@ -922,12 +1082,12 @@ srom_pack_live_activities() {
         srom_log "pack live_activities disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Live activity cards (Liquid Glass Pro)"
+    srom_log "-- pack: live-activity surface tints"
     srom_sysui srom300_live_card_bg   color/notification_state_color_dark       "$SROM_ISLAND_BG_D"
     srom_sysui srom300_live_accent    color/bouncer_password_focus_color        "$SROM_P"
 }
 
-# --- Charging animations ---------------------------------------------------
+# --- Charging indicator tints ----------------------------------------------
 srom_pack_charging() {
     srom_pack_prepare
     if srom_pack_disabled charging; then
@@ -935,13 +1095,13 @@ srom_pack_charging() {
         srom_log "pack charging disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Charging animations (Liquid Glass Pro)"
+    srom_log "-- pack: charging indicator tints"
     srom_sysui srom300_charge_bg      color/battery_status_chip               "$SROM_GLSL"
     srom_sysui srom300_charge_bolt    color/batterymeter_bolt_color           "$SROM_CHARGING_GLOW"
     srom_sysui srom300_charge_plus    color/batterymeter_plus_color           "$SROM_CHARGING_GLOW"
 }
 
-# --- Edge lighting ---------------------------------------------------------
+# --- Edge tint -------------------------------------------------------------
 srom_pack_edge_lighting() {
     srom_pack_prepare
     if srom_pack_disabled edge_lighting; then
@@ -949,11 +1109,11 @@ srom_pack_edge_lighting() {
         srom_log "pack edge_lighting disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Edge lighting (Liquid Glass Pro)"
+    srom_log "-- pack: edge tint"
     srom_sysui srom300_edge_bg        color/shade_disabled                    "$SROM_SCL"
 }
 
-# --- Premium volume HUD ----------------------------------------------------
+# --- Volume panel tints ----------------------------------------------------
 srom_pack_volume() {
     srom_pack_prepare
     if srom_pack_disabled volume; then
@@ -961,7 +1121,7 @@ srom_pack_volume() {
         srom_log "pack volume disabled by /data/adb/smoothrom/disabled.conf"
         return 0
     fi
-    srom_log "-- pack: Volume HUD (Premium Liquid Glass Pro)"
+    srom_log "-- pack: volume panel tints"
     srom_sysui srom300_vol_bg         color/volume_dialog_background_color             "$SROM_GLSL"
     srom_sysui srom300_vol_bgblur     color/volume_dialog_background_color_above_blur  "$SROM_GLS2L"
     srom_sysui srom300_vol_slider     color/brightness_slider_overlay_color            "$SROM_SLIDER_L"
@@ -1021,7 +1181,7 @@ srom_pack_navbar() {
     srom_log "-- pack: Navigation bar (Customizable Liquid Glass Pro)"
     srom_sysui srom300_nav_handle_dark   color/navigation_bar_home_handle_dark_color   "$SROM_GLSL"
     srom_sysui srom300_nav_handle_light  color/navigation_bar_home_handle_light_color  "$SROM_GLSL"
-    srom_sysui_int srom300_nav_height    dim/navigation_bar_height                  72
+    srom_fw_dim    srom300_nav_height    dimen/navigation_bar_height               72
 }
 
 # --- System dialogs / credential UI ----------------------------------------
@@ -1052,11 +1212,12 @@ srom_pack_dimensions() {
         return 0
     fi
     srom_log "-- pack: Dimensions (Rounded corners, Liquid Glass Pro)"
-    srom_sysui_int srom300_dim_notif_corner     dim/notification_card_corner_radius       28
-    srom_sysui_int srom300_dim_qs_corner        dim/quick_settings_tile_corner_radius     24
-    srom_sysui_int srom300_dim_dialog_corner    dim/dialog_corner_radius                  24
-    srom_sysui_int srom300_dim_lock_corner      dim/lockscreen_medialayout_corner_radius  28
-    srom_sysui_int srom300_dim_vol_corner       dim/volume_dialog_corner_radius           24
+    # Resource names/packages verified against LXX521 SW_V13 (SDK 35).
+    # `cmd overlay lookup` accepts the full `dimen/` type name, not `dim/`.
+    srom_sysui_dim srom300_dim_notif_corner     dimen/notification_corner_radius          28
+    srom_sysui_dim srom300_dim_qs_corner        dimen/qs_corner_radius                    24
+    srom_fw_dim    srom300_dim_dialog_corner    dimen/dialog_corner_radius                24
+    srom_sysui_dim srom300_dim_vol_corner       dimen/volume_dialog_slider_corner_radius  24
 }
 
 # ALL-IN-ONE convenience entry point.

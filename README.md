@@ -3,40 +3,59 @@
 Systemless KernelSU customization for the **LAVA LXX521 (MT6878)**, built on
 runtime resource overlays (RRO). One module, one ZIP, no firmware writes.
 
+The module recolors existing framework and SystemUI resources and overrides five
+dimension resources. It does not add new SystemUI features, animations, or
+hardware effects.
+
 ## Requirements
 
 - LAVA LXX521 on stock **SW_V13** firmware
-- Android 15 (SDK 35); Android 16 is best-effort
-- KernelSU-Next
+- Android 15 (SDK 35); the installer rejects older SDKs
+- Android 16 is best-effort and untested
+- KernelSU-Next (Magisk is not tested)
+
+Other devices and firmware are unsupported. There is no OTA survival guarantee.
 
 ## Install
 
-1. Download `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip` and `SHA256SUMS.txt`.
+1. Download `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip`, its `.sha256`
+   sidecar, and `SHA256SUMS.txt`.
 2. Verify the archive:
    ```sh
    sha256sum -c SHA256SUMS.txt
    ```
-3. Open KernelSU Manager -> Modules -> Install from storage.
+3. Open KernelSU Manager → Modules → Install from storage.
 4. Select the ZIP, install, and reboot.
 
-The installer removes superseded v2.4.x and v2.5.x module IDs automatically.
+The installer removes superseded v2.4.x through v2.9.x module IDs automatically.
 Shared-storage wallpapers and tones are additive and are never deleted.
 
 ## What it does
 
-- **109 runtime RRO overlays** across framework palette, SystemUI, lock screen,
-  status bar, Control Center, notifications, volume, power, brightness,
-  navigation, dialogs, charging, edge lighting, live activities, and rounded
-  dimensions.
+- **Up to 108 runtime RRO overlay definitions** across the framework palette and
+  SystemUI surfaces: status bar, Quick Settings / Control Center, notification
+  surfaces, lock screen, volume, power, brightness, navigation, dialogs,
+  battery/charging indicators, and related elements. **101 resolve on LXX521
+  SW_V13**; targets absent from the firmware are skipped.
+- **Five dimension overrides:** navigation-bar height (72dp), notification
+  corner radius (28dp), and Quick Settings, dialog, and volume-slider corner
+  radii (24dp). These are fabricated as Android `TYPE_DIMENSION` values.
 - **Eight selectable styles:** `ios`, `crystal`, `frosted`, `neon`, `aqua`,
   `minimal`, `aurora`, `sunrise`.
-- **Media:** 6 original wallpapers, 5 tones, and a boot animation.
+- **Media:** 6 original wallpapers (1080×2400 JPEG), 5 tones (Ogg Vorbis), and a
+  boot animation (720×1600, 36 frames, 12 fps, 3 seconds).
 - **Opt-in gestures** via `/data/adb/smoothrom/gestures.conf` (`ENABLE=1`).
 - **Per-pack opt-out** via `/data/adb/smoothrom/disabled.conf`.
 
 Nothing in `/system`, `/vendor`, or `/product` is written or remounted. The
 module uses runtime overlays plus backed-up Secure Settings changes for the
 dynamic-palette source and opt-in gestures.
+
+The visual packs are colour tints. “Dynamic Island”, “live activities”,
+“charging”, and “edge lighting” are labels for groups of existing UI resources,
+not new features. The palette pack clears the wallpaper-derived color source for
+a deterministic static palette and restores it on uninstall; it does not add
+adaptive wallpaper colors.
 
 ## Verify
 
@@ -49,12 +68,14 @@ sha256sum -c SHA256SUMS.txt
 ## Build and test
 
 ```sh
-make lint      # shellcheck + syntax
-make build     # single ALL-IN-ONE ZIP + sidecar checksum
-make test      # static, palette, overlay, simulation, lifecycle tests
-make sums      # SHA256SUMS.txt
-make check     # ZIP layout, metadata, permissions, assets, secrets
-make release   # build + test + sums + check
+make lint                   # shellcheck + syntax + Python build-script compile
+make build                  # deterministic single ALL-IN-ONE ZIP + sidecar
+make test                   # static, palette, overlay, simulation, lifecycle
+make sums                   # SHA256SUMS.txt
+make check                  # ZIP layout, metadata, permissions, assets, secrets
+make verify-release         # require the ZIP to match EXPECTED_SHA256
+make reproducibility-check  # two clean builds must have the same SHA-256
+make release                # reproducible build + test + check + sums + hash gate
 ```
 
 Build output:
@@ -63,11 +84,47 @@ Build output:
 - `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip.sha256`
 - `SHA256SUMS.txt`
 
-## Uninstall
+`tools/build_zip.py` writes sorted entries with fixed timestamps, normalized
+modes (`0755` directories/scripts, `0644` other files), and stored compression
+so clean builds are byte-identical. `EXPECTED_SHA256` records the audited
+artifact hash. The release workflow runs the reproducibility check, test suite,
+artifact checks, and `make verify-release` before publishing.
 
-Remove the module in KernelSU Manager and reboot. The uninstall hook disables
-the module's overlays, restores any settings it changed, and keeps your
-wallpapers and tones in shared storage.
+## Upgrade, rollback, and recovery
+
+- **Upgrade from v2.4.x through v2.9.x:** install v3.0.0 over the old module
+  and reboot. Superseded module IDs are scheduled for removal; their uninstall
+  hooks restore legacy theme and gesture backups before v3 applies its own.
+  Orphaned `srom240_theme.*`, `srom240_gestures.*`, `srom280_gestures.*`, and
+  `srom290_gestures.*` backups are adopted on the next boot only when the live
+  value still matches what the old module applied.
+- **Upgrade from v3.0.0:** reinstall the ZIP and reboot. Overlay application is
+  idempotent.
+- **Rollback:** remove v3.0.0, reboot, install the previous ZIP, and reboot.
+- **Uninstall:** remove the module in KernelSU Manager and reboot. The uninstall
+  hook disables the module's overlays, restores any settings it changed,
+  re-enables the dynamic-palette overlays it disabled, and keeps your
+  wallpapers and tones in shared storage. State files under
+  `/data/adb/smoothrom` may remain.
+- **No boot:** use the safe-mode or module-disable procedure supported by your
+  KernelSU-Next build, or create
+  `/data/adb/modules/smoothrom300-allinone/disable` from ADB/recovery and
+  reboot. Removing the module directory is the fallback. Runtime overlays do
+  not survive a reboot, but Secure Settings changes may need manual restoration
+  from `/data/adb/smoothrom/backup/`.
+
+## Known limitations
+
+- Tints are limited to resources exposed by the installed firmware; missing
+  resources are skipped. On LXX521 SW_V13, 101 of the 108 overlay definitions
+  resolve.
+- Android 16 is untested and may expose a different resource surface.
+- Fonts and icons are documentation-only slots; no font or icon files are
+  bundled.
+- Uninstall restores the settings values captured before installation. If you
+  change those settings while the module is installed, the backup wins.
+- SystemUI restarts when changes are applied; expect a brief visual reload.
+- No OTA survival guarantee.
 
 ## Safety
 
@@ -81,10 +138,12 @@ wallpapers and tones in shared storage.
 ```text
 lib/srom_lib.sh                 shared runtime library
 modules/all-in-one-v300/        KernelSU module (scripts, assets, media)
+tools/build_zip.py              deterministic release ZIP builder
 tests/                          static, simulation, and lifecycle tests
-.github/workflows/lint.yml      lint + build + test + artifact verification
-.github/workflows/build.yml     tag/manual release build
+.github/workflows/lint.yml      lint + reproducible build + test + artifact checks
+.github/workflows/build.yml     tag/manual release build + hash gate
 Makefile                        single source of truth for builds
+EXPECTED_SHA256                 audited release artifact hash
 VERSION                         release version (3.0.0)
 ```
 

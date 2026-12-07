@@ -10,22 +10,27 @@ SROM_LOG_FILE="${SROM_LOG_FILE:-/cache/smoothrom_v300_allinone.log}"
 srom_init allinone || exit 0
 srom_wait_boot 6
 
-# 1. All 17 overlay packs (framework palette + SystemUI).
+# 1. Adopt settings backups orphaned by an interrupted v2.4.x-v2.9.x
+#    migration before the palette pack captures new originals.
+srom_adopt_legacy_backups
+
+# 2. All 17 overlay packs (framework palette + SystemUI).
 srom_pack_all
 
-# 2. Original wallpapers and tones -> shared storage (additive, never deletes).
+# 3. Original wallpapers and tones -> shared storage (additive, never deletes).
 srom_sync_dir "$MODDIR/system/media/wallpapers"      "$SROM_SDCARD"/Pictures/SmoothROM/Wallpapers
 srom_sync_dir "$MODDIR/assets/sounds/ringtones"      "$SROM_SDCARD"/Ringtones
 srom_sync_dir "$MODDIR/assets/sounds/notifications" "$SROM_SDCARD"/Notifications
 srom_sync_dir "$MODDIR/assets/sounds/alarms"        "$SROM_SDCARD"/Alarms
-srom_scan_media "$SROM_SDCARD"/Ringtones/*.ogg "$SROM_SDCARD"/Notifications/*.ogg "$SROM_SDCARD"/Alarms/*.ogg
+srom_scan_media "$SROM_SDCARD"/Pictures/SmoothROM/Wallpapers/*.jpg \
+    "$SROM_SDCARD"/Ringtones/*.ogg "$SROM_SDCARD"/Notifications/*.ogg "$SROM_SDCARD"/Alarms/*.ogg
 [ -f "$MODDIR/system/media/bootanimation.zip" ] && \
     srom_log "boot animation staged (system/media/bootanimation.zip)"
 
-# 4. Restart SystemUI only if an overlay actually changed.
+# 5. Restart SystemUI only if an overlay actually changed.
 srom_finish
 
-# 5. Gestures stay opt-in: nothing happens unless the config enables it.
+# 6. Gestures stay opt-in: nothing happens unless the config enables it.
 srom_gesture_config "$SROM_STATE_DIR/gestures.conf" srom300_gestures
 srom_log "ALL-IN-ONE complete"
 srom_unlock

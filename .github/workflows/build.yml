@@ -10,6 +10,11 @@ on:
         description: 'Version number (e.g., 3.0.0)'
         required: false
         type: string
+      publish:
+        description: 'Publish a GitHub Release from this run (main branch only)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,6 +45,13 @@ jobs:
           # A pushed tag may carry a -full suffix; the release tag is always
           # the canonical vMAJOR.MINOR.PATCH used by module.prop.
           VERSION="${VERSION%-full}"
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            EXPECTED="$(cat VERSION)"
+            if [[ "$VERSION" != "$EXPECTED" ]]; then
+              echo "::error::tag version $VERSION does not match VERSION=$EXPECTED"
+              exit 1
+            fi
+          fi
           TAG="v${VERSION}"
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
           echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
@@ -61,21 +73,8 @@ jobs:
       - name: Install shellcheck
         run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
 
-      - name: Static analysis (shellcheck + syntax)
-        run: |
-          set -euo pipefail
-          # POSIX scripts
-          for f in lib/srom_lib.sh modules/all-in-one-v300/*.sh \
-                   modules/smoothrom240-*/*.sh; do
-            [ -f "$f" ] && shellcheck -S warning -x -s sh "$f"
-            [ -f "$f" ] && /bin/sh -n "$f"
-          done
-          # Bash scripts
-          for f in build.sh verify_flash.sh; do
-            [ -f "$f" ] && shellcheck -S warning -x -s bash "$f"
-            [ -f "$f" ] && bash -n "$f"
-          done
-          echo "static analysis OK"
+      - name: Lint (shellcheck + syntax)
+        run: make lint
 
       - name: Clean stale build outputs
         run: |
@@ -84,12 +83,17 @@ jobs:
           find . -maxdepth 2 -name '*.sr_tmp' -delete
           echo "clean"
 
-      - name: Build v3.0.0 ALL_IN_ONE module
+      - name: Build, test, and hash-gate v3.0.0 ALL_IN_ONE module
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
           set -euo pipefail
           make build VERSION="${VERSION}"
+          make reproducibility-check VERSION="${VERSION}"
+          make test VERSION="${VERSION}"
+          make sums VERSION="${VERSION}"
+          make check VERSION="${VERSION}"
+          make verify-release VERSION="${VERSION}"
           mkdir -p release-assets
           mv LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip release-assets/
           mv LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip.sha256 release-assets/
@@ -118,37 +122,48 @@ jobs:
   release:
     name: Publish immutable release
     needs: build
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.event.inputs.publish == 'true' &&
+       github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository (release notes)
+        uses: actions/checkout@v4
+
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
           name: smoothrom-release-${{ needs.build.outputs.TAG }}
           path: release-assets
 
-      - name: Prepare release notes
-        id: notes
+      - name: Verify downloaded artifact and checksums
         run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c SHA256SUMS.txt
+          EXPECTED=$(tr -d '[:space:]' < ../EXPECTED_SHA256)
+          ACTUAL=$(sha256sum ./*.zip | awk '{print $1}')
+          test "$ACTUAL" = "$EXPECTED"
+          echo "Downloaded artifact matches EXPECTED_SHA256 $ACTUAL"
+
+      - name: Verify notes match the built artifact
+        run: |
+          set -euo pipefail
           VERSION="${{ needs.build.outputs.VERSION }}"
-          cat <<EOF > release_notes.md
-          ## SmoothROM v${VERSION} — LXX521
-
-          Clean release build with shellcheck, syntax, archive and checksum verification.
-          Firmware required: stock SW_V13. Android 15 & 16+, KernelSU-Next.
-
-          Single systemless artifact: \`LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip\` (module id \`smoothrom300-allinone\`) — runtime overlays, wallpapers, tones, boot animation, and opt-in gestures in one module. No firmware image or partition write is included.
-          Superseded split modules (v2.4.x / v2.5.x) are removed automatically on install.
-
-          Verify: \`sha256sum -c SHA256SUMS.txt\`
-          EOF
+          NOTES="release_notes_v${VERSION}.md"
+          test -f "$NOTES"
+          SHA=$(sha256sum release-assets/*.zip | awk '{print $1}')
+          grep -qi "$SHA" "$NOTES"
+          echo "Release notes match artifact SHA-256 $SHA"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.TAG }}
           name: "SmoothROM ${{ needs.build.outputs.TAG }} — LXX521"
-          body_path: release_notes.md
+          body_path: release_notes_v${{ needs.build.outputs.VERSION }}.md
           files: release-assets/*
           draft: false
           prerelease: false

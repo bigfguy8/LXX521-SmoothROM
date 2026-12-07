@@ -73,6 +73,41 @@ for zip in $ZIPS; do
     [ "$embedded_lib" = "$source_lib" ] && pass "embedded srom_lib.sh matches source" \
         || fail "embedded srom_lib.sh differs from source"
 
+    mode_bad=$(python3 - "$zip" <<'PY'
+import stat
+import sys
+import zipfile
+
+scripts = {
+    "customize.sh",
+    "install-fonts.sh",
+    "service.sh",
+    "system/bin/srom_lib.sh",
+    "uninstall.sh",
+}
+bad = []
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    names = archive.namelist()
+    if names != sorted(names):
+        bad.append("entry-order")
+    if len(names) != len(set(names)):
+        bad.append("duplicate-entry")
+    for info in archive.infolist():
+        mode = info.external_attr >> 16
+        if info.is_dir():
+            if not stat.S_ISDIR(mode) or stat.S_IMODE(mode) != 0o755:
+                bad.append(f"{info.filename}:dir-mode")
+        elif info.filename in scripts:
+            if not stat.S_ISREG(mode) or stat.S_IMODE(mode) != 0o755:
+                bad.append(f"{info.filename}:script-mode")
+        elif not stat.S_ISREG(mode) or stat.S_IMODE(mode) != 0o644:
+            bad.append(f"{info.filename}:file-mode")
+print(" ".join(bad))
+PY
+)
+    [ -z "$mode_bad" ] && pass "deterministic order and normalized modes" \
+        || fail "ZIP mode/order problems: $mode_bad"
+
     wp=$(printf '%s\n' "$entries" | grep -c '^system/media/wallpapers/.*\.jpg$' || true)
     snd=$(printf '%s\n' "$entries" | grep -c '^assets/sounds/.*\.ogg$' || true)
     [ "$wp" -eq 6 ] && pass "ALL-IN-ONE: 6 wallpapers" || fail "ALL-IN-ONE: $wp wallpapers"

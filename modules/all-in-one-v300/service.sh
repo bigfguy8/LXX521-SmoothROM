@@ -10,7 +10,7 @@ SROM_LOG_FILE="${SROM_LOG_FILE:-/cache/smoothrom_v300_allinone.log}"
 srom_init allinone || exit 0
 srom_wait_boot 6
 
-# 1. Core tuning + visual theming (identical overlay names to individual modules).
+# 1. All 17 overlay packs (framework palette + SystemUI).
 srom_pack_all
 
 # 2. Original wallpapers and tones -> shared storage (additive, never deletes).
@@ -26,6 +26,6 @@ srom_scan_media "$SROM_SDCARD"/Ringtones/*.ogg "$SROM_SDCARD"/Notifications/*.og
 srom_finish
 
 # 5. Gestures stay opt-in: nothing happens unless the config enables it.
-srom_gesture_config "$SROM_STATE_DIR/gestures.conf" smoothrom_gestures
+srom_gesture_config "$SROM_STATE_DIR/gestures.conf" srom300_gestures
 srom_log "ALL-IN-ONE complete"
 srom_unlock

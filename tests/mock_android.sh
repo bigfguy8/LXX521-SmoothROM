@@ -111,7 +111,13 @@ MOCK
 exit 0
 MOCK
 
-    chmod 0755 "$BIN"/cmd "$BIN"/settings "$BIN"/getprop "$BIN"/am "$BIN"/dumpsys
+    # Never let a host test kill a real SystemUI process.
+    cat > "$BIN/pidof" <<'MOCK'
+#!/bin/sh
+exit 1
+MOCK
+
+    chmod 0755 "$BIN"/cmd "$BIN"/settings "$BIN"/getprop "$BIN"/am "$BIN"/dumpsys "$BIN"/pidof
     [ -f "$STATE/settings" ] || : > "$STATE/settings"
     [ -f "$STATE/base" ] || : > "$STATE/base"
     export PATH="$BIN:$PATH"
@@ -122,7 +128,7 @@ seed_base_resources() {
     ROOT=$1
     STATE=$2
     awk '
-    /^[[:space:]]*srom_sysui[[:space:]]/ { print "com.android.systemui:" $3 }
-    /^[[:space:]]*srom_fw[[:space:]]/    { print "android:" $3 }
+    /^[[:space:]]*srom_sysui(_int)?[[:space:]]/ { print "com.android.systemui:" $3 }
+    /^[[:space:]]*srom_fw(_int)?[[:space:]]/    { print "android:" $3 }
     ' "$ROOT/lib/srom_lib.sh" | sort -u | sed 's/$/=0xffffffff/' > "$STATE/base"
 }

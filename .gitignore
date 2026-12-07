@@ -28,6 +28,7 @@ MANIFEST.txt
 verify.sh
 out/
 *.sha256
+SHA256SUMS.txt
 
 # GitHub release-page notes
 RELEASE_NOTES_2.1.0.md
@@ -36,6 +37,7 @@ RELEASE_NOTES_2.1.0.md
 .gen/
 .cache/
 !modules/smoothrom240-soundanim/system/media/bootanimation.zip
+!modules/all-in-one-v300/system/media/bootanimation.zip
 # Small rollback reference required by tests/lifecycle.sh
 !modules/all-in-one/LXX521_SmoothROM_v2.2.4_ALL_IN_ONE_KSU.zip
 

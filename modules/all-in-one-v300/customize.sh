@@ -22,7 +22,10 @@ for legacy in smoothrom_v230_systemui smoothrom_v231_systemui \
               smoothrom-glass-bundle ios-glass-overlay systemui-liquid-glass \
               smoothrom240-allinone smoothrom240-systemui smoothrom240-lockscreen \
               smoothrom240-statusbar smoothrom240-controlcenter smoothrom240-battery \
-              smoothrom240-visual smoothrom240-soundanim smoothrom240-gestures; do
+              smoothrom240-visual smoothrom240-soundanim smoothrom240-gestures \
+              smoothrom250-allinone smoothrom250-systemui smoothrom250-lockscreen \
+              smoothrom250-statusbar smoothrom250-controlcenter smoothrom250-battery \
+              smoothrom250-visual smoothrom250-soundanim smoothrom250-gestures; do
   if [ -d "$MODULES_DIR/$legacy" ]; then
     touch "$MODULES_DIR/$legacy/remove"
     ui_print "- Scheduled removal of superseded module: $legacy"
@@ -39,6 +42,6 @@ if [ ! -f "$STATE_DIR"/gestures.conf ] && [ -f "$MODPATH/assets/gestures.conf.sa
 fi
 ui_print "- Gestures are INACTIVE (enable in $STATE_DIR/gestures.conf)"
 
-# v3.0.0 Fresh Start - no style presets, core tuning only
-ui_print "- Core tuning + visual theming (6 wallpapers, 5 tones, boot anim)"
+# v3.0.0 Fresh Start - one module, eight styles, runtime overlays only
+ui_print "- Liquid Glass Pro: 109 overlays, 8 styles, 6 wallpapers, 5 tones, boot anim"
 ui_print "- Installation complete. Reboot to apply."

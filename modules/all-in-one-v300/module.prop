@@ -1,8 +1,8 @@
-id=smoothrom250-allinone
-name=SmoothROM v2.7.0 ALL-IN-ONE (Liquid Glass Pro)
-version=v2.7.0
-versionCode=2700
+id=smoothrom300-allinone
+name=SmoothROM v3.0.0 ALL-IN-ONE (Liquid Glass Pro)
+version=v3.0.0
+versionCode=3000
 author=bigfguy8
-description=SmoothROM v2.7.0 Liquid Glass Pro ALL-IN-ONE: Dynamic Island notifications, floating glass panels, adaptive wallpaper colors, immersive lock screen, glass Control Center, live activities, charging animations, edge lighting, premium volume HUD, customizable translucent navigation. Systemless, EROFS safe, no firmware writes.
-support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0
-release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.7.0
+description=SmoothROM v3.0.0 Liquid Glass Pro ALL-IN-ONE: Dynamic Island notifications, floating glass panels, adaptive wallpaper colors, immersive lock screen, glass Control Center, live activities, charging animations, edge lighting, premium volume HUD, customizable translucent navigation. Systemless, EROFS safe, no firmware writes.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v3.0.0
+release=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v3.0.0

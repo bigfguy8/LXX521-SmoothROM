@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # Manual font staging helper (opt-in). Run from a root shell:
-#   sh /data/adb/modules/smoothrom240-visual/install-fonts.sh
+#   sh /data/adb/modules/smoothrom300-allinone/install-fonts.sh
 # Requires BOTH the font files and a matching fonts.xml in assets/fonts/.
 set -u
 MODDIR=${0%/*}

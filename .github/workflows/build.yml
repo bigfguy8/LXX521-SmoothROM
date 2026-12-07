@@ -3,7 +3,7 @@ name: Build & Release SmoothROM Module
 on:
   push:
     tags:
-      - 'v*-full'
+      - 'v*'
   workflow_dispatch:
     inputs:
       version:
@@ -13,11 +13,6 @@ on:
 
 permissions:
   contents: write
-
-env:
-  # Pinned source of the verified SW_V13 patched init_boot. Immutable.
-  INIT_BOOT_SOURCE_TAG: v2.2.2-full
-  INIT_BOOT_SHA256: cadd2ffedcfe0e49852ab9b0470a7c7c4d22731c5d4ebaa066d9603b8053387b
 
 jobs:
   build:
@@ -42,9 +37,10 @@ jobs:
           else
             VERSION="$(cat VERSION)"
           fi
-          # Tag may carry a -full suffix; build VERSION never does.
-          TAG="v${VERSION}"
+          # A pushed tag may carry a -full suffix; the release tag is always
+          # the canonical vMAJOR.MINOR.PATCH used by module.prop.
           VERSION="${VERSION%-full}"
+          TAG="v${VERSION}"
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
           echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -93,23 +89,10 @@ jobs:
           VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
           set -euo pipefail
-          make build
-          cp LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip
-          cp LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip.sha256 LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip.sha256
+          make build VERSION="${VERSION}"
           mkdir -p release-assets
           mv LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip release-assets/
           mv LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip.sha256 release-assets/
-
-      - name: Fetch and verify pinned init_boot
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          gh release download "${{ env.INIT_BOOT_SOURCE_TAG }}" \
-            --repo bigfguy8/LXX521-SmoothROM \
-            --pattern 'init_boot.img' --dir release-assets
-          echo "${{ env.INIT_BOOT_SHA256 }}  release-assets/init_boot.img" | sha256sum -c -
-          cp "$GITHUB_WORKSPACE/verify_flash.sh" release-assets/flash_init_boot_fastboot.sh
 
       - name: Verify archives and generate checksums
         run: |
@@ -122,7 +105,7 @@ jobs:
             fi
             sha256sum "$z" > "$z.sha256"
           done
-          sha256sum *.zip *.img *.sh *.txt *.sha256 2>/dev/null | grep -v 'SHA256SUMS.txt' > SHA256SUMS.txt
+          sha256sum *.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
 
       - name: Upload verified artifacts
@@ -154,8 +137,8 @@ jobs:
           Clean release build with shellcheck, syntax, archive and checksum verification.
           Firmware required: stock SW_V13. Android 15 & 16+, KernelSU-Next.
 
-          Merged glass: \`LXX521_Glass_Bundle_v${VERSION}_ksu.zip\` (module id smoothrom-glass-bundle, all 13 overlays, single source of truth).
-          Legacy split overlay ZIPs (ios-glass-overlay / systemui-liquid-glass) are retained for compatibility only and are superseded by the bundle.
+          Single systemless artifact: \`LXX521_SmoothROM_v${VERSION}_ALL_IN_ONE_KSU.zip\` (module id \`smoothrom300-allinone\`) — runtime overlays, wallpapers, tones, boot animation, and opt-in gestures in one module. No firmware image or partition write is included.
+          Superseded split modules (v2.4.x / v2.5.x) are removed automatically on install.
 
           Verify: \`sha256sum -c SHA256SUMS.txt\`
           EOF

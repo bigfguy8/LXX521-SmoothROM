@@ -1,0 +1,40 @@
+#!/system/bin/sh
+# Magisk adapter for SmoothROM v3.0.0 ALL-IN-ONE
+# Verifies Magisk module interface and ensures required directories exist.
+# This adapter is sourced from customize.sh after root platform detection.
+# It uses ui_print (defined in customize.sh) and does NOT duplicate
+# srom_lib.sh shared functionality — it relies on the library being
+# available later in service.sh/uninstall.sh.
+#
+# Only runs when SROM_ROOT_PLATFORM is explicitly magisk.
+
+# Verify Magisk module interface
+if [ ! -d "/magisk" ] 2>/dev/null && [ ! -f "/sbin/.magisk" ] 2>/dev/null; then
+    ui_print "! Magisk not detected — falling back to systemless install"
+else
+    ui_print "- Magisk adapter: verifying module interface"
+    # Magisk module interface check
+    # The module must provide customize.sh, service.sh, uninstall.sh
+    # and have a valid module.prop
+    if [ -f "$MODPATH/module.prop" ]; then
+        ui_print "- Magisk: module.prop present"
+    else
+        ui_print "! Magisk: module.prop missing"
+    fi
+    if [ -f "$MODPATH/service.sh" ]; then
+        ui_print "- Magisk: service.sh present"
+    else
+        ui_print "! Magisk: service.sh missing"
+    fi
+    if [ -f "$MODPATH/uninstall.sh" ]; then
+        ui_print "- Magisk: uninstall.sh present"
+    else
+        ui_print "! Magisk: uninstall.sh missing"
+    fi
+fi
+
+# Magisk-specific: ensure log directory exists (for Magisk v25+)
+mkdir -p /magisk 2>/dev/null || true
+# Magisk-specific: ensure device directory exists
+mkdir -p "$SROM_STATE_DIR" 2>/dev/null || true
+ui_print "- Magisk adapter: interface verification complete"

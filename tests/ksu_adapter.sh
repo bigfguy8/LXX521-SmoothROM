@@ -34,16 +34,18 @@ section "KernelSU root-platform detection"
 # Mock implementation of srom_detect_root_platform logic for test environment.
 # This mirrors the real function in customize.sh but operates on ad hoc paths.
 detect_root_platform() {
-    # Try KernelSU Next first: check for ksud and verify module interface
-    if [ -x "$MODPATH/../../ksud" ] 2>/dev/null; then
-        # Verify ksud can install modules
-        if ls "$MODPATH/../../ksu/log" >/dev/null 2>&1; then
-            # Check for KernelSU Next-specific markers
-            if [ -f "$MODPATH/../../ksu/log/logcat.log" ] 2>/dev/null; then
-                SROM_ROOT_PLATFORM="kernelsu_next"
-                return 0
-            fi
+    # Mirror of customize.sh: ksud present + logcat marker = Next,
+    # ksud present without marker = standard KernelSU, then legacy
+    # ksu/ksu, then Magisk indicators, then none.
+    ksud_found=0
+    [ -x "$MODPATH/../../ksud" ] 2>/dev/null && ksud_found=1
+    if [ "$ksud_found" = "1" ]; then
+        if [ -f "$MODPATH/../../ksu/log/logcat.log" ] 2>/dev/null; then
+            SROM_ROOT_PLATFORM="kernelsu_next"
+            return 0
         fi
+        SROM_ROOT_PLATFORM="kernelsu"
+        return 0
     fi
 
     # Try KernelSU: check for ksu executable
@@ -66,7 +68,6 @@ detect_root_platform() {
 # Cleanup helper: remove all markers
 cleanup_markers() {
     rm -rf "$MODPATH/../../ksud" "$MODPATH/../../ksu" 2>/dev/null || true
-    rm -rf /magisk 2>/dev/null || true
 }
 
 # --- Test: KernelSU Next detection ---

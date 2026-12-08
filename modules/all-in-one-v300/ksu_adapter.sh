@@ -10,7 +10,7 @@
 # Falls back gracefully when KSNext interface is unavailable (matches v3.0.1 behavior).
 
 # Verify KSNext module interface
-if [ ! -x "$MODPATH/../../ksud" ]; then
+if [ ! -x "$MODPATH/../../ksud" ] && [ ! -x "${SROM_ADB_DIR:-/data/adb}/ksud" ]; then
     ui_print "! KSud not found — falling back to systemless install"
 else
     ui_print "- KernelSU Next adapter: verifying module interface"

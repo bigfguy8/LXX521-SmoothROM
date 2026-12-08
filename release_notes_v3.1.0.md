@@ -46,7 +46,7 @@
 
 | File | SHA-256 |
 | --- | --- |
-| `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip` (2,038,298 bytes) | `7d744aa875e64313a51b622cf1704a8d5e2fed8695c6dca46c9f3f018f59b688` |
+| `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip` (2039390 bytes) | `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131` |
 
 `EXPECTED_SHA256` records the audited hash above; `make verify-release`
 fails if the built ZIP does not match it. This development artifact is

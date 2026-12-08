@@ -9,7 +9,7 @@
 # Only runs when SROM_ROOT_PLATFORM is explicitly magisk.
 
 # Verify Magisk module interface
-if [ ! -d "/magisk" ] 2>/dev/null && [ ! -f "/sbin/.magisk" ] 2>/dev/null; then
+if [ ! -d "/magisk" ] 2>/dev/null && [ ! -f "/sbin/.magisk" ] 2>/dev/null && [ -z "${MAGISKTMP:-}" ] && [ ! -x "${SROM_ADB_DIR:-/data/adb}/magisk/magisk" ]; then
     ui_print "! Magisk not detected — falling back to systemless install"
 else
     ui_print "- Magisk adapter: verifying module interface"

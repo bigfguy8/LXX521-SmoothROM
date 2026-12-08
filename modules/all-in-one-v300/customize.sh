@@ -14,28 +14,44 @@ MODULES_DIR=${SMOOTHROM_MODULES_DIR:-/data/adb/modules}
 # Only platform-specific code paths branch off the default.
 
 srom_detect_root_platform() {
-    # Try KernelSU Next first: check for ksud and verify module interface
-    if [ -x "$MODPATH/../../ksud" ] 2>/dev/null; then
-        # Verify ksud can install modules
-        if ls "$MODPATH/../../ksu/log" >/dev/null 2>&1; then
-            # Check for KernelSU Next-specific markers
-            if [ -f "$MODPATH/../../ksu/log/logcat.log" ] 2>/dev/null; then
-                SROM_ROOT_PLATFORM="kernelsu_next"
-                srom_log "detected KernelSU Next platform"
-                return 0
-            fi
-        fi
-    fi
+    # adb_dir is /data/adb on real installs under both manager families.
+    # The env override exists so offline tests can point detection at
+    # fixtures instead of real system paths.
+    adb_dir="${SROM_ADB_DIR:-/data/adb}"
 
-    # Try KernelSU: check for ksu executable
-    if [ -x "$MODPATH/../../ksu/ksu" ] 2>/dev/null; then
+    # KernelSU family: the ksud daemon lives at <adb>/ksud on both
+    # standard KernelSU and KernelSU Next. $MODPATH/../../ksud covers
+    # the modules/<id> and modules_update/<id> layouts (Phase 8).
+    ksud_found=0
+    [ -x "$adb_dir/ksud" ] 2>/dev/null && ksud_found=1
+    [ -x "$MODPATH/../../ksud" ] 2>/dev/null && ksud_found=1
+
+    # KernelSU Next: ksud plus its logcat marker under ksu/log/.
+    if [ "$ksud_found" = "1" ]; then
+        if [ -f "$adb_dir/ksu/log/logcat.log" ] 2>/dev/null || [ -f "$MODPATH/../../ksu/log/logcat.log" ] 2>/dev/null; then
+            SROM_ROOT_PLATFORM="kernelsu_next"
+            srom_log "detected KernelSU Next platform"
+            return 0
+        fi
+        # ksud without the Next marker: standard KernelSU.
         SROM_ROOT_PLATFORM="kernelsu"
         srom_log "detected KernelSU platform"
         return 0
     fi
 
-    # Try Magisk: check for common Magisk indicators
-    if [ -d "/magisk" ] 2>/dev/null || [ -f "/sbin/.magisk" ] 2>/dev/null; then
+    # Standard KernelSU fallback signal: ksu/ksu executable
+    # (legacy layouts without a top-level ksud).
+    if [ -x "$adb_dir/ksu/ksu" ] 2>/dev/null || [ -x "$MODPATH/../../ksu/ksu" ] 2>/dev/null; then
+        SROM_ROOT_PLATFORM="kernelsu"
+        srom_log "detected KernelSU platform"
+        return 0
+    fi
+
+    # Magisk: /magisk mount or /sbin/.magisk marker, the installer's
+    # $MAGISKTMP environment, or the magisk binary under <adb>/magisk/.
+    # Checked after the KernelSU family so stale Magisk files left by a
+    # previous install cannot misclassify a KernelSU device.
+    if [ -d "/magisk" ] 2>/dev/null || [ -f "/sbin/.magisk" ] 2>/dev/null || [ -n "${MAGISKTMP:-}" ] || [ -x "$adb_dir/magisk/magisk" ] 2>/dev/null; then
         SROM_ROOT_PLATFORM="magisk"
         srom_log "detected Magisk platform"
         return 0

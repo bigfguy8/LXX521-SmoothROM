@@ -3,9 +3,10 @@
 Systemless KernelSU customization for the **LAVA LXX521 (MT6878)**, built on
 runtime resource overlays (RRO). One module, one ZIP, no firmware writes.
 
-The module recolors existing framework and SystemUI resources and overrides five
-dimension resources. It does not add new SystemUI features, animations, or
-hardware effects.
+The module recolors existing framework and SystemUI resources with colour
+tints. It does not add new SystemUI features, animations, or hardware effects,
+and it does not override dimension resources: this firmware's `cmd overlay
+fabricate` API rejects `TYPE_DIMENSION` (type IDs below 16).
 
 ## Requirements
 
@@ -18,7 +19,7 @@ Other devices and firmware are unsupported. There is no OTA survival guarantee.
 
 ## Install
 
-1. Download `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip`, its `.sha256`
+1. Download `LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip`, its `.sha256`
    sidecar, and `SHA256SUMS.txt`.
 2. Verify the archive:
    ```sh
@@ -32,14 +33,11 @@ Shared-storage wallpapers and tones are additive and are never deleted.
 
 ## What it does
 
-- **Up to 108 runtime RRO overlay definitions** across the framework palette and
+- **103 colour-tint overlay definitions** across the framework palette and
   SystemUI surfaces: status bar, Quick Settings / Control Center, notification
   surfaces, lock screen, volume, power, brightness, navigation, dialogs,
-  battery/charging indicators, and related elements. **101 resolve on LXX521
+  battery/charging indicators, and related elements. **96 resolve on LXX521
   SW_V13**; targets absent from the firmware are skipped.
-- **Five dimension overrides:** navigation-bar height (72dp), notification
-  corner radius (28dp), and Quick Settings, dialog, and volume-slider corner
-  radii (24dp). These are fabricated as Android `TYPE_DIMENSION` values.
 - **Eight selectable styles:** `ios`, `crystal`, `frosted`, `neon`, `aqua`,
   `minimal`, `aurora`, `sunrise`.
 - **Media:** 6 original wallpapers (1080×2400 JPEG), 5 tones (Ogg Vorbis), and a
@@ -60,7 +58,7 @@ adaptive wallpaper colors.
 ## Verify
 
 ```sh
-sha256sum -c LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip.sha256
+sha256sum -c LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip.sha256
 # or, from the release directory:
 sha256sum -c SHA256SUMS.txt
 ```
@@ -80,8 +78,8 @@ make release                # reproducible build + test + check + sums + hash ga
 
 Build output:
 
-- `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip`
-- `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip.sha256`
+- `LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip`
+- `LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip.sha256`
 - `SHA256SUMS.txt`
 
 `tools/build_zip.py` writes sorted entries with fixed timestamps, normalized
@@ -92,15 +90,15 @@ artifact checks, and `make verify-release` before publishing.
 
 ## Upgrade, rollback, and recovery
 
-- **Upgrade from v2.4.x through v2.9.x:** install v3.0.0 over the old module
+- **Upgrade from v2.4.x through v2.9.x:** install v3.0.1 over the old module
   and reboot. Superseded module IDs are scheduled for removal; their uninstall
   hooks restore legacy theme and gesture backups before v3 applies its own.
   Orphaned `srom240_theme.*`, `srom240_gestures.*`, `srom280_gestures.*`, and
   `srom290_gestures.*` backups are adopted on the next boot only when the live
   value still matches what the old module applied.
-- **Upgrade from v3.0.0:** reinstall the ZIP and reboot. Overlay application is
+- **Upgrade from v3.0.x:** reinstall the ZIP and reboot. Overlay application is
   idempotent.
-- **Rollback:** remove v3.0.0, reboot, install the previous ZIP, and reboot.
+- **Rollback:** remove v3.0.1, reboot, install the previous ZIP, and reboot.
 - **Uninstall:** remove the module in KernelSU Manager and reboot. The uninstall
   hook disables the module's overlays, restores any settings it changed,
   re-enables the dynamic-palette overlays it disabled, and keeps your
@@ -116,8 +114,10 @@ artifact checks, and `make verify-release` before publishing.
 ## Known limitations
 
 - Tints are limited to resources exposed by the installed firmware; missing
-  resources are skipped. On LXX521 SW_V13, 101 of the 108 overlay definitions
-  resolve.
+  resources are skipped. On LXX521 SW_V13, 96 of the 103 colour overlay
+  definitions resolve.
+- Dimension overrides are unsupported: the firmware's `cmd overlay fabricate`
+  API rejects `TYPE_DIMENSION` (type IDs must be 16–31).
 - Android 16 is untested and may expose a different resource surface.
 - Fonts and icons are documentation-only slots; no font or icon files are
   bundled.
@@ -144,7 +144,7 @@ tests/                          static, simulation, and lifecycle tests
 .github/workflows/build.yml     tag/manual release build + hash gate
 Makefile                        single source of truth for builds
 EXPECTED_SHA256                 audited release artifact hash
-VERSION                         release version (3.0.0)
+VERSION                         release version (3.0.1)
 ```
 
 ## Disclaimer

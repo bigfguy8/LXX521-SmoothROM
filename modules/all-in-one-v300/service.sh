@@ -5,10 +5,13 @@
 # No /system, /vendor or /product writes and no remounts.
 set -u
 MODDIR=${0%/*}
+# KernelSU may exec this script before system_server serves `cmd overlay`;
+# srom_wait_boot (below) delays srom_init until boot completes, and srom_init
+# additionally retries while the overlay service comes up.
+export SROM_LOG_FILE="${SROM_LOG_FILE:-/cache/smoothrom_v300_allinone.log}"
 . "$MODDIR/system/bin/srom_lib.sh" 2>/dev/null || exit 0
-SROM_LOG_FILE="${SROM_LOG_FILE:-/cache/smoothrom_v300_allinone.log}"
-srom_init allinone || exit 0
 srom_wait_boot 6
+srom_init allinone || exit 0
 
 # 1. Adopt settings backups orphaned by an interrupted v2.4.x-v2.9.x
 #    migration before the palette pack captures new originals.

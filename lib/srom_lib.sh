@@ -4,9 +4,12 @@
 # SmoothROM v3.0.0 "Liquid Glass Pro" shared runtime library.
 #
 # Recolors existing framework and SystemUI resources with runtime resource
-# overlays (RRO via `cmd overlay`) and overrides five dimension resources.
-# The pack names are descriptive labels for groups of colour tints; this
-# library does not add new SystemUI features, animations, or hardware effects.
+# overlays (RRO via `cmd overlay`). Colour tints only: this firmware's
+# `cmd overlay fabricate` rejects every encoded type below 16 ("dataType is
+# out of range of [16, 31]"), so TYPE_DIMENSION (0x05) overrides cannot be
+# fabricated at runtime. The pack names are descriptive labels for groups of
+# colour tints; this library does not add new SystemUI features, animations,
+# or hardware effects.
 #
 # All operations are systemless: runtime overlays plus a small number of
 # Secure Settings writes that are backed up before being changed.
@@ -108,10 +111,19 @@ srom_init() {
     srom_detect_sdk
     srom_lock "$_key"
     srom_log "service started (MODDIR=$MODDIR SDK=$SMOOTHROM_SDK)"
-    if ! cmd overlay list >/dev/null 2>&1; then
-        srom_log "overlay service unavailable - skipping"
-        return 1
-    fi
+    # KernelSU can exec service.sh before system_server serves the overlay
+    # service; wait (up to ~60s) instead of skipping the whole run.
+    _oi_try=0
+    while ! cmd overlay list >/dev/null 2>&1; do
+        _oi_try=$((_oi_try + 1))
+        if [ "$_oi_try" -ge 30 ]; then
+            srom_log "overlay service unavailable - skipping"
+            unset _oi_try
+            return 1
+        fi
+        sleep 2
+    done
+    unset _oi_try
     return 0
 }
 
@@ -219,29 +231,6 @@ srom_is_good() {
     case "$_ig_cur" in *"$_ig_want"*) return 0 ;; *) return 1 ;; esac
 }
 
-# True when dimension overlay <name> is enabled and resolves to <dp>.
-# `cmd overlay lookup` renders TYPE_DIMENSION as e.g. "72.0dip", so compare
-# the numeric prefix rather than the raw encoded value.
-srom_is_good_dim() {
-    _gd_n=$1; _gd_res=$2; _gd_pkg=$3; _gd_dp=$4
-    _gd_res=${_gd_res#*:}
-    srom_overlay_cache_init
-    case " $SROM_ENABLED_NAMES " in
-        *" $_gd_n "*) ;;
-        *) return 1 ;;
-    esac
-    case "$_gd_res" in
-        *:*) ;;
-        *) _gd_res="$_gd_pkg:$_gd_res" ;;
-    esac
-    _gd_cur=$(cmd overlay lookup "$_gd_pkg" "$_gd_res" 2>/dev/null)
-    _gd_num=${_gd_cur%%[!0-9.]*}
-    case "$_gd_num" in
-        "$_gd_dp"|"$_gd_dp".0|"$_gd_dp".00) return 0 ;;
-        *) return 1 ;;
-    esac
-}
-
 # Fabricate a colour resource. <pkg> target, <res> simple name (color/foo).
 # Type 0x1c = TYPE_INT_COLOR_ARGB8.
 srom_fabricate() {
@@ -276,54 +265,6 @@ srom_fabricate() {
 
 srom_sysui() { srom_fabricate "$1" com.android.systemui "$2" "$3"; }
 srom_fw()    { srom_fabricate "$1" android "$2" "$3"; }
-
-# Encode a whole number of dp as an Android complex dimension:
-# mantissa << 8 | COMPLEX_RADIX_23p0 (0) << 4 | COMPLEX_UNIT_DIP (1).
-srom_dimension_value() {
-    _dv=${1:-0}
-    case "$_dv" in
-        ''|*[!0-9]*) return 1 ;;
-    esac
-    printf '0x%x' "$(( (_dv << 8) | 1 ))"
-}
-
-# Fabricate a dimension resource (0x05 = TYPE_DIMENSION).
-srom_fabricate_dim() {
-    _name=$1; _pkg=$2; _res=$3; _dp=$4
-    _res=${_res#*:}
-    if ! _val=$(srom_dimension_value "$_dp"); then
-        srom_log "skip dim $_name (invalid value $_dp)"
-        return 1
-    fi
-    if ! srom_resource_exists "$_pkg" "$_res"; then
-        srom_log "skip dim $_name ($_pkg:$_res absent on this firmware)"
-        return 0
-    fi
-    if srom_is_good_dim "$_name" "$_res" "$_pkg" "$_dp"; then
-        srom_log "unchanged dim $_name"
-        return 0
-    fi
-    srom_cleanup "$_name"
-    if [ "${SMOOTHROM_SDK36:-0}" = "1" ]; then
-        cmd overlay fabricate --user 0 --target "$_pkg" --name "$_name" \
-            "$_pkg:$_res" 0x05 "$_val" 2>/dev/null
-    else
-        cmd overlay fabricate --target "$_pkg" --name "$_name" \
-            "$_pkg:$_res" 0x05 "$_val" 2>/dev/null
-    fi
-    if [ $? -ne 0 ]; then
-        srom_log "FAILED dim $_name ($_pkg:$_res=${_dp}dp)"
-        return 1
-    fi
-    srom_enable "$_name"
-    SROM_CHANGED=1
-    srom_log "enabled dim $_name ($_pkg:$_res=${_dp}dp)"
-    unset _name _pkg _res _dp _val
-    return 0
-}
-
-srom_sysui_dim() { srom_fabricate_dim "$1" com.android.systemui "$2" "$3"; }
-srom_fw_dim()    { srom_fabricate_dim "$1" android "$2" "$3"; }
 
 # --------------------------------------------------------------------------
 # Design system: eight selectable Liquid Glass Pro palettes
@@ -1181,7 +1122,6 @@ srom_pack_navbar() {
     srom_log "-- pack: Navigation bar (Customizable Liquid Glass Pro)"
     srom_sysui srom300_nav_handle_dark   color/navigation_bar_home_handle_dark_color   "$SROM_GLSL"
     srom_sysui srom300_nav_handle_light  color/navigation_bar_home_handle_light_color  "$SROM_GLSL"
-    srom_fw_dim    srom300_nav_height    dimen/navigation_bar_height               72
 }
 
 # --- System dialogs / credential UI ----------------------------------------
@@ -1204,22 +1144,6 @@ srom_pack_dialogs() {
 }
 
 # --- Dimension overlays: corner radii for rounded panels -------------------
-srom_pack_dimensions() {
-    srom_pack_prepare
-    if srom_pack_disabled dimensions; then
-        srom_disable_prefix "$(srom_prefix)_dim"
-        srom_log "pack dimensions disabled by /data/adb/smoothrom/disabled.conf"
-        return 0
-    fi
-    srom_log "-- pack: Dimensions (Rounded corners, Liquid Glass Pro)"
-    # Resource names/packages verified against LXX521 SW_V13 (SDK 35).
-    # `cmd overlay lookup` accepts the full `dimen/` type name, not `dim/`.
-    srom_sysui_dim srom300_dim_notif_corner     dimen/notification_corner_radius          28
-    srom_sysui_dim srom300_dim_qs_corner        dimen/qs_corner_radius                    24
-    srom_fw_dim    srom300_dim_dialog_corner    dimen/dialog_corner_radius                24
-    srom_sysui_dim srom300_dim_vol_corner       dimen/volume_dialog_slider_corner_radius  24
-}
-
 # ALL-IN-ONE convenience entry point.
 srom_pack_all() {
     srom_overlay_cache_init
@@ -1236,7 +1160,6 @@ srom_pack_all() {
     srom_pack_brightness
     srom_pack_navbar
     srom_pack_dialogs
-    srom_pack_dimensions
     srom_pack_live_activities
     srom_pack_charging
     srom_pack_edge_lighting

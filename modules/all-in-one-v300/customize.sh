@@ -44,5 +44,5 @@ fi
 ui_print "- Gestures are INACTIVE (enable in $STATE_DIR/gestures.conf)"
 
 # v3.0.0 Fresh Start - one module, eight styles, runtime tints/dimensions only
-ui_print "- Liquid Glass Pro: up to 108 tints/dimension overlays, 8 styles, 6 wallpapers, 5 tones, boot anim"
+ui_print "- Liquid Glass Pro: up to 103 colour tints, 8 styles, 6 wallpapers, 5 tones, boot anim"
 ui_print "- Installation complete. Reboot to apply."

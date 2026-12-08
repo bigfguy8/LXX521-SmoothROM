@@ -12,7 +12,7 @@ section() { printf '\n== %s ==\n' "$1"; }
 MODULE=all-in-one-v300
 MODDIR="modules/$MODULE"
 EXPECTED_ID=smoothrom300-allinone
-EXPECTED_VERSION=3.0.0
+EXPECTED_VERSION=3.0.1
 EXPECTED_CODE=3000
 
 # --------------------------------------------------------------------------
@@ -154,8 +154,7 @@ section "Shared library contract"
 for fn in srom_log srom_detect_sdk srom_wait_boot srom_lock srom_unlock srom_init \
           srom_lookup_probe srom_resource_exists srom_enable srom_cleanup srom_is_good \
           srom_overlay_cache_init \
-          srom_fabricate srom_sysui srom_fw srom_fabricate_dim srom_sysui_dim srom_fw_dim \
-          srom_dimension_value srom_is_good_dim srom_enable_id \
+          srom_fabricate srom_sysui srom_fw srom_enable_id \
           srom_style_load srom_palette_values srom_fix_dynamic_palette \
           srom_dynamic_backup srom_restore_dynamic_palette \
           srom_cleanup_legacy srom_disable_prefix srom_prefix srom_restart_sysui \
@@ -167,7 +166,7 @@ for fn in srom_log srom_detect_sdk srom_wait_boot srom_lock srom_unlock srom_ini
           srom_pack_floating_panels srom_pack_lockscreen srom_pack_controlcenter \
           srom_pack_statusbar srom_pack_live_activities srom_pack_charging \
           srom_pack_edge_lighting srom_pack_volume srom_pack_power srom_pack_battery \
-          srom_pack_brightness srom_pack_navbar srom_pack_dialogs srom_pack_dimensions \
+          srom_pack_brightness srom_pack_navbar srom_pack_dialogs \
           srom_pack_all; do
     if grep -q "^$fn()" lib/srom_lib.sh; then pass "lib: $fn"; else fail "lib: $fn missing"; fi
 done
@@ -240,47 +239,30 @@ dups=$(sed -n '/^srom_pack_all()/,/^}/p' lib/srom_lib.sh | grep -oE 'srom_pack_[
 [ -z "$dups" ] && pass "srom_pack_all has no duplicate pack calls" || fail "duplicate pack calls: $dups"
 
 # --------------------------------------------------------------------------
-section "Dimension overlay type and encoding"
+section "Overlay fabricate API type range (on-device finding)"
 # --------------------------------------------------------------------------
-if grep -q 'TYPE_DIMENSION' lib/srom_lib.sh && grep -q '0x05' lib/srom_lib.sh; then
-    pass "dimension fabricator documents/uses 0x05 (TYPE_DIMENSION)"
+# LXX521 SW_V13 (Android 15) rejects `cmd overlay fabricate` for every
+# encoded type below 16 ("dataType is out of range of [16, 31]"), so
+# TYPE_DIMENSION (0x05) overrides cannot be fabricated at runtime. The
+# module must therefore ship colour overlays only.
+if grep -qE 'srom_(sysui|fw)_dim[[:space:]]|srom_fabricate_dim\(\)|srom_dimension_value\(\)' lib/srom_lib.sh; then
+    fail "dimension fabricate machinery still shipped (unsupported by firmware API)"
 else
-    fail "dimension fabricator does not use 0x05"
+    pass "no dimension fabricate calls or machinery (firmware API rejects types < 16)"
 fi
-if grep -qE 'srom_(sysui|fw|fabricate)_int' lib/srom_lib.sh; then
-    fail "legacy integer fabricator still present"
+if grep -E 'fabricate' lib/srom_lib.sh | grep -qE '0x05|dimen/'; then
+    fail "fabricate call still uses TYPE_DIMENSION (0x05)"
 else
-    pass "no integer-typed dimension fabricator"
+    pass "no TYPE_DIMENSION fabricate usage"
 fi
-dim_bad=$(awk '
-/^[[:space:]]*srom_(sysui|fw)_dim[[:space:]]/ {
-    if ($3 !~ /^dimen\// || $4 !~ /^[0-9]+$/) print $2 ":" $3 "=" $4
-}' lib/srom_lib.sh)
-[ -z "$dim_bad" ] && pass "all dimension calls use dimen/ and integer dp values" \
-    || fail "malformed dimension calls: $dim_bad"
-dim72=$(SROM_STYLE=ios sh -c '. ./lib/srom_lib.sh; srom_dimension_value 72')
-dim28=$(SROM_STYLE=ios sh -c '. ./lib/srom_lib.sh; srom_dimension_value 28')
-dim24=$(SROM_STYLE=ios sh -c '. ./lib/srom_lib.sh; srom_dimension_value 24')
-[ "$dim72" = "0x4801" ] && [ "$dim28" = "0x1c01" ] && [ "$dim24" = "0x1801" ] \
-    && pass "dp values encode as complex dimensions" \
-    || fail "dimension encoding mismatch: 72=$dim72 28=$dim28 24=$dim24"
-
-dim_contract_ok=1
-grep -qE 'srom_fw_dim[[:space:]]+srom300_nav_height[[:space:]]+dimen/navigation_bar_height[[:space:]]+72' lib/srom_lib.sh \
-    || dim_contract_ok=0
-grep -qE 'srom_sysui_dim[[:space:]]+srom300_dim_notif_corner[[:space:]]+dimen/notification_corner_radius[[:space:]]+28' lib/srom_lib.sh \
-    || dim_contract_ok=0
-grep -qE 'srom_sysui_dim[[:space:]]+srom300_dim_qs_corner[[:space:]]+dimen/qs_corner_radius[[:space:]]+24' lib/srom_lib.sh \
-    || dim_contract_ok=0
-grep -qE 'srom_fw_dim[[:space:]]+srom300_dim_dialog_corner[[:space:]]+dimen/dialog_corner_radius[[:space:]]+24' lib/srom_lib.sh \
-    || dim_contract_ok=0
-grep -qE 'srom_sysui_dim[[:space:]]+srom300_dim_vol_corner[[:space:]]+dimen/volume_dialog_slider_corner_radius[[:space:]]+24' lib/srom_lib.sh \
-    || dim_contract_ok=0
-grep -q 'lockscreen_medialayout_corner_radius' lib/srom_lib.sh && dim_contract_ok=0
-grep -qE 'srom_(sysui|fw)_dim[[:space:]]+[^[:space:]]+[[:space:]]+dim/' lib/srom_lib.sh && dim_contract_ok=0
-[ "$dim_contract_ok" -eq 1 ] \
-    && pass "dimension resources match LXX521 SW_V13 packages and names" \
-    || fail "dimension resource contract does not match LXX521 SW_V13"
+if grep -q 'out of range of \[16, 31\]' lib/srom_lib.sh; then
+    pass "library documents the firmware fabricate type range"
+else
+    fail "library does not document the fabricate type range"
+fi
+grep -qE 'srom_pack_dimensions|srom300_dim_' lib/srom_lib.sh \
+    && fail "stale dimension pack or overlay names remain" \
+    || pass "no stale dimension pack/overlay names"
 
 # --------------------------------------------------------------------------
 section "SDK gate and release copy"
@@ -292,14 +274,14 @@ if grep -q 'SDK 34' "$MODDIR/customize.sh"; then
 else
     pass "installer no longer advertises SDK 34"
 fi
-if grep -Eq '30 ?fps' release_notes_v3.0.0.md README.md CHANGELOG.md; then
+if grep -Eq '30 ?fps' release_notes_v${EXPECTED_VERSION}.md README.md CHANGELOG.md; then
     fail "documentation still claims 30fps"
 else
     pass "boot animation documentation does not claim 30fps"
 fi
-grep -Eq '12 ?fps' release_notes_v3.0.0.md \
+grep -Eq '12 ?fps' release_notes_v${EXPECTED_VERSION}.md \
     && pass "release notes document 12fps" || fail "release notes do not document 12fps"
-if grep -qE '@SHA256@|@SIZE@' release_notes_v3.0.0.md; then
+if grep -qE '@SHA256@|@SIZE@' release_notes_v${EXPECTED_VERSION}.md; then
     fail "release notes still contain artifact placeholders"
 else
     pass "release notes contain final artifact metadata"
@@ -314,7 +296,7 @@ if grep -q 'Android 15 & 16+' .github/workflows/build.yml; then
 else
     pass "release workflow does not overclaim Android 16"
 fi
-grep -q 'best-effort and untested' release_notes_v3.0.0.md \
+grep -q 'best-effort and untested' release_notes_v${EXPECTED_VERSION}.md \
     && pass "release notes mark Android 16 best-effort and untested" \
     || fail "release notes do not qualify Android 16 support"
 
@@ -337,7 +319,7 @@ grep -q '^reproducibility-check:' Makefile && pass "reproducibility-check target
 if [ -f EXPECTED_SHA256 ] && grep -Eq '^[0-9a-fA-F]{64}$' EXPECTED_SHA256; then
     pass "EXPECTED_SHA256 is a 64-character hash"
     expected_sha=$(tr -d '[:space:]' < EXPECTED_SHA256)
-    grep -qi "$expected_sha" release_notes_v3.0.0.md \
+    grep -qi "$expected_sha" release_notes_v${EXPECTED_VERSION}.md \
         && pass "release notes reference EXPECTED_SHA256" \
         || fail "release notes do not reference EXPECTED_SHA256"
 else

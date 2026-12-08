@@ -6,6 +6,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 Versioning follows [SemVer](https://semver.org/) (`major.minor.patch`), and
 release tags use the same form (e.g., `v3.0.0`).
 
+## [3.0.1] — 2026-12-07 — "Fresh Start"
+
+### Fixed
+- Boot-time application race: KernelSU-Next can exec `service.sh` before
+  system_server serves `cmd overlay` (observed at +3.9 s vs overlay service at
+  +7 s). `service.sh` now waits for boot completion before `srom_init`, and
+  `srom_init` retries the overlay-service gate for up to ~60 s instead of
+  exiting silently
+- Removed all five `TYPE_DIMENSION` overrides and the dimension pack: this
+  firmware's `cmd overlay fabricate` rejects every encoded type below 16
+  ("dataType is out of range of [16, 31]"), so dimension overrides failed
+  on-device (all five logged `FAILED dim ...` with that error). Integer-typed
+  rewrites were rejected because raw integer values are pixel-interpreted and
+  would reintroduce the original v2.9 defect
+- Service and uninstall hooks now set `SROM_LOG_FILE` before loading the
+  library, so the documented log path is the one actually written
+
+### Changed
+- Colour-only module: 103 colour overlay definitions, 96 of which resolve on
+  LXX521 SW_V13 (7 absent colour targets are skipped and logged)
+- On-device upgrade validated: superseded v2.9 module removed by the
+  installer's own marker, settings preserved (`navigation_mode=2`,
+  theme package list untouched), dynamic-palette overlays recorded before
+  being disabled and restorable on uninstall
+
 ## [3.0.0] — 2026-12-07 — "Fresh Start"
 
 ### Added

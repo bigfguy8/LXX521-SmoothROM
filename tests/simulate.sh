@@ -102,31 +102,21 @@ done
 [ "$dyn_marked" -eq 6 ] && pass "6 dynamic-palette states recorded" \
     || fail "$dyn_marked/6 dynamic-palette states recorded"
 
-# Dimensions use TYPE_DIMENSION (0x05) and encoded dp values.
-check_dim() {
-    _f="$STATE/ov/$1"
-    [ -f "$_f" ] || return 1
-    IFS='|' read -r _p _r _v _t _id < "$_f"
-    [ "$_p" = "$2" ] && [ "$_r" = "$3" ] \
-        && [ "$_t" = "0x05" ] && [ "$_v" = "$4" ]
-}
-dim_bad=""
-check_dim srom300_nav_height android dimen/navigation_bar_height 0x4801 || dim_bad="$dim_bad nav_height"
-check_dim srom300_dim_notif_corner com.android.systemui dimen/notification_corner_radius 0x1c01 || dim_bad="$dim_bad notif_corner"
-check_dim srom300_dim_qs_corner com.android.systemui dimen/qs_corner_radius 0x1801 || dim_bad="$dim_bad qs_corner"
-check_dim srom300_dim_dialog_corner android dimen/dialog_corner_radius 0x1801 || dim_bad="$dim_bad dialog_corner"
-check_dim srom300_dim_vol_corner com.android.systemui dimen/volume_dialog_slider_corner_radius 0x1801 || dim_bad="$dim_bad vol_corner"
-[ -z "$dim_bad" ] && pass "dimension overlays use 0x05 and encoded dp" \
-    || fail "bad dimension overlays:$dim_bad"
+# Colour-only module: the firmware's `cmd overlay fabricate` rejects encoded
+# types below 16, so no dimension overlays may be fabricated. (srom300_fw_sdim*
+# are surface-dim colour tints, not dimension overrides.)
+dim_left=$(find "$STATE/ov" -maxdepth 1 -type f \
+    \( -name 'srom300_nav_height' -o -name 'srom300_dim_*' \) | wc -l | tr -d ' ')
+[ "$dim_left" -eq 0 ] && pass "no dimension overlays fabricated (colour-only)" \
+    || fail "$dim_left dimension overlays fabricated"
 
-res=$(ROOT="$ROOT" STATE="$STATE" sh -c '
-    . "$ROOT/lib/srom_lib.sh"; SROM_STATE_DIR="$STATE"; SROM_LOG_FILE=/dev/null
-    srom_detect_sdk
-    srom_is_good_dim srom300_dim_qs_corner dimen/qs_corner_radius com.android.systemui 24
-    echo "rc=$?"
-' 2>/dev/null | tail -n1)
-[ "$res" = "rc=0" ] && pass "dimension idempotency lookup compares dp" \
-    || fail "dimension idempotency lookup returned $res"
+# srom_init must retry while the overlay service comes up (KernelSU can exec
+# service.sh before system_server serves `cmd overlay`).
+if grep -q '_oi_try' "$ROOT/lib/srom_lib.sh"; then
+    pass "srom_init waits/retries for the overlay service"
+else
+    fail "srom_init has no overlay-service retry (boot race regression)"
+fi
 
 # A marker left by an interrupted run must still restore its overlay.
 printf 'enabled\n' > "$STATE/backup/dynamic.com.android.systemui:neutral"

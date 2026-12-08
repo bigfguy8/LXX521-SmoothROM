@@ -1,5 +1,12 @@
 # SmoothROM v3.0.0 "Fresh Start" — Release Notes
 
+> **Superseded by v3.0.1** — on-device validation found that v3.0.0's
+> dimension overrides cannot be fabricated by this firmware's overlay API
+> (`cmd overlay fabricate` rejects type IDs below 16) and that `service.sh`
+> could run before the overlay service was available and silently apply
+> nothing. Install **v3.0.1** instead; the notes below are retained for the
+> historical v3.0.0 release.
+
 **Release date:** 2026-12-07
 **Module ID:** `smoothrom300-allinone`
 **Version:** v3.0.0 (`versionCode=3000`)

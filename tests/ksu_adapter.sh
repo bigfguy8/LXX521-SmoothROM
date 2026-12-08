@@ -35,11 +35,11 @@ section "KernelSU root-platform detection"
 # This mirrors the real function in customize.sh but operates on ad hoc paths.
 detect_root_platform() {
     # Try KernelSU Next first: check for ksud and verify module interface
-    if [ -x "$MODPATH/../../../ksud" ] 2>/dev/null; then
+    if [ -x "$MODPATH/../../ksud" ] 2>/dev/null; then
         # Verify ksud can install modules
-        if ls "$MODPATH/../../../ksu/log" >/dev/null 2>&1; then
+        if ls "$MODPATH/../../ksu/log" >/dev/null 2>&1; then
             # Check for KernelSU Next-specific markers
-            if [ -f "$MODPATH/../../../ksu/log/logcat.log" ] 2>/dev/null; then
+            if [ -f "$MODPATH/../../ksu/log/logcat.log" ] 2>/dev/null; then
                 SROM_ROOT_PLATFORM="kernelsu_next"
                 return 0
             fi
@@ -47,7 +47,7 @@ detect_root_platform() {
     fi
 
     # Try KernelSU: check for ksu executable
-    if [ -x "$MODPATH/../../../ksu/ksu" ] 2>/dev/null; then
+    if [ -x "$MODPATH/../../ksu/ksu" ] 2>/dev/null; then
         SROM_ROOT_PLATFORM="kernelsu"
         return 0
     fi
@@ -65,16 +65,16 @@ detect_root_platform() {
 
 # Cleanup helper: remove all markers
 cleanup_markers() {
-    rm -rf "$MODPATH/../../../ksud" "$MODPATH/../../../ksu" 2>/dev/null || true
+    rm -rf "$MODPATH/../../ksud" "$MODPATH/../../ksu" 2>/dev/null || true
     rm -rf /magisk 2>/dev/null || true
 }
 
 # --- Test: KernelSU Next detection ---
 cleanup_markers
-mkdir -p "$MODPATH/../../../ksu/log"
-touch "$MODPATH/../../../ksu/log/logcat.log"
-touch "$MODPATH/../../../ksud"
-chmod +x "$MODPATH/../../../ksud"
+mkdir -p "$MODPATH/../../ksu/log"
+touch "$MODPATH/../../ksu/log/logcat.log"
+touch "$MODPATH/../../ksud"
+chmod +x "$MODPATH/../../ksud"
 SROM_ROOT_PLATFORM=""
 if detect_root_platform; then
     [ "$SROM_ROOT_PLATFORM" = "kernelsu_next" ] && pass "KernelSU Next detected when ksud + logcat.log present" \
@@ -85,9 +85,9 @@ fi
 
 # --- Test: KernelSU detection ---
 cleanup_markers
-mkdir -p "$MODPATH/../../../ksu"
-touch "$MODPATH/../../../ksu/ksu"
-chmod +x "$MODPATH/../../../ksu/ksu"
+mkdir -p "$MODPATH/../../ksu"
+touch "$MODPATH/../../ksu/ksu"
+chmod +x "$MODPATH/../../ksu/ksu"
 SROM_ROOT_PLATFORM=""
 if detect_root_platform; then
     [ "$SROM_ROOT_PLATFORM" = "kernelsu" ] && pass "KernelSU detected when ksu present" \
@@ -122,9 +122,9 @@ fi
 # When both ksud and ksu/ksu are present but KSNext-specific markers
 # (logcat.log) are missing, the detector correctly falls back to plain KernelSU.
 cleanup_markers
-mkdir -p "$MODPATH/../../../ksu"
-touch "$MODPATH/../../../ksud" "$MODPATH/../../../ksu/ksu"
-chmod +x "$MODPATH/../../../ksud" "$MODPATH/../../../ksu/ksu"
+mkdir -p "$MODPATH/../../ksu"
+touch "$MODPATH/../../ksud" "$MODPATH/../../ksu/ksu"
+chmod +x "$MODPATH/../../ksud" "$MODPATH/../../ksu/ksu"
 SROM_ROOT_PLATFORM=""
 if detect_root_platform; then
     # Without logcat.log, KSNext detection fails and falls through to KernelSU
@@ -137,10 +137,10 @@ fi
 # --- Test: Full KSNext priority (ksud + ksu/log + logcat.log) ---
 # When all KSNext-specific markers are present, KSNext should be selected.
 cleanup_markers
-mkdir -p "$MODPATH/../../../ksu/log"
-touch "$MODPATH/../../../ksu/log/logcat.log"
-touch "$MODPATH/../../../ksud"
-chmod +x "$MODPATH/../../../ksud"
+mkdir -p "$MODPATH/../../ksu/log"
+touch "$MODPATH/../../ksu/log/logcat.log"
+touch "$MODPATH/../../ksud"
+chmod +x "$MODPATH/../../ksud"
 SROM_ROOT_PLATFORM=""
 if detect_root_platform; then
     [ "$SROM_ROOT_PLATFORM" = "kernelsu_next" ] && pass "KSNext priority when all KSNext markers present" \
@@ -268,9 +268,9 @@ test_full_detection_chain() {
 
     # Test 2: KernelSU
     cleanup_markers
-    mkdir -p "$MODPATH/../../../ksu"
-    touch "$MODPATH/../../../ksu/ksu"
-    chmod +x "$MODPATH/../../../ksu/ksu"
+    mkdir -p "$MODPATH/../../ksu"
+    touch "$MODPATH/../../ksu/ksu"
+    chmod +x "$MODPATH/../../ksu/ksu"
     SROM_ROOT_PLATFORM=""
     if detect_root_platform; then
         [ "$SROM_ROOT_PLATFORM" = "kernelsu" ] && pass "Full detection chain: ksu returns kernelsu" \
@@ -294,9 +294,9 @@ test_full_detection_chain() {
 
     # Test 4: KernelSU Next (with priority)
     cleanup_markers
-    mkdir -p "$MODPATH/../../../ksu/log"
-    touch "$MODPATH/../../../ksud" "$MODPATH/../../../ksu/log/logcat.log"
-    chmod +x "$MODPATH/../../../ksud"
+    mkdir -p "$MODPATH/../../ksu/log"
+    touch "$MODPATH/../../ksud" "$MODPATH/../../ksu/log/logcat.log"
+    chmod +x "$MODPATH/../../ksud"
     SROM_ROOT_PLATFORM=""
     if detect_root_platform; then
         [ "$SROM_ROOT_PLATFORM" = "kernelsu_next" ] && pass "Full detection chain: KSNext returns kernelsu_next" \

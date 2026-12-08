@@ -10,7 +10,7 @@
 # Falls back gracefully when KSNext interface is unavailable (matches v3.0.1 behavior).
 
 # Verify KSNext module interface
-if [ ! -x "$MODPATH/../../../ksud" ]; then
+if [ ! -x "$MODPATH/../../ksud" ]; then
     ui_print "! KSud not found — falling back to systemless install"
 else
     ui_print "- KernelSU Next adapter: verifying module interface"
@@ -34,8 +34,9 @@ else
     fi
 fi
 
-# KSNext-specific: ensure lock directory exists
-mkdir -p "$SROM_LOCK_DIR" 2>/dev/null || true
+# KSNext-specific: ensure lock directory exists (defaults mirror
+# srom_lib.sh, which is not loaded yet at customize.sh time).
+mkdir -p "${SROM_LOCK_DIR:-/data/local/tmp}" 2>/dev/null || true
 # KSNext-specific: ensure resource cache directory exists
-mkdir -p "$SROM_RESOURCE_CACHE" 2>/dev/null || true
+mkdir -p "${SROM_RESOURCE_CACHE:-/data/resource-cache}" 2>/dev/null || true
 ui_print "- KernelSU Next adapter: interface verification complete"

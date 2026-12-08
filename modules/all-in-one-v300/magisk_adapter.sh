@@ -33,8 +33,9 @@ else
     fi
 fi
 
-# Magisk-specific: ensure log directory exists (for Magisk v25+)
-mkdir -p /magisk 2>/dev/null || true
-# Magisk-specific: ensure device directory exists
-mkdir -p "$SROM_STATE_DIR" 2>/dev/null || true
+# NOTE: never create /magisk — a missing /magisk means this is not a Magisk
+# environment (verified on physical LXX521: /magisk absent under KernelSU
+# Next), and creating it would leave a stray directory on the rootfs.
+# Magisk-specific: ensure the module state directory exists.
+mkdir -p "${STATE_DIR:-${SROM_STATE_DIR:-/data/adb/smoothrom}}" 2>/dev/null || true
 ui_print "- Magisk adapter: interface verification complete"

@@ -115,14 +115,14 @@ test_no_kernelsu_next_interference() {
     # Ensure KSNext-specific markers are present but Magisk adapter
     # does not affect the KSNext detection logic in customize.sh
     cleanup() {
-        rm -rf "$MODPATH/../../../ksud" "$MODPATH/../../../ksu" 2>/dev/null || true
+        rm -rf "$MODPATH/../../ksud" "$MODPATH/../../ksu" 2>/dev/null || true
     }
     cleanup
     
     # KSNext detection should still work independently
-    mkdir -p "$MODPATH/../../../ksu/log"
-    touch "$MODPATH/../../../ksu/log/logcat.log" "$MODPATH/../../../ksud"
-    chmod +x "$MODPATH/../../../ksud"
+    mkdir -p "$MODPATH/../../ksu/log"
+    touch "$MODPATH/../../ksu/log/logcat.log" "$MODPATH/../../ksud"
+    chmod +x "$MODPATH/../../ksud"
     
     # The Magisk adapter is only sourced when SROM_ROOT_PLATFORM=magisk
     #, so KSNext detection in customize.sh remains unaffected.

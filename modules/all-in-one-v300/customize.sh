@@ -15,11 +15,11 @@ MODULES_DIR=${SMOOTHROM_MODULES_DIR:-/data/adb/modules}
 
 srom_detect_root_platform() {
     # Try KernelSU Next first: check for ksud and verify module interface
-    if [ -x "$MODPATH/../../../ksud" ] 2>/dev/null; then
+    if [ -x "$MODPATH/../../ksud" ] 2>/dev/null; then
         # Verify ksud can install modules
-        if ls "$MODPATH/../../../ksu/log" >/dev/null 2>&1; then
+        if ls "$MODPATH/../../ksu/log" >/dev/null 2>&1; then
             # Check for KernelSU Next-specific markers
-            if [ -f "$MODPATH/../../../ksu/log/logcat.log" ] 2>/dev/null; then
+            if [ -f "$MODPATH/../../ksu/log/logcat.log" ] 2>/dev/null; then
                 SROM_ROOT_PLATFORM="kernelsu_next"
                 srom_log "detected KernelSU Next platform"
                 return 0
@@ -28,7 +28,7 @@ srom_detect_root_platform() {
     fi
 
     # Try KernelSU: check for ksu executable
-    if [ -x "$MODPATH/../../../ksu/ksu" ] 2>/dev/null; then
+    if [ -x "$MODPATH/../../ksu/ksu" ] 2>/dev/null; then
         SROM_ROOT_PLATFORM="kernelsu"
         srom_log "detected KernelSU platform"
         return 0

@@ -12,8 +12,8 @@ section() { printf '\n== %s ==\n' "$1"; }
 MODULE=all-in-one-v300
 MODDIR="modules/$MODULE"
 EXPECTED_ID=smoothrom300-allinone
-EXPECTED_VERSION=3.0.1
-EXPECTED_CODE=3000
+EXPECTED_VERSION=3.1.0
+EXPECTED_CODE=3100
 
 # --------------------------------------------------------------------------
 section "Version and release metadata"

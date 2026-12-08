@@ -6,6 +6,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 Versioning follows [SemVer](https://semver.org/) (`major.minor.patch`), and
 release tags use the same form (e.g., `v3.0.0`).
 
+## [Unreleased] — SmoothROM v3.1.0 development
+
+Development work only: there is no stable v3.1.0 release tag or GitHub
+release. The stable v3.0.1 release remains unchanged.
+
+### Added
+- KernelSU Next adapter (`ksu_adapter.sh`): verifies the `ksud` executable and
+  module interface, then falls back gracefully to the systemless path when the
+  KernelSU Next interface is unavailable.
+- Magisk adapter (`magisk_adapter.sh`): verifies Magisk indicators
+  (`/magisk` or `/sbin/.magisk`) and falls back gracefully when absent.
+- Shared upgrade/persistence logic (`srom_upgrade.sh`): state save/restore,
+  additive media preservation, atomic rollback snapshot and recovery, and
+  post-upgrade settings verification for all root platforms.
+- Root-platform detection in `customize.sh` with priority
+  KernelSU Next > KernelSU > Magisk > none (systemless fallback).
+
+### Verification classification
+- Code-verified and simulated in Termux (`make lint/build/sums/check/
+  verify-release` and `tests/run.sh`, `simulate.sh`, `lifecycle.sh`,
+  `check_zips.sh`, `ksu_adapter.sh`, `magisk_adapter.sh`).
+- **Not device-verified:** no KernelSU Next, KernelSU, or Magisk compatibility
+  claim is made without physical LAVA LXX521 hardware testing.
+
 ## [3.0.1] — 2026-12-07 — "Fresh Start"
 
 ### Fixed

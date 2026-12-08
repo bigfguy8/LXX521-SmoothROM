@@ -6,7 +6,6 @@
 # Ensure srom_setting_update is available as no-op if srom_lib.sh not loaded
 if ! type srom_setting_update >/dev/null 2>&1; then
     srom_setting_update() {
-        # No-op: setting update not available in this environment
         :
     }
 fi
@@ -25,9 +24,9 @@ if ! type srom_enable_prefix >/dev/null 2>&1; then
     }
 fi
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # srom_upgrade_save_state - Save all user settings before upgrade
-# ---------------------------------------------------------------------------
+# ===========================================================================
 srom_upgrade_save_state() {
     NAV_before=""
     if [ -f "$STATE_DIR/settings" ]; then
@@ -43,16 +42,18 @@ srom_upgrade_save_state() {
 
     DYN_before=0
     if [ -d "$MODPATH" ]; then
-        DYN_before=$(ls "$MODPATH"/overlay 2>/dev/null | grep '^srom300_' | wc -l)
+        for _o in "$MODPATH"/overlay/srom300_*; do
+            [ -e "$_o" ] && DYN_before=$((DYN_before + 1))
+        done
     fi
     printf 'DYN_BEFORE=%d\n' "$DYN_before" > "$STATE_DIR/upgrade_palette.bak"
 
     srom_log "upgrade state saved: nav=$NAV_before theme=$THEME_before palette=$DYN_before"
 }
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # srom_upgrade_restore_state - Restore user settings after upgrade
-# ---------------------------------------------------------------------------
+# ===========================================================================
 srom_upgrade_restore_state() {
     if [ -f "$STATE_DIR/upgrade_navigation.bak" ]; then
         NAV_saved=$(grep 'NAV_BEFORE=' "$STATE_DIR/upgrade_navigation.bak" | cut -d= -f2)
@@ -73,8 +74,8 @@ srom_upgrade_restore_state() {
     if [ -f "$STATE_DIR/upgrade_palette.bak" ]; then
         DYN_saved=$(grep 'DYN_BEFORE=' "$STATE_DIR/upgrade_palette.bak" | cut -d= -f2)
         if [ -n "$DYN_saved" ] && [ "$DYN_saved" -gt 0 ]; then
-            for _o in $(ls "$MODPATH"/overlay 2>/dev/null | grep '^srom300_'); do
-                srom_enable_prefix "$_o" 2>/dev/null || true
+            for _o in "$MODPATH"/overlay/srom300_*; do
+                [ -e "$_o" ] && srom_enable_prefix "$_o" 2>/dev/null || true
             done
         fi
         rm -f "$STATE_DIR/upgrade_palette.bak"
@@ -83,67 +84,74 @@ srom_upgrade_restore_state() {
     srom_log "upgrade state restored after upgrade"
 }
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # srom_upgrade_preserve_media - Copy user media to shared storage (additive)
-# ---------------------------------------------------------------------------
+# ===========================================================================
 srom_upgrade_preserve_media() {
     if [ -d "$MODDIR/system/media/wallpapers" ]; then
         mkdir -p "$SROM_SDCARD/Pictures/SmoothROM/Wallpapers"
-        cp -n "$MODDIR/system/media/wallpapers"/*.jpg "$SROM_SDCARD/Pictures/SmoothROM/Wallpapers/" 2>/dev/null || true
+        for _f in "$MODDIR"/system/media/wallpapers/*.jpg; do
+            [ -e "$_f" ] && cp -n "$_f" "$SROM_SDCARD/Pictures/SmoothROM/Wallpapers/" 2>/dev/null || true
+        done
     fi
 
     if [ -d "$MODDIR/assets/sounds/ringtones" ]; then
         mkdir -p "$SROM_SDCARD/Ringtones"
-        cp -n "$MODDIR/assets/sounds/ringtones"/*.ogg "$SROM_SDCARD/Ringtones/" 2>/dev/null || true
+        for _f in "$MODDIR"/assets/sounds/ringtones/*.ogg; do
+            [ -e "$_f" ] && cp -n "$_f" "$SROM_SDCARD/Ringtones/" 2>/dev/null || true
+        done
     fi
 
     if [ -d "$MODDIR/assets/sounds/notifications" ]; then
         mkdir -p "$SROM_SDCARD/Notifications"
-        cp -n "$MODDIR/assets/sounds/notifications"/*.ogg "$SROM_SDCARD/Notifications/" 2>/dev/null || true
+        for _f in "$MODDIR"/assets/sounds/notifications/*.ogg; do
+            [ -e "$_f" ] && cp -n "$_f" "$SROM_SDCARD/Notifications/" 2>/dev/null || true
+        done
     fi
 
     if [ -d "$MODDIR/assets/sounds/alarms" ]; then
         mkdir -p "$SROM_SDCARD/Alarms"
-        cp -n "$MODDIR/assets/sounds/alarms"/*.ogg "$SROM_SDCARD/Alarms/" 2>/dev/null || true
+        for _f in "$MODDIR"/assets/sounds/alarms/*.ogg; do
+            [ -e "$_f" ] && cp -n "$_f" "$SROM_SDCARD/Alarms/" 2>/dev/null || true
+        done
     fi
 
     srom_log "upgrade media preserved additively to shared storage"
 }
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # srom_upgrade_atomic - Create rollback snapshot for atomic upgrade
 # Outputs: snapshot directory path
-# ---------------------------------------------------------------------------
+# ===========================================================================
 srom_upgrade_atomic() {
-    local snap="$MODPATH/.upgrade_snapshot_$(date +%s)"
+    snap="$MODPATH/.upgrade_snapshot_$(date +%s)"
     mkdir -p "$snap"
 
-    # Snapshot overlays
     for _o in "$MODPATH"/overlay/srom300_*; do
-        [ -e "$_o" ] && cp -r "$_o" "$snap/" 2>/dev/null || true
+        [ -e "$_o" ] && cp -R "$_o" "$snap/" 2>/dev/null || true
     done
 
-    # Snapshot settings
     if [ -f "$STATE_DIR/settings" ]; then
         cp "$STATE_DIR/settings" "$snap/settings" 2>/dev/null || true
     fi
 
-    # Snapshot media
     if [ -d "$SROM_SDCARD/Pictures/SmoothROM/Wallpapers" ]; then
         mkdir -p "$snap/Wallpapers"
-        cp -r "$SROM_SDCARD/Pictures/SmoothROM/Wallpapers" "$snap/Wallpapers" 2>/dev/null || true
+        for _f in "$SROM_SDCARD"/Pictures/SmoothROM/Wallpapers/*.jpg; do
+            [ -e "$_f" ] && cp -R "$_f" "$snap/Wallpapers" 2>/dev/null || true
+        done
     fi
 
     printf '%s' "$snap"
 }
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # srom_upgrade_recover - Recover from interrupted upgrade
-# ---------------------------------------------------------------------------
+# ===========================================================================
 srom_upgrade_recover() {
-    local snap="${1:-}"
+    snap="${1:-}"
     if [ -z "$snap" ]; then
-        snap=$(ls -d "$MODPATH"/.upgrade_snapshot_* 2>/dev/null | sort -t_ -k3 -n | tail -1)
+        snap=$(find "$MODPATH"/.upgrade_snapshot_* 2>/dev/null | sort -t_ -k3 -n | tail -1)
     fi
 
     if [ -z "$snap" ] || [ ! -d "$snap" ]; then
@@ -153,41 +161,38 @@ srom_upgrade_recover() {
 
     srom_log "recovering from interrupted upgrade (snapshot: $snap)"
 
-    # Disable current overlays
     for _o in "$MODPATH"/overlay/srom300_*; do
         [ -e "$_o" ] && srom_disable_prefix "$(basename "$_o")" 2>/dev/null || true
     done
 
-    # Restore from snapshot
     if [ -d "$snap/overlay" ]; then
         rm -rf "$MODPATH"/overlay
-        cp -r "$snap"/overlay "$MODPATH"/ 2>/dev/null || true
+        cp -R "$snap"/overlay "$MODPATH"/ 2>/dev/null || true
     fi
 
-    # Restore settings
     if [ -f "$snap/settings" ]; then
         cp "$snap/settings" "$STATE_DIR/settings" 2>/dev/null || true
     fi
 
-    # Restore media
     if [ -d "$snap/Wallpapers" ]; then
         mkdir -p "$SROM_SDCARD/Pictures/SmoothROM"
-        cp -r "$snap"/Wallpapers "$SROM_SDCARD/Pictures/SmoothROM/" 2>/dev/null || true
+        for _f in "$snap"/Wallpapers/*.jpg; do
+            [ -e "$_f" ] && cp -R "$_f" "$SROM_SDCARD/Pictures/SmoothROM/" 2>/dev/null || true
+        done
     fi
 
-    # Clean up snapshot
     rm -rf "$snap"
 
     srom_log "upgrade recovery complete"
     return 0
 }
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # srom_upgrade_verify_settings - Verify settings not corrupted after upgrade
 # Returns: 0 if OK, 1 if errors found
-# ---------------------------------------------------------------------------
+# ===========================================================================
 srom_upgrade_verify_settings() {
-    local errors=0
+    errors=0
 
     if [ -f "$STATE_DIR/settings" ]; then
         nav=$(grep 'navigation_mode=' "$STATE_DIR/settings" | cut -d= -f2)
@@ -207,7 +212,10 @@ srom_upgrade_verify_settings() {
     fi
 
     if [ -d "$MODPATH/overlay" ]; then
-        dyn_count=$(ls "$MODPATH"/overlay/srom300_* 2>/dev/null | wc -l)
+        dyn_count=0
+        for _o in "$MODPATH"/overlay/srom300_*; do
+            [ -e "$_o" ] && dyn_count=$((dyn_count + 1))
+        done
         if [ "$dyn_count" -gt 20 ]; then
             srom_log "upgrade: too many dynamic palette overlays ($dyn_count)"
             errors=$((errors + 1))
@@ -223,11 +231,11 @@ srom_upgrade_verify_settings() {
     return $errors
 }
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # srom_upgrade_platform_check - Verify current platform matches expected
-# ---------------------------------------------------------------------------
+# ===========================================================================
 srom_upgrade_platform_check() {
-    local expected="$1"
+    expected="$1"
     if [ "$SROM_ROOT_PLATFORM" != "$expected" ]; then
         srom_log "upgrade: expected platform $expected but got $SROM_ROOT_PLATFORM"
         return 1
@@ -236,7 +244,7 @@ srom_upgrade_platform_check() {
 }
 
 srom_log() {
-    local msg="[srom_upgrade] $1"
+    msg="[srom_upgrade] $1"
     if [ -n "${SROM_LOG_FILE:-}" ]; then
         printf '%s\n' "$msg" >> "$SROM_LOG_FILE" 2>/dev/null || true
     else

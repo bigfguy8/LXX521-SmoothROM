@@ -11,6 +11,14 @@ pass() { printf '  ok   %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; FAILED=$((FAILED + 1)); }
 section() { printf '\n== %s ==\n' "$1"; }
 
+# The adapters are sourced from customize.sh, which provides ui_print and
+# the SROM_* directory variables. Provide the same scope here (tests run
+# under `set -u`); point the directories at this existing tests/ directory.
+ui_print() { printf '%s\n' "$1"; }
+export SROM_STATE_DIR="$ROOT/tests"
+export SROM_LOCK_DIR="$ROOT/tests"
+export SROM_RESOURCE_CACHE="$ROOT/tests"
+
 MODULE=all-in-one-v300
 MODDIR="modules/$MODULE"
 MODPATH="$ROOT/$MODDIR"
@@ -210,12 +218,12 @@ test_missing_ksud
 test_adapter_patterns() {
     # Verify the adapter uses [ -x ] for ksud and [ -f ] for files,
     # consistent with the codebase pattern (no srom_lib.sh duplication).
-    if grep -qE '^\s*\[ -x ' "$MODDIR/ksu_adapter.sh"; then
+    if grep -qE '\[ (! )?-x [^]]*ksud' "$MODDIR/ksu_adapter.sh"; then
         pass "Adapter uses [ -x ] check for ksud (standard pattern)"
     else
         fail "Adapter does not use [ -x ] check for ksud"
     fi
-    if grep -qE '^\s*\[ -f ' "$MODDIR/ksu_adapter.sh"; then
+    if grep -qE '\[ -f ' "$MODDIR/ksu_adapter.sh"; then
         pass "Adapter uses [ -f ] checks for module files (standard pattern)"
     else
         fail "Adapter does not use [ -f ] checks for module files"
@@ -233,11 +241,11 @@ test_fallback_ksud_missing() {
     cleanup_markers
     SROM_ROOT_PLATFORM="kernelsu_next"
     # The adapter will print "! KSud not found — falling back to systemless install"
-    # and exit 1. The calling customize.sh handles the fall back.
+    # and exit 0 (graceful fallback, matching v3.0.1 behavior).
     if . "$MODDIR/ksu_adapter.sh" 2>/dev/null; then
-        fail "Adapter should have exited 1 when ksud missing"
+        pass "Adapter exits 0 when ksud missing (graceful fallback)"
     else
-        pass "Adapter correctly exits 1 when ksud missing (fallback path)"
+        fail "Adapter should exit 0 gracefully when ksud missing"
     fi
 }
 test_fallback_ksud_missing
@@ -286,7 +294,7 @@ test_full_detection_chain() {
 
     # Test 4: KernelSU Next (with priority)
     cleanup_markers
-    mkdir -p "$MODPATH/../../../ksu"
+    mkdir -p "$MODPATH/../../../ksu/log"
     touch "$MODPATH/../../../ksud" "$MODPATH/../../../ksu/log/logcat.log"
     chmod +x "$MODPATH/../../../ksud"
     SROM_ROOT_PLATFORM=""
@@ -296,6 +304,7 @@ test_full_detection_chain() {
     else
         fail "Full detection chain srom_detect_root_platform failed"
     fi
+    cleanup_markers
 }
 test_full_detection_chain
 

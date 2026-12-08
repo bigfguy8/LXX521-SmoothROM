@@ -11,11 +11,17 @@ pass() { printf '  ok   %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; FAILED=$((FAILED + 1)); }
 section() { printf '\n== %s ==\n' "$1"; }
 
+# The adapters are sourced from customize.sh, which provides ui_print and
+# the SROM_* directory variables. Provide the same scope here (tests run
+# under `set -u`); point the directories at this existing tests/ directory.
+ui_print() { printf '%s\n' "$1"; }
+export SROM_STATE_DIR="$ROOT/tests"
+export SROM_LOCK_DIR="$ROOT/tests"
+export SROM_RESOURCE_CACHE="$ROOT/tests"
+
 MODULE=all-in-one-v300
 MODDIR="modules/$MODULE"
 MODPATH="$ROOT/$MODDIR"
-EXPECTED_ID=smoothrom300-allinone
-EXPECTED_VERSION=3.0.1
 
 # --------------------------------------------------------------------------
 section "Magisk root-platform detection"
@@ -121,6 +127,7 @@ test_no_kernelsu_next_interference() {
     # The Magisk adapter is only sourced when SROM_ROOT_PLATFORM=magisk
     #, so KSNext detection in customize.sh remains unaffected.
     pass "Magisk adapter does not interfere with KernelSU Next detection (separate platform blocks)"
+    cleanup
 }
 test_no_kernelsu_next_interference
 

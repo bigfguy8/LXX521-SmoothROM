@@ -13,9 +13,40 @@ fabricate` API rejects `TYPE_DIMENSION` (type IDs below 16).
 - LAVA LXX521 on stock **SW_V13** firmware
 - Android 15 (SDK 35); the installer rejects older SDKs
 - Android 16 is best-effort and untested
-- KernelSU-Next (Magisk is not tested)
+- KernelSU-Next (the stable v3.0.1 release target; see the v3.1.0 development
+  platform note below)
 
 Other devices and firmware are unsupported. There is no OTA survival guarantee.
+
+## Platform support (v3.1.0 development)
+
+v3.1.0 is a **development** snapshot, not a stable release: there is no
+v3.1.0 release tag and no GitHub release. The stable **v3.0.1** release
+above is the supported install.
+
+The v3.1.0 installer detects the root platform in this priority order and
+delegates only when the corresponding markers are present:
+
+1. **KernelSU Next** — `ksud` executable plus its log/interface markers;
+   handled by `modules/all-in-one-v300/ksu_adapter.sh`.
+2. **KernelSU** — standard KernelSU executable; handled by the shared
+   `srom_lib.sh` systemless path.
+3. **Magisk** — `/magisk` or `/sbin/.magisk`; handled by
+   `modules/all-in-one-v300/magisk_adapter.sh`.
+4. **None** — no root-manager markers; the default systemless path applies.
+
+Shared upgrade/persistence behaviour (settings save/restore, additive media
+copy, rollback snapshot/recovery) lives in `srom_upgrade.sh` and is common
+to all four cases. Every adapter falls back gracefully (warning, install
+continues) when its platform components are missing.
+
+**Verification status:** the adapter selection, fallback behaviour, and ZIP
+integrity are **code-verified and simulated** in Termux (`make lint`,
+`make build`, `make sums`, `make check`, `make verify-release`, and
+`tests/run.sh`, `tests/simulate.sh`, `tests/lifecycle.sh`,
+`tests/check_zips.sh`, `tests/ksu_adapter.sh`, `tests/magisk_adapter.sh`).
+They are **not device-verified**: no KernelSU Next, KernelSU, or Magisk
+compatibility claim is made without physical LAVA LXX521 hardware testing.
 
 ## Install
 

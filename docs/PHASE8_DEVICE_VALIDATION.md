@@ -48,7 +48,7 @@ the active manager and `/magisk` does not exist.
    installs exited 0). Rollback path exercised instead (below).
    Pre-test backup of `/data/adb/smoothrom` + installed module taken
    (55.6 MB tarball, SHA-256 `688b9369…8465799`, retained on-device in
-   `~/phase8-evidence/`).
+   `recovered-external-artifacts/device-evidence/phase8-evidence/`).
 
 ## Test matrix
 
@@ -70,7 +70,8 @@ v3.0.1 installed and boot-verified; device unchanged otherwise.**
 No boot/partition/root-manager problems occurred at any point;
 `v3.0.0`/`v3.0.1` tags untouched; no v3.1.0 tag or release created.
 
-## Evidence (retained on-device in `~/phase8-evidence/`)
+## Evidence (retained in the repository at
+`recovered-external-artifacts/device-evidence/phase8-evidence/`)
 
 SHA-256 of key artifacts: pre-state `f0e0913c…20d5d4b`; install logs
 `d0abdda7…f4e7` (identical for both v3.1.0 installs); rollback logs

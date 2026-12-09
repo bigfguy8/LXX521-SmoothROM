@@ -1,0 +1,31 @@
+== device ==
+LXX521
+LAVA/LXX521/LXX521:15/AP3A.240905.015.A2/260810:user/release-keys
+LAVA_LXX521_SW_V13_HW_V1.0_20260811
+35
+== display ==
+Physical size: 1080x2400
+Physical density: 480
+== module ==
+id=smoothrom290-allinone
+name=SmoothROM v2.9.0 ALL-IN-ONE (Liquid Glass Ultra)
+version=v2.9.0
+versionCode=2900
+author=bigfguy8
+description=SmoothROM v2.9.0 Liquid Glass Ultra ALL-IN-ONE: Dynamic Island notifications, floating glass panels, adaptive wallpaper colors, immersive lock screen, glass Control Center, live activities, charging animations, edge lighting, premium volume HUD, customizable translucent navigation, 11 palettes including Midnight Glass, Rose Glass, Graphite Pro. Systemless, EROFS safe, no firmware writes.
+support=https://github.com/bigfguy8/LXX521-SmoothROM/releases/tag/v2.9.0
+ls: /data/adb/modules/smoothrom300-allinone: No such file or directory
+ls: /data/adb/smoothrom: No such file or directory
+ls: /cache/smoothrom_v300_allinone.log: No such file or directory
+== overlays ==
+enabled_srom290=61
+disabled_srom280=1
+== stock dimensions ==
+android dimen/navigation_bar_height = 24.0dip
+android dimen/dialog_corner_radius = 2.0dip
+com.android.systemui dimen/notification_corner_radius = 28.0dip
+com.android.systemui dimen/qs_corner_radius = 28.0dip
+com.android.systemui dimen/volume_dialog_slider_corner_radius = 21.0dip
+== settings ==
+2
+{}

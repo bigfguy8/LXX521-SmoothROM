@@ -601,10 +601,102 @@ srom_prefix() {
 # --------------------------------------------------------------------------
 # SystemUI restart helpers
 # --------------------------------------------------------------------------
+# Fail-safe: a bad overlay can make SystemUI crash after every restart. Track
+# actual restarts in a small timestamp file and stop killing SystemUI once the
+# budget is exhausted. Touching $MODDIR/disable tells KernelSU to skip the
+# module on the next boot; remove that file after fixing the issue.
+srom_sysui_guard_prune() {
+    _sgp_file=$1
+    _sgp_now=$2
+    _sgp_window=$3
+    [ -f "$_sgp_file" ] || { unset _sgp_file _sgp_now _sgp_window; return 0; }
+    _sgp_tmp="${_sgp_file}.$$"
+    awk -v now="$_sgp_now" -v window="$_sgp_window" \
+        '/^[0-9]+$/ { if ($1 + window >= now) print $1 }' \
+        "$_sgp_file" > "$_sgp_tmp" 2>/dev/null || : > "$_sgp_tmp"
+    mv "$_sgp_tmp" "$_sgp_file" 2>/dev/null || {
+        rm -f "$_sgp_tmp" 2>/dev/null || true
+        : > "$_sgp_file" 2>/dev/null || true
+    }
+    unset _sgp_file _sgp_now _sgp_window _sgp_tmp
+}
+
+srom_sysui_guard_count() {
+    _sgc_file=${SROM_SYSIUI_GUARD_FILE:-$SROM_STATE_DIR/sysui-restarts}
+    _sgc_now=$(date +%s 2>/dev/null || echo 0)
+    case "$_sgc_now" in ''|*[!0-9]*) _sgc_now=0 ;; esac
+    _sgc_window=${SROM_SYSIUI_RESTART_WINDOW:-600}
+    case "$_sgc_window" in ''|*[!0-9]*|0) _sgc_window=600 ;; esac
+    srom_sysui_guard_prune "$_sgc_file" "$_sgc_now" "$_sgc_window"
+    _sgc_count=0
+    if [ -f "$_sgc_file" ]; then
+        _sgc_count=$(wc -l < "$_sgc_file" 2>/dev/null | tr -d ' ')
+        case "$_sgc_count" in ''|*[!0-9]*) _sgc_count=0 ;; esac
+    fi
+    printf '%s\n' "$_sgc_count"
+    unset _sgc_file _sgc_now _sgc_window _sgc_count
+}
+
+srom_sysui_guard_blocked() {
+    _sgb_max=${SROM_SYSIUI_MAX_RESTARTS:-3}
+    case "$_sgb_max" in ''|*[!0-9]*|0) _sgb_max=3 ;; esac
+    _sgb_window=${SROM_SYSIUI_RESTART_WINDOW:-600}
+    case "$_sgb_window" in ''|*[!0-9]*|0) _sgb_window=600 ;; esac
+    _sgb_count=$(srom_sysui_guard_count)
+    if [ "$_sgb_count" -ge "$_sgb_max" ]; then
+        _sgb_mod=${MODDIR:-}
+        if [ -n "$_sgb_mod" ] && [ -d "$_sgb_mod" ] && [ ! -e "$_sgb_mod/disable" ]; then
+            : > "$_sgb_mod/disable" 2>/dev/null && \
+                srom_log "fail-safe: disabled module after $_sgb_count SystemUI restarts in ${_sgb_window}s"
+        fi
+        srom_log "SystemUI restart budget exhausted ($_sgb_count/$_sgb_max in ${_sgb_window}s) - skipping kill -9"
+        unset _sgb_max _sgb_window _sgb_count _sgb_mod
+        return 0
+    fi
+    unset _sgb_max _sgb_window _sgb_count _sgb_mod
+    return 1
+}
+
+srom_sysui_guard_record() {
+    _sgr_file=${SROM_SYSIUI_GUARD_FILE:-$SROM_STATE_DIR/sysui-restarts}
+    _sgr_dir=${_sgr_file%/*}
+    case "$_sgr_dir" in ''|"$_sgr_file") ;; *) mkdir -p "$_sgr_dir" 2>/dev/null || true ;; esac
+    _sgr_now=$(date +%s 2>/dev/null || echo 0)
+    case "$_sgr_now" in ''|*[!0-9]*) _sgr_now=0 ;; esac
+    printf '%s\n' "$_sgr_now" >> "$_sgr_file" 2>/dev/null || true
+    _sgr_window=${SROM_SYSIUI_RESTART_WINDOW:-600}
+    case "$_sgr_window" in ''|*[!0-9]*|0) _sgr_window=600 ;; esac
+    srom_sysui_guard_prune "$_sgr_file" "$_sgr_now" "$_sgr_window"
+    unset _sgr_file _sgr_dir _sgr_now _sgr_window
+}
+
+srom_sysui_kill_guarded() {
+    _skg_pids=$1
+    _skg_reason=${2:-restart}
+    [ -n "$_skg_pids" ] || { unset _skg_pids _skg_reason; return 0; }
+    if srom_sysui_guard_blocked; then
+        unset _skg_pids _skg_reason
+        return 0
+    fi
+    _skg_killed=0
+    for _skg_pid in $_skg_pids; do
+        if kill -9 "$_skg_pid" 2>/dev/null; then
+            _skg_killed=1
+            srom_log "killed com.android.systemui (pid $_skg_pid): $_skg_reason"
+        fi
+    done
+    if [ "$_skg_killed" = "1" ]; then
+        srom_sysui_guard_record
+    else
+        srom_log "could not signal com.android.systemui: $_skg_reason"
+    fi
+    unset _skg_pids _skg_reason _skg_killed _skg_pid
+}
+
 srom_restart_sysui() {
     _rs_pid=$(pidof com.android.systemui 2>/dev/null || true)
     if [ -n "$_rs_pid" ]; then
-        kill -9 $_rs_pid 2>/dev/null || true
+        srom_sysui_kill_guarded "$_rs_pid" "restart requested"
     fi
     unset _rs_pid
 }
@@ -614,7 +706,7 @@ srom_finish() {
         _sf_pid=$(pidof com.android.systemui 2>/dev/null || true)
         if [ -n "$_sf_pid" ]; then
             srom_log "changes applied - restarting com.android.systemui (pid $_sf_pid)"
-            kill -9 $_sf_pid 2>/dev/null || true
+            srom_sysui_kill_guarded "$_sf_pid" "changes applied"
         else
             srom_log "changes applied - SystemUI not running, nothing to restart"
         fi

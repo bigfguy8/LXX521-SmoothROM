@@ -371,7 +371,7 @@ mkdir -p "$L3/backup" "$L3/ov" "$L3/enabled" "$OLD_MOD/system/bin" "$OLD_MODS"
 printf 'navigation_mode=2\ntheme_customization_overlay_packages={}\n' > "$L3/settings"
 printf 'color_source=home_wallpaper' > "$L3/backup/srom240_theme.theme_customization_overlay_packages"
 printf '1' > "$L3/backup/srom240_gestures.navigation_mode"
-cp "$ROOT/modules/all-in-one-v240/uninstall.sh" "$OLD_MOD/uninstall.sh"
+cp "$ROOT/archive/modules/all-in-one-v240/uninstall.sh" "$OLD_MOD/uninstall.sh"
 cp "$ROOT/lib/srom_lib.sh" "$OLD_MOD/system/bin/srom_lib.sh"
 MOCK_STATE="$L3" cmd overlay fabricate --target com.android.systemui \
     --name srom250_sysui_legacy com.android.systemui:color/status_bar_clock_color 0x1c 0xFF000000 >/dev/null 2>&1

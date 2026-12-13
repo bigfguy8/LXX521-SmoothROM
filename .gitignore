@@ -38,11 +38,11 @@ RELEASE_NOTES_2.1.0.md
 .cache/
 !modules/smoothrom240-soundanim/system/media/bootanimation.zip
 !modules/all-in-one-v300/system/media/bootanimation.zip
-# Small rollback reference required by tests/lifecycle.sh
-!modules/all-in-one/LXX521_SmoothROM_v2.2.4_ALL_IN_ONE_KSU.zip
+# Small historical rollback artifact kept with the archived v2.2.4 tree
+!archive/modules/all-in-one/LXX521_SmoothROM_v2.2.4_ALL_IN_ONE_KSU.zip
 
-# Local preserved release builds (not source)
-archive/
+# Archive of superseded source trees is tracked (see archive/README.md).
+# Local release/build outputs remain covered by the patterns above.
 
 # Local validation evidence (screenshots may contain personal data)
 device-artifacts/

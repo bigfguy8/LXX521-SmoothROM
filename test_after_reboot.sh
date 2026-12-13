@@ -1,8 +1,8 @@
-#!/bin/bash
-# Test script to verify Liquid Glass overlays after reboot
+#!/usr/bin/env sh
+# Test script to verify SmoothROM srom300_* overlays after reboot
 
 echo "=== PRE-REBOOT STATE ==="
-echo "Overlay count: $(adb shell su -c "cmd overlay list | grep -c srom2" 2>/dev/null)"
+echo "Overlay count: $(adb shell su -c "cmd overlay list | grep -c srom300_" 2>/dev/null)"
 echo "Dynamic palette: $(adb shell su -c "cmd overlay list | grep -E 'com.android.systemui:(neutral|accent|dynamic)'" 2>/dev/null)"
 echo ""
 
@@ -10,19 +10,21 @@ echo "=== REBOOTING DEVICE ==="
 adb reboot
 
 echo "Waiting for device to come back online..."
-# Wait for device to be ready
-for i in {1..60}; do
+# Wait for device to be ready (POSIX sh, no bash brace expansion).
+i=0
+while [ "$i" -lt 60 ]; do
     if adb get-state 2>/dev/null | grep -q "device"; then
         sleep 5  # Extra wait for boot completion
         break
     fi
     sleep 2
-    echo -n "."
+    i=$((i + 1))
+    printf '.'
 done
 echo ""
 
 echo "=== POST-REBOOT STATE ==="
-echo "Overlay count: $(adb shell su -c "cmd overlay list | grep -c srom2" 2>/dev/null)"
+echo "Overlay count: $(adb shell su -c "cmd overlay list | grep -c srom300_" 2>/dev/null)"
 echo "Dynamic palette: $(adb shell su -c "cmd overlay list | grep -E 'com.android.systemui:(neutral|accent|dynamic)'" 2>/dev/null)"
 
 echo ""
@@ -38,4 +40,4 @@ adb shell su -c "cmd overlay list | grep -E 'com.android.systemui:(neutral|accen
 
 echo ""
 echo "=== Log Check ==="
-adb shell su -c "cat /cache/smoothrom_v260.log 2>/dev/null | tail -5"
+adb shell su -c "cat /cache/smoothrom_v300_allinone.log 2>/dev/null | tail -5"

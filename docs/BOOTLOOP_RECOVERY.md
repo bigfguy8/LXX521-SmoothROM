@@ -4,6 +4,36 @@
 
 SmoothROM v2.9.0 is designed to be completely safe and reversible. All modifications are made via systemless Runtime Resource Overlays (RRO) using `cmd overlay fabricate`. No system partitions are modified. However, in the unlikely event of a bootloop or system instability, the following recovery procedures are available.
 
+## Automatic SystemUI restart fail-safe (v3.1.0)
+
+The active v3.1.0 module tracks successful SystemUI restarts in
+`/data/adb/smoothrom/sysui-restarts`. If 3 restarts occur within 10 minutes,
+it stops sending `kill -9` and creates the KernelSU disable marker:
+
+```text
+/data/adb/modules/smoothrom300-allinone/disable
+```
+
+The module is then skipped on the next boot. To recover safely:
+
+```bash
+# 1. Confirm the marker and inspect the restart log.
+adb shell su -c "ls -l /data/adb/modules/smoothrom300-allinone/disable"
+adb shell su -c "tail -n 20 /cache/smoothrom_v300_allinone.log"
+
+# 2. Disable the offending pack (example: dynamic_island) before re-enabling.
+adb shell su -c "echo dynamic_island >> /data/adb/smoothrom/disabled.conf"
+
+# 3. Remove the fail-safe marker only after the cause is addressed.
+adb shell su -c "rm -f /data/adb/modules/smoothrom300-allinone/disable"
+
+# 4. Reboot and verify.
+adb reboot
+```
+
+Deleting `disable` without fixing the overlay or pack configuration can let the
+same restart loop return.
+
 ## Recovery Methods
 
 ### Method 1: KernelSU Manager Module Uninstall (Recommended)

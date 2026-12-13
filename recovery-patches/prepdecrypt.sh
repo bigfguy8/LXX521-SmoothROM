@@ -11,7 +11,11 @@ log()  { echo "prepdecrypt: $*" >&2; [ -w /dev/kmsg ] && echo "prepdecrypt: $*" 
 fail() { log "ERROR: $*"; exit 1; }
 
 # ---- PATCH A: single-instance guard ----
-LOCK=/data/local/tmp/lxx521_prepdecrypt.pid
+# /data is still encrypted/unmounted here, so the lock must live on tmpfs.
+LOCK=/tmp/lxx521_prepdecrypt.pid
+if [ ! -d /tmp ] || [ ! -w /tmp ]; then
+    LOCK=/dev/lxx521_prepdecrypt.pid
+fi
 if [ -f "$LOCK" ]; then
     OLD=$(cat "$LOCK" 2>/dev/null || true)
     if [ -n "$OLD" ] && [ -d "/proc/$OLD" ]; then
@@ -51,6 +55,17 @@ is_mounted() {
     awk -v mp="$1" '$2 == mp { f=1 } END { exit !f }' /proc/mounts
 }
 
+# Minimal recovery images may not carry the system/root account names. Treat a
+# failed chown as a warning instead of aborting the whole TEE bring-up under
+# `set -eu`.
+safe_chown() {
+    _sc_owner=$1
+    shift
+    if ! chown "$_sc_owner" "$@" 2>/dev/null; then
+        log "WARN: chown $_sc_owner failed for $* (missing user/group or read-only mount)"
+    fi
+}
+
 # ---- guarded daemon start (full-path pgrep) ----
 start_once() {
     srv="$1"
@@ -84,19 +99,19 @@ mkdir -p /mnt/vendor/persist /mnt/vendor/protect_f
 is_mounted /mnt/vendor/persist || mount -t ext4 -o noatime,nosuid,nodev /dev/block/by-name/persist /mnt/vendor/persist || fail "persist"
 is_mounted /mnt/vendor/protect_f || mount -t ext4 -o noatime,nosuid,nodev /dev/block/by-name/protect1 /mnt/vendor/protect_f || fail "protect1"
 mkdir -p /mnt/vendor/persist/t6 /mnt/vendor/protect_f/tee
-chown system:system /mnt/vendor/persist/t6 /mnt/vendor/protect_f/tee
+safe_chown system:system /mnt/vendor/persist/t6 /mnt/vendor/protect_f/tee
 chmod 0770 /mnt/vendor/persist/t6 /mnt/vendor/protect_f/tee
 
 # 3. TEE nodes
 wait_for_path /dev/tkcore_admin 15 || fail "tkcore_admin missing"
 wait_for_path /dev/rpmb0 15 || fail "rpmb0 missing"
-chown system:system /dev/tkcore_admin; chmod 0600 /dev/tkcore_admin
-[ -e /dev/tkcore_client ] && { chown root:system /dev/tkcore_client; chmod 0660 /dev/tkcore_client; }
-chown root:system /dev/rpmb0; chmod 0660 /dev/rpmb0
+safe_chown system:system /dev/tkcore_admin; chmod 0600 /dev/tkcore_admin
+[ -e /dev/tkcore_client ] && { safe_chown root:system /dev/tkcore_client; chmod 0660 /dev/tkcore_client; }
+safe_chown root:system /dev/rpmb0; chmod 0660 /dev/rpmb0
 
 # 4. tmpfs t6 paths
 mkdir -p /tmp/vendor/t6/fs /tmp/vendor/t6/app /tmp/vendor/t6/log
-chown system:system /tmp/vendor/t6 /tmp/vendor/t6/fs /tmp/vendor/t6/app /tmp/vendor/t6/log
+safe_chown system:system /tmp/vendor/t6 /tmp/vendor/t6/fs /tmp/vendor/t6/app /tmp/vendor/t6/log
 setprop vendor.trustkernel.fs.mode 3
 
 # 5. TEE -> KeyMint -> Gatekeeper (PATCH A: guarded starts)

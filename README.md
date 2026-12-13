@@ -138,8 +138,10 @@ artifact checks, and `make verify-release` before publishing.
 - **No boot:** use the safe-mode or module-disable procedure supported by your
   KernelSU-Next build, or create
   `/data/adb/modules/smoothrom300-allinone/disable` from ADB/recovery and
-  reboot. Removing the module directory is the fallback. Runtime overlays do
-  not survive a reboot, but Secure Settings changes may need manual restoration
+  reboot. If the SystemUI restart fail-safe already created that file, delete
+  it only after disabling the offending overlay pack or removing the module.
+  Removing the module directory is the fallback. Runtime overlays do not
+  survive a reboot, but Secure Settings changes may need manual restoration
   from `/data/adb/smoothrom/backup/`.
 
 ## Known limitations
@@ -155,6 +157,9 @@ artifact checks, and `make verify-release` before publishing.
 - Uninstall restores the settings values captured before installation. If you
   change those settings while the module is installed, the backup wins.
 - SystemUI restarts when changes are applied; expect a brief visual reload.
+  After 3 restarts within 10 minutes the fail-safe stops issuing `kill -9`
+  and creates `/data/adb/modules/smoothrom300-allinone/disable`. Remove that
+  file only after fixing the cause (see `docs/BOOTLOOP_RECOVERY.md`).
 - No OTA survival guarantee.
 
 ## Safety
@@ -169,6 +174,7 @@ artifact checks, and `make verify-release` before publishing.
 ```text
 lib/srom_lib.sh                 shared runtime library
 modules/all-in-one-v300/        KernelSU module (scripts, assets, media)
+archive/                        superseded legacy trees (never built)
 tools/build_zip.py              deterministic release ZIP builder
 tests/                          static, simulation, and lifecycle tests
 .github/workflows/lint.yml      lint + reproducible build + test + artifact checks

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # sign_phase2_rro.sh — Reproducible signing & re-packaging for SmoothROM Phase 2 RRO
-# Usage: ./sign_phase2_rro.sh --ks <keystore> --ks-alias <alias> [--ks-pass <pass>] [--ks-key-pass <pass>]
+# Usage: ./sign_phase2_rro.sh --ks <keystore> --ks-alias <alias> [--ks-pass-file <file>] [--ks-key-pass-file <file>]
 
 set -euo pipefail
 
@@ -16,19 +16,26 @@ MODULE_ZIP_SHA256="$SCRIPT_DIR/phase2_rro_module.zip.sha256"
 
 usage() {
     cat <<USAGE
-Usage: $0 --ks <keystore> --ks-alias <alias> [--ks-pass <pass>] [--ks-key-pass <pass>]
+Usage: $0 --ks <keystore> --ks-alias <alias> [--ks-pass-file <file>] [--ks-key-pass-file <file>]
 
 Required:
-  --ks <file>           Path to keystore (JKS/PKCS12)
-  --ks-alias <name>     Key alias in keystore
+  --ks <file>              Path to keystore (JKS/PKCS12)
+  --ks-alias <name>        Key alias in keystore
 
 Optional:
-  --ks-pass <pass>      Keystore password (if omitted, prompted interactively)
-  --ks-key-pass <pass>  Key password (defaults to --ks-pass if omitted)
+  --ks-pass-file <file>    Read keystore password from the first line of <file>
+  --ks-key-pass-file <file> Read key password from the first line of <file>
+                           (defaults to --ks-pass-file if omitted)
 
 Environment:
-  APKSIGNER             Path to apksigner (default: apksigner in PATH)
-  ZIPALIGN              Path to zipalign (default: zipalign in PATH)
+  SMOOTHROM_KS_PASS        Keystore password (preferred for non-interactive CI)
+  SMOOTHROM_KEY_PASS       Key password (defaults to SMOOTHROM_KS_PASS)
+  APKSIGNER                Path to apksigner (default: apksigner in PATH)
+  ZIPALIGN                 Path to zipalign (default: zipalign in PATH)
+
+Plaintext --ks-pass / --ks-key-pass options are rejected: they leak through
+shell history and `ps`. Passwords are written to 0600 temporary files and
+passed to apksigner as `file:...`, so they never appear on its command line.
 
 This script:
   1. Aligns the unsigned APK to 4-byte boundaries
@@ -39,13 +46,18 @@ This script:
 USAGE
 }
 
-KS=""; KS_ALIAS=""; KS_PASS=""; KS_KEY_PASS=""
+KS=""; KS_ALIAS=""; KS_PASS_FILE_ARG=""; KS_KEY_PASS_FILE_ARG=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --ks) KS="$2"; shift 2 ;;
         --ks-alias) KS_ALIAS="$2"; shift 2 ;;
-        --ks-pass) KS_PASS="$2"; shift 2 ;;
-        --ks-key-pass) KS_KEY_PASS="$2"; shift 2 ;;
+        --ks-pass-file) KS_PASS_FILE_ARG="$2"; shift 2 ;;
+        --ks-key-pass-file) KS_KEY_PASS_FILE_ARG="$2"; shift 2 ;;
+        --ks-pass|--ks-key-pass)
+            echo "ERROR: $1 is insecure (visible in ps/history)." >&2
+            echo "Use --ks-pass-file/--ks-key-pass-file, SMOOTHROM_KS_PASS, or the prompt." >&2
+            exit 1
+            ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
     esac
@@ -77,13 +89,63 @@ for cmd in "$APKSIGNER" "$ZIPALIGN"; do
     fi
 done
 
-# Prompt for passwords if not provided
-if [[ -z "$KS_PASS" ]]; then
-    read -rsp "Keystore password: " KS_PASS; echo
+# Keep passwords out of argv/ps: wrap them in 0600 files and pass file: specs.
+umask 077
+KS_PASS_TMP=""
+KS_KEY_PASS_TMP=""
+cleanup_pass_files() {
+    [[ -n "$KS_PASS_TMP" ]] && rm -f "$KS_PASS_TMP" 2>/dev/null || true
+    [[ -n "$KS_KEY_PASS_TMP" ]] && rm -f "$KS_KEY_PASS_TMP" 2>/dev/null || true
+}
+trap cleanup_pass_files EXIT INT TERM
+
+write_pass_file() {
+    _wpf_label=$1
+    _wpf_value=$2
+    _wpf_file=$(mktemp "${TMPDIR:-/tmp}/smoothrom-${_wpf_label}.XXXXXX") || {
+        echo "ERROR: cannot create temporary password file" >&2
+        return 1
+    }
+    chmod 600 "$_wpf_file" 2>/dev/null || true
+    if ! printf '%s\n' "$_wpf_value" > "$_wpf_file"; then
+        rm -f "$_wpf_file"
+        echo "ERROR: cannot write temporary password file" >&2
+        return 1
+    fi
+    printf '%s\n' "$_wpf_file"
+}
+
+KS_PASS_VALUE="${SMOOTHROM_KS_PASS:-}"
+if [[ -n "$KS_PASS_FILE_ARG" ]]; then
+    if [[ ! -f "$KS_PASS_FILE_ARG" ]]; then
+        echo "ERROR: keystore password file not found: $KS_PASS_FILE_ARG" >&2
+        exit 1
+    fi
+    KS_PASS_SPEC="file:$KS_PASS_FILE_ARG"
+else
+    if [[ -z "$KS_PASS_VALUE" ]]; then
+        read -rsp "Keystore password: " KS_PASS_VALUE; echo
+    fi
+    KS_PASS_TMP=$(write_pass_file ks "$KS_PASS_VALUE") || exit 1
+    KS_PASS_SPEC="file:$KS_PASS_TMP"
 fi
-if [[ -z "$KS_KEY_PASS" ]]; then
-    KS_KEY_PASS="$KS_PASS"
+
+if [[ -n "$KS_KEY_PASS_FILE_ARG" ]]; then
+    if [[ ! -f "$KS_KEY_PASS_FILE_ARG" ]]; then
+        echo "ERROR: key password file not found: $KS_KEY_PASS_FILE_ARG" >&2
+        exit 1
+    fi
+    KS_KEY_PASS_SPEC="file:$KS_KEY_PASS_FILE_ARG"
+elif [[ -n "${SMOOTHROM_KEY_PASS:-}" ]]; then
+    KS_KEY_PASS_TMP=$(write_pass_file key "$SMOOTHROM_KEY_PASS") || exit 1
+    KS_KEY_PASS_SPEC="file:$KS_KEY_PASS_TMP"
+elif [[ -n "$KS_PASS_FILE_ARG" ]]; then
+    KS_KEY_PASS_SPEC="file:$KS_PASS_FILE_ARG"
+else
+    KS_KEY_PASS_TMP=$(write_pass_file key "$KS_PASS_VALUE") || exit 1
+    KS_KEY_PASS_SPEC="file:$KS_KEY_PASS_TMP"
 fi
+unset KS_PASS_VALUE SMOOTHROM_KS_PASS SMOOTHROM_KEY_PASS
 
 echo "=== 1. 4-byte alignment ==="
 "$ZIPALIGN" -f -p 4 "$APK_UNSIGNED" "$APK_SIGNED"
@@ -93,8 +155,8 @@ echo "=== 2. Signing (v1+v2+v3) ==="
 "$APKSIGNER" sign \
     --ks "$KS" \
     --ks-key-alias "$KS_ALIAS" \
-    --ks-pass "pass:$KS_PASS" \
-    --key-pass "pass:$KS_KEY_PASS" \
+    --ks-pass "$KS_PASS_SPEC" \
+    --key-pass "$KS_KEY_PASS_SPEC" \
     --v1-signing-enabled true \
     --v2-signing-enabled true \
     --v3-signing-enabled true \

@@ -10,7 +10,7 @@ LOG=/cache/glass_bundle_overlay.log
 LOCK=/data/local/tmp/glass_bundle_overlay.pid
 
 # Size-capped log writes (256 KiB + one rotated generation).
-[ -f "$MODDIR/tuning_common.sh" ] && . "$MODDIR/tuning_common.sh"
+[ -f "$MODDIR/tuning_compat.sh" ] && . "$MODDIR/tuning_compat.sh"
 
 # SDK detection (inherited from service.sh; re-detected on direct launch).
 [ -f "$MODDIR/sdk_compat.sh" ] && . "$MODDIR/sdk_compat.sh"

@@ -91,6 +91,7 @@ jobs:
           make build VERSION="${VERSION}"
           make reproducibility-check VERSION="${VERSION}"
           make test VERSION="${VERSION}"
+          make test-adapters VERSION="${VERSION}"
           make sums VERSION="${VERSION}"
           make check VERSION="${VERSION}"
           make verify-release VERSION="${VERSION}"

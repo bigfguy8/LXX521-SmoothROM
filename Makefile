@@ -4,6 +4,7 @@
 # Usage:
 #   make build                 build v3.0.0 ALL_IN_ONE KernelSU ZIP + checksum
 #   make test                  static validation of modules, scripts and overlay packs
+#   make test-adapters         Linux adapter suites (KernelSU + cross-manager)
 #   make check                 verify built ZIP (integrity, layout, versions)
 #   make sums                  write SHA256SUMS.txt for release artifact
 #   make verify-release        require the ZIP to match EXPECTED_SHA256
@@ -31,7 +32,7 @@ EXPECTED_SHA256 := $(ROOT_DIR)/EXPECTED_SHA256
 MODULE_DIR := all-in-one-v300
 ZIP_NAME := LXX521_SmoothROM_v$(VERSION)_ALL_IN_ONE_KSU.zip
 
-.PHONY: all build test check sums release clean lint version help \
+.PHONY: all build test test-adapters check sums release clean lint version help \
         verify-release reproducibility-check
 
 all: build
@@ -96,6 +97,14 @@ build:
 # --------------------------------------------------------------------------
 test:
 	@sh tests/run.sh
+
+# Linux-only adapter suites: on Windows/MSYS, [ -x ] does not reliably
+# report chmod +x fixture files, so these run in Linux CI instead.
+test-adapters:
+	@rc=0; \
+	sh tests/ksu_adapter.sh || rc=1; \
+	sh tests/cross_manager.sh || rc=1; \
+	exit $$rc
 
 lint:
 	@set -e; \
@@ -173,6 +182,7 @@ help:
 	@echo ""
 	@echo "  make build    Build v3.0.0 ALL_IN_ONE KernelSU ZIP"
 	@echo "  make test     Static validation (syntax, module.prop, packs, safety)"
+	@echo "  make test-adapters  Linux-only KernelSU and cross-manager adapter tests"
 	@echo "  make check    Verify built ZIP integrity and layout"
 	@echo "  make sums     Generate SHA256SUMS.txt"
 	@echo "  make verify-release  Require the ZIP to match EXPECTED_SHA256"

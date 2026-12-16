@@ -22,6 +22,10 @@ it is not a stable release. The stable v3.0.1 line remains unchanged.
   (`8eb3b7edc8f0adc274e771dc3b377ac84e06937fd1f3b59bcf65a7b138f96406`,
   2043158 bytes); the published `v3.1.0` pre-release asset remains
   `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`.
+- Linux CI now runs `tests/ksu_adapter.sh` and `tests/cross_manager.sh`
+  through `make test-adapters` in both `lint.yml` and `build.yml`.
+  Windows/MSYS remains limited because `[ -x ]` does not reliably report
+  `chmod +x` fixture files; README and CONTRIBUTING document this split.
 
 ### Added
 - KernelSU Next adapter (`ksu_adapter.sh`): verifies the `ksud` executable and

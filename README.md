@@ -62,12 +62,15 @@ to all four cases. Every adapter falls back gracefully (warning, install
 continues) when its platform components are missing.
 
 **Verification status:** the adapter selection, fallback behaviour, and ZIP
-integrity are **code-verified and simulated** in Termux (`make lint`,
-`make build`, `make sums`, `make check`, `make verify-release`, and
-`tests/run.sh`, `tests/simulate.sh`, `tests/lifecycle.sh`,
-`tests/check_zips.sh`, `tests/ksu_adapter.sh`, `tests/magisk_adapter.sh`).
-They are **not device-verified**: no KernelSU Next, KernelSU, or Magisk
-compatibility claim is made without physical LAVA LXX521 hardware testing.
+integrity are **code-verified and simulated** in Termux and Linux CI
+(`ubuntu-latest`): `make lint`, `make build`, `make sums`, `make check`,
+`make verify-release`, `make test` (`tests/run.sh`, `tests/simulate.sh`,
+`tests/lifecycle.sh`), and `make test-adapters` (`tests/ksu_adapter.sh`,
+`tests/cross_manager.sh`). `tests/check_zips.sh` runs via `make check`;
+`tests/magisk_adapter.sh` remains available for manual Magisk-adapter
+verification. They are **not device-verified**: no KernelSU Next,
+KernelSU, or Magisk compatibility claim is made without physical LAVA
+LXX521 hardware testing.
 
 ## Install
 
@@ -132,12 +135,20 @@ pre-release asset corresponds to tag `v3.1.0` (SHA-256
 make lint                   # shellcheck + syntax + Python build-script compile
 make build                  # deterministic single ALL-IN-ONE ZIP + sidecar
 make test                   # static, palette, overlay, simulation, lifecycle
+make test-adapters          # Linux: KernelSU + cross-manager adapter suites
 make sums                   # SHA256SUMS.txt
 make check                  # ZIP layout, metadata, permissions, assets, secrets
 make verify-release         # require the ZIP to match EXPECTED_SHA256
 make reproducibility-check  # two clean builds must have the same SHA-256
 make release                # reproducible build + test + check + sums + hash gate
 ```
+
+`make test-adapters` runs `tests/ksu_adapter.sh` and
+`tests/cross_manager.sh`; both Linux CI workflows (`lint.yml` and
+`build.yml`) invoke it on `ubuntu-latest`. On Windows Git Bash/MSYS,
+`chmod +x` fixture files are not reliably reported by `[ -x ]`, so those
+two suites fail locally. Use `make test` on Windows/MSYS and run
+`make test-adapters` on Linux, Termux, or Linux CI.
 
 Build output (name derives from `VERSION`, currently `3.1.0`):
 
@@ -149,7 +160,8 @@ Build output (name derives from `VERSION`, currently `3.1.0`):
 modes (`0755` directories/scripts, `0644` other files), and stored compression
 so clean builds are byte-identical. `EXPECTED_SHA256` records the audited
 artifact hash. The release workflow runs the reproducibility check, test suite,
-artifact checks, and `make verify-release` before publishing.
+artifact checks, and `make verify-release` before publishing. Both Linux CI
+workflows also run `make test-adapters`.
 
 ## Upgrade, rollback, and recovery
 
@@ -215,7 +227,7 @@ docs/reports/                   historical audit, compatibility, and device-vali
 docs/release-notes/             per-version release notes (release_notes_v*.md)
 tools/                          deterministic ZIP builder, asset generators, device helpers
 tests/                          static, simulation, lifecycle, adapter tests
-.github/workflows/lint.yml      lint + reproducible build + test + artifact checks
+.github/workflows/lint.yml      lint + reproducible build + test + Linux adapter tests + artifact checks
 .github/workflows/build.yml     tag/manual release build + hash gate
 Makefile                        single source of truth for builds
 EXPECTED_SHA256                 audited release artifact hash

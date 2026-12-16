@@ -34,16 +34,26 @@ Run from the repository root (Git Bash, WSL, Linux, or Termux):
 make lint                   # shellcheck + syntax + Python build-script compile
 make build                  # deterministic ALL-IN-ONE ZIP + sidecar
 make reproducibility-check  # two clean builds must share one SHA-256
-make test                   # static, simulation, lifecycle, adapter tests
+make test                   # static, simulation, lifecycle
+make test-adapters          # Linux: KernelSU adapter + cross-manager suites
 make sums                   # SHA256SUMS.txt
 make check                  # ZIP layout, metadata, permissions, assets, secrets
 make verify-release         # artifact must match EXPECTED_SHA256
 ```
 
-All of the above must pass before a release tag. `make release` runs the full
-gate. Do not update `EXPECTED_SHA256` unless the artifact change is the point
-of the release; update `docs/release-notes/release_notes_v<version>.md` and
-`CHANGELOG.md` with the artifact SHA-256 at the same time.
+`make test` must pass locally; before a release tag, Linux CI must pass all
+of the above, including `make test-adapters`. `make release` runs the build,
+test, sums, check, and hash gate.
+
+`make test-adapters` runs `tests/ksu_adapter.sh` and
+`tests/cross_manager.sh`. It is Linux-only in practice: on Windows Git
+Bash/MSYS, `[ -x ]` does not reliably report `chmod +x` fixture files.
+Both `.github/workflows/lint.yml` and `.github/workflows/build.yml` run it
+on `ubuntu-latest`. Local Windows/MSYS contributors should use `make test`
+and leave adapter execution to Linux CI or a Linux/Termux host. Do not update
+`EXPECTED_SHA256` unless the artifact change is the point of the release;
+update `docs/release-notes/release_notes_v<version>.md` and `CHANGELOG.md`
+with the artifact SHA-256 at the same time.
 
 ## Change scope
 
@@ -55,7 +65,8 @@ of the release; update `docs/release-notes/release_notes_v<version>.md` and
 - Legacy module IDs (`smoothrom240-*` through `smoothrom290-*`) stay in the
   installer's removal/upgrade list; do not repurpose them.
 - Update `tests/run.sh` and the relevant tests when changing scripts or
-  overlay packs. Keep every check green.
+  overlay packs; adapter or root-detection changes must keep
+  `make test-adapters` green in Linux CI. Keep every check green.
 - Historical documentation belongs in `docs/reports/` or `archive/`; active
   instructions belong in `README.md`, `docs/`, or `docs/release-notes/`.
 

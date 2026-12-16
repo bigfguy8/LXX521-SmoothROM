@@ -33,6 +33,9 @@ jobs:
       - name: Run static + lifecycle tests
         run: make test
 
+      - name: Run adapter tests (Linux)
+        run: make test-adapters
+
       - name: Generate SHA256SUMS.txt
         run: make sums
 

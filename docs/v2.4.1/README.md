@@ -23,4 +23,4 @@ values are read from the current library by the generator (hard-coded in the
 generator for reproducibility, matching `lib/srom_lib.sh`).
 
 For real before/after screenshots, follow
-`DEVICE_VALIDATION_CHECKLIST_v2.4.1.md` §10 and attach your captures.
+`../reports/DEVICE_VALIDATION_CHECKLIST_v2.4.1.md` §10 and attach your captures.

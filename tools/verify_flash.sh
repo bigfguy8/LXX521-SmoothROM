@@ -2,11 +2,11 @@
 # shellcheck shell=bash
 # Pre-install verification script for SmoothROM LXX521
 # Verifies ZIP integrity and checksum before installing the KernelSU module.
-# Usage: ./verify_flash.sh [ZIP_FILE] [SHA256SUMS_FILE]
+# Usage: ./tools/verify_flash.sh [ZIP_FILE] [SHA256SUMS_FILE]
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SCRIPT_DIR"
 
 # Colors for output
@@ -26,7 +26,7 @@ DEFAULT_SUMS="SHA256SUMS.txt"
 
 show_usage() {
     cat <<EOF
-Usage: $0 [ZIP_FILE] [SHA256SUMS_FILE]
+Usage: tools/verify_flash.sh [ZIP_FILE] [SHA256SUMS_FILE]
 
 Verifies a SmoothROM ZIP file against known checksums before installation.
 

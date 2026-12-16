@@ -73,7 +73,7 @@ KernelSU and Magisk, without exception).
 - `tests/ksu_adapter.sh` — detection mirror updated to the new logic;
   removed a pre-existing `rm -rf /magisk` cleanup line.
 - `tests/cross_manager.sh` — **new** offline suite (below).
-- `EXPECTED_SHA256` / `release_notes_v3.1.0.md` — updated for the
+- `EXPECTED_SHA256` / `docs/release-notes/release_notes_v3.1.0.md` — updated for the
   rebuilt deterministic ZIP
   (`70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`).
 

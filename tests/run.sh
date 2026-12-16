@@ -14,6 +14,7 @@ MODDIR="modules/$MODULE"
 EXPECTED_ID=smoothrom300-allinone
 EXPECTED_VERSION=3.1.0
 EXPECTED_CODE=3100
+NOTES="docs/release-notes/release_notes_v${EXPECTED_VERSION}.md"
 
 # --------------------------------------------------------------------------
 section "Version and release metadata"
@@ -274,14 +275,14 @@ if grep -q 'SDK 34' "$MODDIR/customize.sh"; then
 else
     pass "installer no longer advertises SDK 34"
 fi
-if grep -Eq '30 ?fps' release_notes_v${EXPECTED_VERSION}.md README.md CHANGELOG.md; then
+if grep -Eq '30 ?fps' "$NOTES" README.md CHANGELOG.md; then
     fail "documentation still claims 30fps"
 else
     pass "boot animation documentation does not claim 30fps"
 fi
-grep -Eq '12 ?fps' release_notes_v${EXPECTED_VERSION}.md \
+grep -Eq '12 ?fps' "$NOTES" \
     && pass "release notes document 12fps" || fail "release notes do not document 12fps"
-if grep -qE '@SHA256@|@SIZE@' release_notes_v${EXPECTED_VERSION}.md; then
+if grep -qE '@SHA256@|@SIZE@' "$NOTES"; then
     fail "release notes still contain artifact placeholders"
 else
     pass "release notes contain final artifact metadata"
@@ -296,7 +297,7 @@ if grep -q 'Android 15 & 16+' .github/workflows/build.yml; then
 else
     pass "release workflow does not overclaim Android 16"
 fi
-grep -q 'best-effort and untested' release_notes_v${EXPECTED_VERSION}.md \
+grep -q 'best-effort and untested' "$NOTES" \
     && pass "release notes mark Android 16 best-effort and untested" \
     || fail "release notes do not qualify Android 16 support"
 
@@ -319,7 +320,7 @@ grep -q '^reproducibility-check:' Makefile && pass "reproducibility-check target
 if [ -f EXPECTED_SHA256 ] && grep -Eq '^[0-9a-fA-F]{64}$' EXPECTED_SHA256; then
     pass "EXPECTED_SHA256 is a 64-character hash"
     expected_sha=$(tr -d '[:space:]' < EXPECTED_SHA256)
-    grep -qi "$expected_sha" release_notes_v${EXPECTED_VERSION}.md \
+    grep -qi "$expected_sha" "$NOTES" \
         && pass "release notes reference EXPECTED_SHA256" \
         || fail "release notes do not reference EXPECTED_SHA256"
 else
@@ -348,7 +349,7 @@ if grep -q 'branches:' .github/workflows/build.yml; then
 else
     pass "release workflow has no branch-push trigger"
 fi
-if grep -q 'body_path: release_notes_v' .github/workflows/build.yml; then
+if grep -q 'body_path: docs/release-notes/release_notes_v' .github/workflows/build.yml; then
     pass "release workflow uses checked-in release notes"
 else
     fail "release workflow does not use checked-in release notes"

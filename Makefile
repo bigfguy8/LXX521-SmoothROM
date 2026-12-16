@@ -102,7 +102,8 @@ lint:
 	if command -v shellcheck >/dev/null 2>&1; then \
 	  shellcheck -S warning -x -s sh lib/srom_lib.sh modules/all-in-one-v300/*.sh \
 	    modules/smoothrom240-*/*.sh tests/*.sh; \
-	  shellcheck -S warning -x -s bash build.sh verify_flash.sh; \
+	  shellcheck -S warning -x -s bash tools/build.sh tools/verify_flash.sh; \
+	  shellcheck -S warning -x -s sh tools/check_smoothrom.sh tools/test_after_reboot.sh; \
 	  echo "shellcheck passed"; \
 	else echo "shellcheck not installed - skipped"; fi; \
 	"$(PYTHON)" -c 'compile(open("tools/build_zip.py", encoding="utf-8").read(), "tools/build_zip.py", "exec")'; \

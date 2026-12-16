@@ -1,9 +1,9 @@
 # SmoothROM v3.1.0 — Development Notes
 
 > **Development snapshot only.** These notes describe the in-development
-> v3.1.0 tree. There is no stable v3.1.0 release tag and no GitHub release
-> for v3.1.0. The current stable release remains **v3.0.1**; its ZIP, tags,
-> and notes are unchanged.
+> v3.1.0 tree. Tag `v3.1.0` and a GitHub pre-release exist, but v3.1.0 is
+> not a stable release. The current stable release remains **v3.0.1**; its
+> ZIP, tags, and notes are unchanged.
 
 ## Status
 
@@ -46,8 +46,13 @@
 
 | File | SHA-256 |
 | --- | --- |
-| `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip` (2039390 bytes) | `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131` |
+| `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip` (2043158 bytes) | `8eb3b7edc8f0adc274e771dc3b377ac84e06937fd1f3b59bcf65a7b138f96406` |
 
-`EXPECTED_SHA256` records the audited hash above; `make verify-release`
-fails if the built ZIP does not match it. This development artifact is
-not a stable release and must not be published as one.
+`EXPECTED_SHA256` records the audited hash above for the current `main`
+tree; `make verify-release` fails if the built ZIP does not match it.
+Commit `adb21f0` added a SystemUI crash guard to `lib/srom_lib.sh` after
+tag `v3.1.0`, which changed the deterministic ZIP; the published `v3.1.0`
+pre-release asset remains the tag build (2039390 bytes,
+`70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`).
+This development artifact is not a stable release and must not be
+published as one.

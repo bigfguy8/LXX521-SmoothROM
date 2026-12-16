@@ -14,7 +14,7 @@ This README tracks the latest state of the default branch, `main`.
 
 | Item | Latest value |
 |---|---|
-| `VERSION` on `main` | `3.1.0` (development snapshot; `v3.1.0-1-gadb21f0`) |
+| `VERSION` on `main` | `3.1.0` (development snapshot) |
 | Latest tag | `v3.1.0` (2026-12-09) |
 | Latest GitHub release (pre-release) | **SmoothROM v3.1.0 — Development Preview** — assets: `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip`, `.sha256`, `SHA256SUMS.txt` |
 | Stable line | v3.0.x — tag `v3.0.1` is the stable target; GitHub's "Latest" release marker currently points at **SmoothROM v3.0.0 — LXX521** (tag `v3.0.0`; `v3.0.1` has no GitHub release object) |
@@ -120,9 +120,11 @@ sha256sum -c LXX521_SmoothROM_v<version>_ALL_IN_ONE_KSU.zip.sha256
 sha256sum -c SHA256SUMS.txt
 ```
 
-The `v3.1.0` development artifact is audited at SHA-256
-`70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`
-(recorded in `EXPECTED_SHA256` on `main`).
+The `v3.1.0` development artifact built from `main` is audited at SHA-256
+`8eb3b7edc8f0adc274e771dc3b377ac84e06937fd1f3b59bcf65a7b138f96406`
+(recorded in `EXPECTED_SHA256` on `main`). The published `v3.1.0`
+pre-release asset corresponds to tag `v3.1.0` (SHA-256
+`70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`).
 
 ## Build and test
 
@@ -205,16 +207,21 @@ artifact checks, and `make verify-release` before publishing.
 ```text
 lib/srom_lib.sh                 shared runtime library
 modules/all-in-one-v300/        KernelSU module (scripts, assets, media)
-archive/                        superseded legacy trees (never built or packaged)
+modules/smoothrom240-*          legacy v2.4-v2.9 module trees (not built)
+archive/                        superseded legacy trees, Phase 2 RRO, Termux evidence
 recovery-patches/               FBE decryption / recovery patch helpers
 docs/                           recovery, validation, and analysis docs
-tools/build_zip.py              deterministic release ZIP builder
+docs/reports/                   historical audit, compatibility, and device-validation reports
+docs/release-notes/             per-version release notes (release_notes_v*.md)
+tools/                          deterministic ZIP builder, asset generators, device helpers
 tests/                          static, simulation, lifecycle, adapter tests
 .github/workflows/lint.yml      lint + reproducible build + test + artifact checks
 .github/workflows/build.yml     tag/manual release build + hash gate
 Makefile                        single source of truth for builds
 EXPECTED_SHA256                 audited release artifact hash
 VERSION                         release version (3.1.0)
+CHANGELOG.md                    release history
+CONTRIBUTING.md                 contribution and verification guidance
 ```
 
 ## Disclaimer

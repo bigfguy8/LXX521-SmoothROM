@@ -30,7 +30,7 @@ echo "Dynamic palette: $(adb shell su -c "cmd overlay list | grep -E 'com.androi
 echo ""
 echo "=== OVERLAY VALUES ==="
 for res in "system_primary_light" "system_primary_dark" "shade_scrim_background_dark" "notification_ripple_tinted_color" "qs_tile_ripple_color" "bouncer_password_focus_color" "brightness_slider_overlay_color"; do
-    echo -n "--- $res --- "
+    printf '%s' "--- $res --- "
     adb shell su -c "cmd overlay lookup android android:color/$res 2>&1; cmd overlay lookup com.android.systemui com.android.systemui:color/$res 2>&1" | grep -E '^#' | head -1
 done
 

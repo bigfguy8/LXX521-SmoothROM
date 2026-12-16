@@ -26,6 +26,9 @@ The canonical module is:
 | `archive/scripts/` | v2.2.3 full-tuning module tree plus `sync_about.sh` / `verify_on_device.sh` | `modules/all-in-one-v300` |
 | `archive/build_glass_bundle.sh` | built `archive/glass-bundle/` | `make build` |
 | `archive/build_liquid_glass.sh` | built `archive/systemui-liquid-glass/` | `make build` |
+| `archive/modules/glass-bundle-v224/` | v2.2.4 glass bundle tree (`archive/glass-bundle/` is v2.2.3) | `modules/all-in-one-v300` (colour packs) |
+| `archive/phase2/` | Phase 2 RRO build/signing tree (`phase2_module/`, `phase2_rro/`, `sign_phase2_rro.sh`) | `modules/all-in-one-v300` (runtime fabricate overlays) |
+| `archive/termux/termux/` | Termux read-only inspection scripts and v3.0.0 device evidence | `tools/check_smoothrom.sh` |
 
 ## Rules
 

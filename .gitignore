@@ -30,8 +30,6 @@ out/
 *.sha256
 SHA256SUMS.txt
 
-# GitHub release-page notes
-RELEASE_NOTES_2.1.0.md
 
 # SmoothROM v2.4.x generated-asset cache and release binaries
 .gen/

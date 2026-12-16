@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # SmoothROM v3.1.0 on-device health check for LXX521 (KernelSU-Next)
-# Run in Termux:  ./check_smoothrom.sh
+# Run in Termux:  sh tools/check_smoothrom.sh
 # All privileged checks run via su -c (unrooted Android hides processes/overlay service).
 
 echo "=== 0. Android Version ==="

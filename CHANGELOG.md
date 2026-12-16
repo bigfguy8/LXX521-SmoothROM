@@ -8,8 +8,20 @@ release tags use the same form (e.g., `v3.0.0`).
 
 ## [Unreleased] — SmoothROM v3.1.0 development
 
-Development work only: there is no stable v3.1.0 release tag or GitHub
-release. The stable v3.0.1 release remains unchanged.
+Development snapshot published as a GitHub pre-release (tag `v3.1.0`);
+it is not a stable release. The stable v3.0.1 line remains unchanged.
+
+### Changed
+- Repository cleanup: historical reports, checksums, and metadata moved to
+  `docs/reports/`, per-version notes to `docs/release-notes/`, legacy
+  phase-2 trees to `archive/phase2/` and Termux tooling to
+  `archive/termux/`, and root helper scripts to `tools/`; README,
+  CONTRIBUTING, and CHANGELOG refreshed.
+- `EXPECTED_SHA256`, release notes, and README synced to the current
+  `main` deterministic artifact
+  (`8eb3b7edc8f0adc274e771dc3b377ac84e06937fd1f3b59bcf65a7b138f96406`,
+  2043158 bytes); the published `v3.1.0` pre-release asset remains
+  `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`.
 
 ### Added
 - KernelSU Next adapter (`ksu_adapter.sh`): verifies the `ksud` executable and

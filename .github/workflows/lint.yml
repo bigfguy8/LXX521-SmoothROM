@@ -15,6 +15,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Read version
+        id: version
+        run: echo "VERSION=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
@@ -41,9 +45,9 @@ jobs:
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: smoothrom-v3.0.0
+          name: smoothrom-v${{ steps.version.outputs.VERSION }}
           path: |
-            LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip
-            LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip.sha256
+            LXX521_SmoothROM_v${{ steps.version.outputs.VERSION }}_ALL_IN_ONE_KSU.zip
+            LXX521_SmoothROM_v${{ steps.version.outputs.VERSION }}_ALL_IN_ONE_KSU.zip.sha256
             SHA256SUMS.txt
           retention-days: 30

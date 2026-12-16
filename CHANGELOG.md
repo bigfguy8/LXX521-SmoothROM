@@ -6,22 +6,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 Versioning follows [SemVer](https://semver.org/) (`major.minor.patch`), and
 release tags use the same form (e.g., `v3.0.0`).
 
-## [Unreleased] — SmoothROM v3.1.0 development
+## [Unreleased] — SmoothROM v3.1.1 release candidate
 
-Development snapshot published as a GitHub pre-release (tag `v3.1.0`);
-it is not a stable release. The stable v3.0.1 line remains unchanged.
+Release candidate prepared on branch `release/v3.1.1-rc` from `main` at
+`a39880f`; no `v3.1.1` tag or GitHub release exists yet. The stable v3.0.1
+line remains unchanged, and the published `v3.1.0` pre-release is not
+modified.
 
 ### Changed
+- Version metadata bumped to `3.1.1` / `versionCode=3110` (`VERSION`,
+  `modules/all-in-one-v300/module.prop`, `tests/run.sh`, README, and
+  release notes).
+- `EXPECTED_SHA256`, release notes, and README synced to the v3.1.1
+  release-candidate deterministic artifact
+  (`7553c235ad7c8336db0bf6143e4e4a8782111174597243d13361fd74cd0fe4e8`,
+  2043158 bytes); the published `v3.1.0` pre-release asset remains
+  `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`.
+- Added a SystemUI restart crash guard in `lib/srom_lib.sh`: tracks restart
+  attempts in `sysui-restarts` and writes the module `disable` flag after 3
+  restarts within 10 minutes, preventing a boot loop from a bad overlay.
 - Repository cleanup: historical reports, checksums, and metadata moved to
   `docs/reports/`, per-version notes to `docs/release-notes/`, legacy
   phase-2 trees to `archive/phase2/` and Termux tooling to
   `archive/termux/`, and root helper scripts to `tools/`; README,
   CONTRIBUTING, and CHANGELOG refreshed.
-- `EXPECTED_SHA256`, release notes, and README synced to the current
-  `main` deterministic artifact
-  (`8eb3b7edc8f0adc274e771dc3b377ac84e06937fd1f3b59bcf65a7b138f96406`,
-  2043158 bytes); the published `v3.1.0` pre-release asset remains
-  `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`.
 - Linux CI now runs `tests/ksu_adapter.sh` and `tests/cross_manager.sh`
   through `make test-adapters` in both `lint.yml` and `build.yml`.
   Windows/MSYS remains limited because `[ -x ]` does not reliably report
@@ -40,9 +48,10 @@ it is not a stable release. The stable v3.0.1 line remains unchanged.
   KernelSU Next > KernelSU > Magisk > none (systemless fallback).
 
 ### Verification classification
-- Code-verified and simulated in Termux (`make lint/build/sums/check/
-  verify-release` and `tests/run.sh`, `simulate.sh`, `lifecycle.sh`,
-  `check_zips.sh`, `ksu_adapter.sh`, `magisk_adapter.sh`).
+- Code-verified and simulated on a clean Linux checkout (`make lint`,
+  `make build`, `make reproducibility-check`, `make test`,
+  `make test-adapters`, `make sums`, `make check`, `make verify-release`),
+  with earlier Termux checks for the same scripts.
 - **Not device-verified:** no KernelSU Next, KernelSU, or Magisk compatibility
   claim is made without physical LAVA LXX521 hardware testing.
 

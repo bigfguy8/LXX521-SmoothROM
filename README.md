@@ -8,21 +8,42 @@ tints. It does not add new SystemUI features, animations, or hardware effects,
 and it does not override dimension resources: this firmware's `cmd overlay
 fabricate` API rejects `TYPE_DIMENSION` (type IDs below 16).
 
+## Current status
+
+This README tracks the latest state of the default branch, `main`.
+
+| Item | Latest value |
+|---|---|
+| `VERSION` on `main` | `3.1.0` (development snapshot; `v3.1.0-1-gadb21f0`) |
+| Latest tag | `v3.1.0` (2026-12-09) |
+| Latest GitHub release (pre-release) | **SmoothROM v3.1.0 — Development Preview** — assets: `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip`, `.sha256`, `SHA256SUMS.txt` |
+| Stable line | v3.0.x — tag `v3.0.1` is the stable target; GitHub's "Latest" release marker currently points at **SmoothROM v3.0.0 — LXX521** (tag `v3.0.0`; `v3.0.1` has no GitHub release object) |
+| Archived tags | `v2.2.3-fix` (legacy v2 line) |
+
+`v3.1.0` is a **development preview**, not a stable release. The stable
+line remains v3.0.x (`v3.0.1` tag); use the v3.1.0 pre-release only if you
+want to test KernelSU Next / KernelSU / Magisk adapter selection.
+
+Check the live state any time:
+
+- Latest release: <https://github.com/bigfguy8/LXX521-SmoothROM/releases/latest>
+- All releases: <https://github.com/bigfguy8/LXX521-SmoothROM/releases>
+- Tags: <https://github.com/bigfguy8/LXX521-SmoothROM/tags>
+
 ## Requirements
 
 - LAVA LXX521 on stock **SW_V13** firmware
 - Android 15 (SDK 35); the installer rejects older SDKs
 - Android 16 is best-effort and untested
-- KernelSU-Next (the stable v3.0.1 release target; see the v3.1.0 development
-  platform note below)
+- KernelSU-Next for the stable v3.0.x line; v3.1.0 adds standard KernelSU
+  and Magisk adapters (see the platform note below)
 
 Other devices and firmware are unsupported. There is no OTA survival guarantee.
 
 ## Platform support (v3.1.0 development)
 
-v3.1.0 is a **development** snapshot, not a stable release: there is no
-v3.1.0 release tag and no GitHub release. The stable **v3.0.1** release
-above is the supported install.
+`v3.1.0` is a development snapshot published as a GitHub pre-release. The
+stable v3.0.x line (tag `v3.0.1`) remains the supported stable install.
 
 The v3.1.0 installer detects the root platform in this priority order and
 delegates only when the corresponding markers are present:
@@ -50,8 +71,13 @@ compatibility claim is made without physical LAVA LXX521 hardware testing.
 
 ## Install
 
-1. Download `LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip`, its `.sha256`
-   sidecar, and `SHA256SUMS.txt`.
+1. Pick a release from the [Releases page](https://github.com/bigfguy8/LXX521-SmoothROM/releases)
+   and download its ZIP, `.sha256` sidecar, and `SHA256SUMS.txt`.
+   - Stable v3.0.x: `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip` is the
+     current GitHub "Latest" release asset; tag `v3.0.1` is the stable
+     v3.0.x target and can be built with `make build` from that tag.
+   - Development preview: `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip`
+     from the `v3.1.0` pre-release.
 2. Verify the archive:
    ```sh
    sha256sum -c SHA256SUMS.txt
@@ -80,8 +106,8 @@ Nothing in `/system`, `/vendor`, or `/product` is written or remounted. The
 module uses runtime overlays plus backed-up Secure Settings changes for the
 dynamic-palette source and opt-in gestures.
 
-The visual packs are colour tints. “Dynamic Island”, “live activities”,
-“charging”, and “edge lighting” are labels for groups of existing UI resources,
+The visual packs are colour tints. "Dynamic Island", "live activities",
+"charging", and "edge lighting" are labels for groups of existing UI resources,
 not new features. The palette pack clears the wallpaper-derived color source for
 a deterministic static palette and restores it on uninstall; it does not add
 adaptive wallpaper colors.
@@ -89,10 +115,14 @@ adaptive wallpaper colors.
 ## Verify
 
 ```sh
-sha256sum -c LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip.sha256
+sha256sum -c LXX521_SmoothROM_v<version>_ALL_IN_ONE_KSU.zip.sha256
 # or, from the release directory:
 sha256sum -c SHA256SUMS.txt
 ```
+
+The `v3.1.0` development artifact is audited at SHA-256
+`70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`
+(recorded in `EXPECTED_SHA256` on `main`).
 
 ## Build and test
 
@@ -107,10 +137,10 @@ make reproducibility-check  # two clean builds must have the same SHA-256
 make release                # reproducible build + test + check + sums + hash gate
 ```
 
-Build output:
+Build output (name derives from `VERSION`, currently `3.1.0`):
 
-- `LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip`
-- `LXX521_SmoothROM_v3.0.1_ALL_IN_ONE_KSU.zip.sha256`
+- `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip`
+- `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip.sha256`
 - `SHA256SUMS.txt`
 
 `tools/build_zip.py` writes sorted entries with fixed timestamps, normalized
@@ -121,15 +151,16 @@ artifact checks, and `make verify-release` before publishing.
 
 ## Upgrade, rollback, and recovery
 
-- **Upgrade from v2.4.x through v2.9.x:** install v3.0.1 over the old module
-  and reboot. Superseded module IDs are scheduled for removal; their uninstall
-  hooks restore legacy theme and gesture backups before v3 applies its own.
-  Orphaned `srom240_theme.*`, `srom240_gestures.*`, `srom280_gestures.*`, and
-  `srom290_gestures.*` backups are adopted on the next boot only when the live
-  value still matches what the old module applied.
+- **Upgrade from v2.4.x through v2.9.x:** install the current release over the
+  old module and reboot. Superseded module IDs are scheduled for removal; their
+  uninstall hooks restore legacy theme and gesture backups before v3 applies its
+  own. Orphaned `srom240_theme.*`, `srom240_gestures.*`, `srom280_gestures.*`,
+  and `srom290_gestures.*` backups are adopted on the next boot only when the
+  live value still matches what the old module applied.
 - **Upgrade from v3.0.x:** reinstall the ZIP and reboot. Overlay application is
   idempotent.
-- **Rollback:** remove v3.0.1, reboot, install the previous ZIP, and reboot.
+- **Rollback:** remove the installed module, reboot, install the previous ZIP,
+  and reboot.
 - **Uninstall:** remove the module in KernelSU Manager and reboot. The uninstall
   hook disables the module's overlays, restores any settings it changed,
   re-enables the dynamic-palette overlays it disabled, and keeps your
@@ -142,7 +173,7 @@ artifact checks, and `make verify-release` before publishing.
   it only after disabling the offending overlay pack or removing the module.
   Removing the module directory is the fallback. Runtime overlays do not
   survive a reboot, but Secure Settings changes may need manual restoration
-  from `/data/adb/smoothrom/backup/`.
+  from `/data/adb/smoothrom/backup/`. See `docs/BOOTLOOP_RECOVERY.md`.
 
 ## Known limitations
 
@@ -174,14 +205,16 @@ artifact checks, and `make verify-release` before publishing.
 ```text
 lib/srom_lib.sh                 shared runtime library
 modules/all-in-one-v300/        KernelSU module (scripts, assets, media)
-archive/                        superseded legacy trees (never built)
+archive/                        superseded legacy trees (never built or packaged)
+recovery-patches/               FBE decryption / recovery patch helpers
+docs/                           recovery, validation, and analysis docs
 tools/build_zip.py              deterministic release ZIP builder
-tests/                          static, simulation, and lifecycle tests
+tests/                          static, simulation, lifecycle, adapter tests
 .github/workflows/lint.yml      lint + reproducible build + test + artifact checks
 .github/workflows/build.yml     tag/manual release build + hash gate
 Makefile                        single source of truth for builds
 EXPECTED_SHA256                 audited release artifact hash
-VERSION                         release version (3.0.1)
+VERSION                         release version (3.1.0)
 ```
 
 ## Disclaimer

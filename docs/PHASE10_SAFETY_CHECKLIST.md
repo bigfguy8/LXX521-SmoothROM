@@ -21,13 +21,27 @@ blockers if unchecked.
 | # | Check | Status |
 |---|---|---|
 | B1 | Working tree clean | ✓ Clean |
-| B2 | HEAD synced with origin/main | ✓ `9ca9cdc` == `9ca9cdc` |
+| B2 | HEAD synced with origin/main | ✓ `9ca9cdc` == `9ca9cdc` — audit-time baseline (historical); current `main` is `c5c6a4d` at `VERSION=3.1.1` |
 | B3 | No force-push / no history rewrite | ✓ Not performed |
 | B4 | No v3.1.0 release tag created | ✓ Absent |
-| B5 | Existing tags untouched | ✓ `l3.0.1`, `v3.0.0`, `v3.0.1` |
-| B6 | v3.0.1 artifacts preserved | ✓ ZIP hash unchanged `ff265d7d…` |
+| B5 | Existing tags untouched | ✓ `v3.0.1`, `v3.0.0`, `v3.1.0` |
+| B6 | v3.0.1 artifacts preserved | ✓ Tag `v3.0.1` rebuild hash `931636171ed15c8353fba169cce413daf394b57223191fb8099ac263c718a6b6` (`2020927` bytes) matches tag `EXPECTED_SHA256` and tag release notes |
 | B7 | `git diff --check` clean | ✓ Clean |
 | B8 | Phase 8 evidence retained | ✓ `docs/PHASE8_DEVICE_VALIDATION.md` intact |
+
+Section B records the audit-time repository baseline. The `9ca9cdc` HEAD and
+`VERSION=3.1.0` values are historical; current `main` is `c5c6a4d` at
+`VERSION=3.1.1`.
+
+Correction note (documentation-only): B6 previously listed a stale
+`ff265d7d…` hash. That value was introduced in commit `98cafd4`, had no build
+provenance, and appeared only in the two Phase 10 docs. The tag `v3.0.1`
+rebuild produces `931636171ed15c8353fba169cce413daf394b57223191fb8099ac263c718a6b6`
+(`2020927` bytes, `32` entries), matching tag `EXPECTED_SHA256` and both tag
+release-note copies. No GitHub release object or asset exists for `v3.0.1`;
+tag CI run `47991049097` built reproducibly, then failed `make test` on two
+checks (stale module name `SmoothROM v3.0.0 ALL-IN-ONE (Liquid Glass Pro)` and
+Android 16 release-note qualification) before upload/publish steps.
 
 ## C. Test automation (run, no modifications to assertions)
 

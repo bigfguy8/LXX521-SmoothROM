@@ -5,7 +5,8 @@ in this phase. Execution is strictly limited to repository inspection and
 unprivileged tests against isolated `mktemp` fixtures.
 
 Prepared: Wed Dec 09 2026 · Repository: LXX521-SmoothROM · Branch: main ·
-HEAD: `9ca9cdc` (synced with origin/main)
+HEAD: `9ca9cdc` (synced with origin/main at audit time). Historical baseline:
+current `main` is `c5c6a4d` at `VERSION=3.1.1`.
 
 ## 0. Ground rules (safety rules are requirements, not guidelines)
 
@@ -24,15 +25,17 @@ HEAD: `9ca9cdc` (synced with origin/main)
 
 | Item | Value |
 |---|---|
-| Branch | `main` (clean, up-to-date with origin/main) |
-| HEAD | `9ca9cdc629352d9ad04e189d3512bce10d58fb7a` |
-| Remote HEAD | `9ca9cdc629352d9ad04e189d3512bce10d58fb7a` (identical) |
+| Branch | `main` (clean, up-to-date with origin/main at audit time) |
+| HEAD (audit-time) | `9ca9cdc629352d9ad04e189d3512bce10d58fb7a` — historical |
+| Remote HEAD (audit-time) | `9ca9cdc629352d9ad04e189d3512bce10d58fb7a` (identical) — historical |
+| HEAD (current) | `c5c6a4d3cfa2b16b181ed7a4c902484bf43210bc` |
 | Working tree | Clean |
-| Tags | `l3.0.1`, `v3.0.0`, `v3.0.1` — untouched |
-| v3.1.0 release tag | None — deliberately absent |
-| ZIP SHA-256 | `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131` (matches `EXPECTED_SHA256`) |
-| v3.0.1 ZIP SHA-256 | `ff265d7d5745d51318c292b47259c9b3e9a308729e8ca84d5f47946bb17927d6` (unchanged) |
-| VERSION | `3.1.0` (development artifact, no stable release) |
+| Tags | `v3.0.0`, `v3.0.1`, `v3.1.0` — untouched |
+| v3.1.1 release tag | None — deliberately absent |
+| ZIP SHA-256 (`v3.1.0` artifact) | `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131` (matches published `v3.1.0` pre-release asset) |
+| v3.0.1 ZIP SHA-256 | `931636171ed15c8353fba169cce413daf394b57223191fb8099ac263c718a6b6` (rebuilt from tag `v3.0.1`; see Section 5) |
+| VERSION (audit-time) | `3.1.0` (development artifact at audit time) — historical |
+| VERSION (current) | `3.1.1` |
 
 Test results at baseline:
 - `make lint`: pass · `make build`: pass · `make sums`: pass
@@ -208,3 +211,51 @@ Test results at baseline:
 - `docs/PHASE8_DEVICE_VALIDATION.md` — KernelSU Next physical evidence (retained)
 - `docs/PHASE9_CROSS_MANAGER_VALIDATION.md` — Standard KernelSU/Magisk offline report
 - `tests/cross_manager.sh` — fixture-based detection/adapter/upgrade tests (23 ok)
+
+## 5. v3.0.1 hash evidence addendum (documentation-only)
+
+The v3.0.1 ZIP hash in Section 1 was corrected from the stale
+`ff265d7d5745d51318c292b47259c9b3e9a308729e8ca84d5f47946bb17927d6` to the
+tag-rebuild hash below. The stale value was introduced in commit `98cafd4`
+and existed only in `docs/PHASE10_SAFETY_CHECKLIST.md` and
+`docs/PHASE10_VALIDATION_PLAN.md`; it has no build provenance.
+
+Tag `v3.0.1` metadata:
+
+- Annotated tag object:
+  `9849e8fc7db0dd3d7f337272c08fdc6581997b8f`
+- Tag target commit:
+  `45f6403e15078b5ce08c3ae4f24681985218fa5e`
+- `VERSION` at tag: `3.0.1`
+- `EXPECTED_SHA256` at tag:
+  `931636171ed15c8353fba169cce413daf394b57223191fb8099ac263c718a6b6`
+- Both `release_notes_v3.0.1.md` and
+  `docs/release-notes/release_notes_v3.0.1.md` record the same SHA-256 and
+  `2020927` byte size.
+
+Clean rebuild evidence (prior tag-rebuild run in WSL2 `srom-verify`; not a
+fresh device check and not performed in this phase — the WSL2 environment is
+separate from the read-only rules above):
+
+- `make build VERSION=3.0.1` produced a `2020927`-byte ZIP with `32` entries.
+- `make reproducibility-check VERSION=3.0.1` passed (two clean builds
+  identical).
+- `make verify-release VERSION=3.0.1` passed against the tag hash above.
+
+This tag rebuild is authoritative for the `v3.0.1` rollback hash precisely
+because no GitHub release object or asset exists for that tag. Do not
+republish, retag, or reconstruct a release from it.
+
+GitHub evidence:
+
+- `gh release list` shows only `v3.1.0` (Pre-release) and `v3.0.0` (Latest).
+- `gh release view v3.0.1` returns `release not found`; no `v3.0.1` release
+  object or asset exists.
+- Tag CI run `47991049097` built reproducibly, then failed `make test` with
+  two checks: stale module name
+  `'SmoothROM v3.0.0 ALL-IN-ONE (Liquid Glass Pro)'` and Android 16
+  release-note qualification. Upload and publish steps were skipped, matching
+  the absent release asset.
+
+No device contact, install, reboot, flash, commit, push, tag, or publication
+was performed for this addendum.

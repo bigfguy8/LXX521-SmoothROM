@@ -35,6 +35,12 @@ if grep -q 'detected KernelSU Next platform' "$MODULE_DIR/customize.sh"; then
 else
     fail "Phase 8 detection log string missing from customize.sh"
 fi
+if grep -Fq -- '-d "/sbin/.magisk"' "$MODULE_DIR/customize.sh" \
+        && grep -Fq -- '-d "/sbin/.magisk"' "$MODULE_DIR/magisk_adapter.sh"; then
+    pass "/sbin/.magisk directory probes present in detection and adapter"
+else
+    fail "/sbin/.magisk is still probed as a file only"
+fi
 
 # --------------------------------------------------------------------------
 section "Detection matrix (fixtures only)"
@@ -220,7 +226,8 @@ section "Shared upgrade logic round-trip (all platform labels)"
 UP="$TMP/up"
 mkdir -p "$UP/state" "$UP/mod/overlay" "$UP/sd"
 touch "$UP/mod/overlay/srom300_a" "$UP/mod/overlay/srom300_b"
-printf 'navigation_mode=2\ntheme_customization_overlay_packages=com.example.theme\n' > "$UP/state/settings"
+THEME_VALUE="com.example.theme=color_source=fixture"
+printf 'navigation_mode=2\ntheme_customization_overlay_packages=%s\n' "$THEME_VALUE" > "$UP/state/settings"
 
 upgrade_roundtrip() {
     _platform="$1"
@@ -237,13 +244,15 @@ upgrade_roundtrip() {
         . "$MODULE_DIR/srom_upgrade.sh"
         srom_upgrade_save_state || exit 10
         grep -q '^NAV_BEFORE=2$' "$UP/state/upgrade_navigation.bak" || exit 11
-        grep -q '^THEME_BEFORE=com.example.theme$' "$UP/state/upgrade_theme.bak" || exit 12
+        grep -q "^THEME_BEFORE=$THEME_VALUE\$" "$UP/state/upgrade_theme.bak" || exit 12
         grep -q '^DYN_BEFORE=2$' "$UP/state/upgrade_palette.bak" || exit 13
         printf 'navigation_mode=9\ntheme_customization_overlay_packages=\n' > "$UP/state/settings"
         srom_upgrade_restore_state || exit 14
         grep -q 'setting navigation_mode=2' "$UP/calls.log" || exit 15
-        grep -q 'setting theme_customization_overlay_packages=com.example.theme' "$UP/calls.log" || exit 16
+        grep -q "^setting theme_customization_overlay_packages=$THEME_VALUE\$" "$UP/calls.log" || exit 16
         [ ! -f "$UP/state/upgrade_navigation.bak" ] || exit 17
+        [ ! -f "$UP/state/upgrade_theme.bak" ] || exit 20
+        [ ! -f "$UP/state/upgrade_palette.bak" ] || exit 21
         # Platform check: match passes, mismatch fails.
         srom_upgrade_platform_check "$_platform" || exit 18
         if srom_upgrade_platform_check "other-platform" 2>/dev/null; then
@@ -254,13 +263,117 @@ upgrade_roundtrip() {
 }
 for _pfx in kernelsu_next kernelsu magisk none; do
     : > "$UP/calls.log"
-    printf 'navigation_mode=2\ntheme_customization_overlay_packages=com.example.theme\n' > "$UP/state/settings"
+    printf 'navigation_mode=2\ntheme_customization_overlay_packages=%s\n' "$THEME_VALUE" > "$UP/state/settings"
     if upgrade_roundtrip "$_pfx"; then
         pass "srom_upgrade save/restore round-trip preserves settings [$_pfx]"
     else
         fail "srom_upgrade round-trip failed for platform $_pfx (see $UP/upgrade.log)"
     fi
 done
+
+# Media preservation is additive and idempotent, preserving user files.
+PM="$TMP/preserve"
+mkdir -p "$PM/mod/system/media/wallpapers" \
+         "$PM/mod/assets/sounds/ringtones" \
+         "$PM/mod/assets/sounds/notifications" \
+         "$PM/mod/assets/sounds/alarms" \
+         "$PM/sd/Pictures/SmoothROM/Wallpapers" \
+         "$PM/sd/Ringtones" "$PM/sd/Notifications" "$PM/sd/Alarms"
+printf 'wall-a' > "$PM/mod/system/media/wallpapers/a.jpg"
+printf 'wall-b' > "$PM/mod/system/media/wallpapers/b.jpg"
+printf 'ring-a' > "$PM/mod/assets/sounds/ringtones/ring_a.ogg"
+printf 'note-a' > "$PM/mod/assets/sounds/notifications/note_a.ogg"
+printf 'alarm-a' > "$PM/mod/assets/sounds/alarms/alarm_a.ogg"
+printf 'user-wall' > "$PM/sd/Pictures/SmoothROM/Wallpapers/a.jpg"
+if (
+    MODDIR="$PM/mod"; SROM_SDCARD="$PM/sd"; SROM_LOG_FILE="$PM/media.log"
+    export MODDIR SROM_SDCARD SROM_LOG_FILE
+    srom_log() { printf '%s\n' "$1" >> "$SROM_LOG_FILE"; }
+    . "$MODULE_DIR/srom_upgrade.sh"
+    srom_upgrade_preserve_media || exit 1
+    srom_upgrade_preserve_media || exit 2
+); then
+    if [ "$(cat "$PM/sd/Pictures/SmoothROM/Wallpapers/a.jpg")" = "user-wall" ] \
+            && [ "$(cat "$PM/sd/Pictures/SmoothROM/Wallpapers/b.jpg")" = "wall-b" ] \
+            && [ -f "$PM/sd/Ringtones/ring_a.ogg" ] \
+            && [ -f "$PM/sd/Notifications/note_a.ogg" ] \
+            && [ -f "$PM/sd/Alarms/alarm_a.ogg" ]; then
+        pass "srom_upgrade_preserve_media copies additively without overwriting user media"
+    else
+        fail "srom_upgrade_preserve_media missing or overwrote shared media"
+    fi
+else
+    fail "srom_upgrade_preserve_media returned non-zero"
+fi
+
+# Atomic snapshot and recovery round-trip.
+AR="$TMP/atomic"
+mkdir -p "$AR/mod/overlay" "$AR/state/backup" "$AR/sd/Pictures/SmoothROM/Wallpapers"
+printf 'overlay-a' > "$AR/mod/overlay/srom300_a"
+printf 'navigation_mode=2\ntheme_customization_overlay_packages={}\n' > "$AR/state/settings"
+printf 'backup-original' > "$AR/state/backup/srom300_theme.theme_customization_overlay_packages"
+printf 'wallpaper-original' > "$AR/sd/Pictures/SmoothROM/Wallpapers/one.jpg"
+if (
+    MODPATH="$AR/mod"; STATE_DIR="$AR/state"; SROM_SDCARD="$AR/sd"
+    SROM_LOG_FILE="$AR/recover.log"
+    export MODPATH STATE_DIR SROM_SDCARD SROM_LOG_FILE
+    srom_log() { printf '%s\n' "$1" >> "$SROM_LOG_FILE"; }
+    srom_disable_prefix() { :; }
+    . "$MODULE_DIR/srom_upgrade.sh"
+    _snap=$(srom_upgrade_atomic) || exit 1
+    [ -d "$_snap" ] || exit 2
+    [ -f "$_snap/overlay/srom300_a" ] || exit 3
+    [ -f "$_snap/settings" ] || exit 4
+    [ -f "$_snap/backup/srom300_theme.theme_customization_overlay_packages" ] || exit 5
+    [ -f "$_snap/Wallpapers/one.jpg" ] || exit 6
+    rm -f "$AR/mod/overlay/srom300_a"
+    printf 'overlay-new' > "$AR/mod/overlay/srom300_new"
+    printf 'mutated\n' > "$AR/state/settings"
+    rm -rf "$AR/state/backup"
+    mkdir -p "$AR/state/backup"
+    printf 'backup-mutated' > "$AR/state/backup/mutated"
+    rm -f "$AR/sd/Pictures/SmoothROM/Wallpapers/one.jpg"
+    srom_upgrade_recover "$_snap" || exit 7
+    [ ! -d "$_snap" ] || exit 8
+    [ -f "$AR/mod/overlay/srom300_a" ] || exit 9
+    [ ! -f "$AR/mod/overlay/srom300_new" ] || exit 10
+    grep -q '^navigation_mode=2$' "$AR/state/settings" || exit 11
+    [ -f "$AR/state/backup/srom300_theme.theme_customization_overlay_packages" ] || exit 12
+    [ ! -f "$AR/state/backup/mutated" ] || exit 13
+    [ -f "$AR/sd/Pictures/SmoothROM/Wallpapers/one.jpg" ] || exit 14
+); then
+    pass "srom_upgrade_atomic/recover round-trip restores overlays, settings, backups, wallpapers"
+else
+    fail "srom_upgrade atomic/recover round-trip failed (rc=$?)"
+fi
+
+# Settings verification flags corrupt legacy settings.
+VS="$TMP/verify"
+mkdir -p "$VS/state"
+printf 'navigation_mode=9\ntheme_customization_overlay_packages=\n' > "$VS/state/settings"
+if (
+    STATE_DIR="$VS/state"; MODPATH="$VS/mod"; SROM_LOG_FILE="$VS/verify.log"
+    export STATE_DIR MODPATH SROM_LOG_FILE
+    srom_log() { :; }
+    . "$MODULE_DIR/srom_upgrade.sh"
+    srom_upgrade_verify_settings
+); then
+    fail "srom_upgrade_verify_settings accepted invalid settings"
+else
+    pass "srom_upgrade_verify_settings rejects invalid navigation/theme state"
+fi
+printf 'navigation_mode=2\ntheme_customization_overlay_packages={}\n' > "$VS/state/settings"
+if (
+    STATE_DIR="$VS/state"; MODPATH="$VS/mod"; SROM_LOG_FILE="$VS/verify.log"
+    export STATE_DIR MODPATH SROM_LOG_FILE
+    srom_log() { :; }
+    . "$MODULE_DIR/srom_upgrade.sh"
+    srom_upgrade_verify_settings
+); then
+    pass "srom_upgrade_verify_settings accepts valid settings"
+else
+    fail "srom_upgrade_verify_settings rejected valid settings"
+fi
 
 # --------------------------------------------------------------------------
 section "Summary"

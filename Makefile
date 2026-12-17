@@ -1,18 +1,17 @@
 # SmoothROM LXX521 Makefile
-# v3.0.0 "Fresh Start"
 #
 # Usage:
-#   make build                 build v3.0.0 ALL_IN_ONE KernelSU ZIP + checksum
+#   make build                 build ALL_IN_ONE KernelSU ZIP + checksum
 #   make test                  static validation of modules, scripts and overlay packs
-#   make test-adapters         Linux adapter suites (KernelSU + cross-manager)
+#   make test-adapters         Linux adapter suites (KernelSU + Magisk + cross-manager)
 #   make check                 verify built ZIP (integrity, layout, versions)
 #   make sums                  write SHA256SUMS.txt for release artifact
 #   make verify-release        require the ZIP to match EXPECTED_SHA256
 #   make reproducibility-check build twice and compare SHA-256
 #   make release               reproducible build + tests + sums + checks
-#   make clean                 remove v3.0.0 build output only
+#   make clean                 remove build output for the current VERSION
 #
-# Single artifact: LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip
+# Single artifact: LXX521_SmoothROM_v$(VERSION)_ALL_IN_ONE_KSU.zip
 
 SHELL := $(shell command -v bash 2>/dev/null || echo /bin/sh)
 ROOT_DIR := $(CURDIR)
@@ -103,6 +102,7 @@ test:
 test-adapters:
 	@rc=0; \
 	sh tests/ksu_adapter.sh || rc=1; \
+	sh tests/magisk_adapter.sh || rc=1; \
 	sh tests/cross_manager.sh || rc=1; \
 	exit $$rc
 
@@ -178,15 +178,15 @@ clean:
 	@echo "Cleaned v$(VERSION) build output."
 
 help:
-	@echo "SmoothROM LXX521 Makefile - v3.0.0 Fresh Start"
+	@echo "SmoothROM LXX521 Makefile - v$(VERSION)"
 	@echo ""
-	@echo "  make build    Build v3.0.0 ALL_IN_ONE KernelSU ZIP"
+	@echo "  make build    Build v$(VERSION) ALL_IN_ONE KernelSU ZIP"
 	@echo "  make test     Static validation (syntax, module.prop, packs, safety)"
-	@echo "  make test-adapters  Linux-only KernelSU and cross-manager adapter tests"
+	@echo "  make test-adapters  Linux-only KernelSU, Magisk and cross-manager adapter tests"
 	@echo "  make check    Verify built ZIP integrity and layout"
 	@echo "  make sums     Generate SHA256SUMS.txt"
 	@echo "  make verify-release  Require the ZIP to match EXPECTED_SHA256"
 	@echo "  make reproducibility-check  Build twice and compare SHA-256"
 	@echo "  make release  Reproducible build + test + check + sums + hash gate"
-	@echo "  make clean    Remove v3.0.0 build output"
+	@echo "  make clean    Remove v$(VERSION) build output"
 	@echo "  make version  Show version"

@@ -35,7 +35,7 @@ Arguments:
   SHA256SUMS_FILE Path to checksum file (default: SHA256SUMS.txt in repo root)
 
 Examples:
-  $0 LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip
+  $0 LXX521_SmoothROM_v<version>_ALL_IN_ONE_KSU.zip
   $0 /path/to/module.zip SHA256SUMS.txt
   $0  # Interactive mode
 

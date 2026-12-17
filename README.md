@@ -10,8 +10,8 @@ fabricate` API rejects `TYPE_DIMENSION` (type IDs below 16).
 
 ## Current status
 
-This README describes the v3.1.1 release-candidate tree on branch
-`release/v3.1.1-rc`.
+This README describes the v3.1.1 release-candidate tree on `main`
+(merged from `release/v3.1.1-rc`).
 
 | Item | Value |
 |---|---|
@@ -45,9 +45,10 @@ Other devices and firmware are unsupported. There is no OTA survival guarantee.
 
 ## Platform support (v3.1.1 release candidate)
 
-`v3.1.1` is a release candidate on branch `release/v3.1.1-rc`; it has no tag
-or GitHub release yet. The published `v3.1.0` pre-release is unchanged, and
-the stable v3.0.x line (tag `v3.0.1`) remains the supported stable install.
+`v3.1.1` is a release candidate on `main` (merged from
+`release/v3.1.1-rc`); it has no tag or GitHub release yet. The published
+`v3.1.0` pre-release is unchanged, and the stable v3.0.x line (tag `v3.0.1`)
+remains the supported stable install.
 
 The v3.1.x installer detects the root platform in this priority order and
 delegates only when the corresponding markers are present:
@@ -56,14 +57,15 @@ delegates only when the corresponding markers are present:
    handled by `modules/all-in-one-v300/ksu_adapter.sh`.
 2. **KernelSU** — standard KernelSU executable; handled by the shared
    `srom_lib.sh` systemless path.
-3. **Magisk** — `/magisk` or `/sbin/.magisk`; handled by
-   `modules/all-in-one-v300/magisk_adapter.sh`.
+3. **Magisk** — `/magisk` or `/sbin/.magisk` (directory or legacy file);
+   handled by `modules/all-in-one-v300/magisk_adapter.sh`.
 4. **None** — no root-manager markers; the default systemless path applies.
 
-Shared upgrade/persistence behaviour (settings save/restore, additive media
-copy, rollback snapshot/recovery) lives in `srom_upgrade.sh` and is common
-to all four cases. Every adapter falls back gracefully (warning, install
-continues) when its platform components are missing.
+Shared upgrade/persistence helpers (settings save/restore, additive media
+copy used by `service.sh` on every boot, rollback snapshot/recovery, and
+post-upgrade verification) live in `srom_upgrade.sh` and are common to all
+four cases. Every adapter falls back gracefully (warning, install continues)
+when its platform components are missing.
 
 **Verification status:** the adapter selection, fallback behaviour,
 reproducibility, and ZIP integrity are **code-verified and simulated** on a
@@ -71,9 +73,8 @@ clean Linux checkout and in earlier Termux/Linux CI runs: `make lint`,
 `make build`, `make reproducibility-check`, `make sums`, `make check`,
 `make verify-release`, `make test` (`tests/run.sh`, `tests/simulate.sh`,
 `tests/lifecycle.sh`), and `make test-adapters` (`tests/ksu_adapter.sh`,
-`tests/cross_manager.sh`). `tests/check_zips.sh` runs via `make check`;
-`tests/magisk_adapter.sh` remains available for manual Magisk-adapter
-verification. They are **not device-verified**: no KernelSU Next,
+`tests/magisk_adapter.sh`, `tests/cross_manager.sh`). `tests/check_zips.sh`
+runs via `make check`. They are **not device-verified**: no KernelSU Next,
 KernelSU, or Magisk compatibility claim is made without physical LAVA
 LXX521 hardware testing.
 
@@ -86,7 +87,7 @@ LXX521 hardware testing.
      v3.0.x target and can be built with `make build` from that tag.
    - Published development preview: `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip`
      from the `v3.1.0` pre-release.
-   - v3.1.1 release candidate: not published; build from this branch and
+   - v3.1.1 release candidate: not published; build from this tree and
      await approval before creating a tag or release.
 2. Verify the archive:
    ```sh
@@ -130,9 +131,9 @@ sha256sum -c LXX521_SmoothROM_v<version>_ALL_IN_ONE_KSU.zip.sha256
 sha256sum -c SHA256SUMS.txt
 ```
 
-The `v3.1.1` release-candidate artifact built from this branch is audited at
+The `v3.1.1` release-candidate artifact built from this tree is audited at
 SHA-256
-`7553c235ad7c8336db0bf6143e4e4a8782111174597243d13361fd74cd0fe4e8`
+`efac361d97c7a85a212d9b1e529873160fafc6678463c68e9faf2213a6ab5612`
 (recorded in `EXPECTED_SHA256`). The published `v3.1.0` pre-release asset is
 unchanged and corresponds to tag `v3.1.0` (SHA-256
 `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`).
@@ -143,7 +144,7 @@ unchanged and corresponds to tag `v3.1.0` (SHA-256
 make lint                   # shellcheck + syntax + Python build-script compile
 make build                  # deterministic single ALL-IN-ONE ZIP + sidecar
 make test                   # static, palette, overlay, simulation, lifecycle
-make test-adapters          # Linux: KernelSU + cross-manager adapter suites
+make test-adapters          # Linux: KernelSU + Magisk + cross-manager adapter suites
 make sums                   # SHA256SUMS.txt
 make check                  # ZIP layout, metadata, permissions, assets, secrets
 make verify-release         # require the ZIP to match EXPECTED_SHA256
@@ -151,11 +152,11 @@ make reproducibility-check  # two clean builds must have the same SHA-256
 make release                # reproducible build + test + check + sums + hash gate
 ```
 
-`make test-adapters` runs `tests/ksu_adapter.sh` and
-`tests/cross_manager.sh`; both Linux CI workflows (`lint.yml` and
+`make test-adapters` runs `tests/ksu_adapter.sh`, `tests/magisk_adapter.sh`,
+and `tests/cross_manager.sh`; both Linux CI workflows (`lint.yml` and
 `build.yml`) invoke it on `ubuntu-latest`. On Windows Git Bash/MSYS,
 `chmod +x` fixture files are not reliably reported by `[ -x ]`, so those
-two suites fail locally. Use `make test` on Windows/MSYS and run
+suites fail locally. Use `make test` on Windows/MSYS and run
 `make test-adapters` on Linux, Termux, or Linux CI.
 
 Build output (name derives from `VERSION`, currently `3.1.1`):

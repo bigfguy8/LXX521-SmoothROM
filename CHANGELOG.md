@@ -8,10 +8,10 @@ release tags use the same form (e.g., `v3.0.0`).
 
 ## [Unreleased] — SmoothROM v3.1.1 release candidate
 
-Release candidate prepared on branch `release/v3.1.1-rc` from `main` at
-`a39880f`; no `v3.1.1` tag or GitHub release exists yet. The stable v3.0.1
-line remains unchanged, and the published `v3.1.0` pre-release is not
-modified.
+Release candidate prepared on `release/v3.1.1-rc` from `main` at `a39880f`
+and merged into `main`; no `v3.1.1` tag or GitHub release exists yet. The
+stable v3.0.1 line remains unchanged, and the published `v3.1.0` pre-release
+is not modified.
 
 ### Changed
 - Version metadata bumped to `3.1.1` / `versionCode=3110` (`VERSION`,
@@ -19,8 +19,8 @@ modified.
   release notes).
 - `EXPECTED_SHA256`, release notes, and README synced to the v3.1.1
   release-candidate deterministic artifact
-  (`7553c235ad7c8336db0bf6143e4e4a8782111174597243d13361fd74cd0fe4e8`,
-  2043158 bytes); the published `v3.1.0` pre-release asset remains
+  (`efac361d97c7a85a212d9b1e529873160fafc6678463c68e9faf2213a6ab5612`,
+  2046822 bytes); the published `v3.1.0` pre-release asset remains
   `70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`.
 - Added a SystemUI restart crash guard in `lib/srom_lib.sh`: tracks restart
   attempts in `sysui-restarts` and writes the module `disable` flag after 3
@@ -30,10 +30,15 @@ modified.
   phase-2 trees to `archive/phase2/` and Termux tooling to
   `archive/termux/`, and root helper scripts to `tools/`; README,
   CONTRIBUTING, and CHANGELOG refreshed.
-- Linux CI now runs `tests/ksu_adapter.sh` and `tests/cross_manager.sh`
-  through `make test-adapters` in both `lint.yml` and `build.yml`.
+- Linux CI now runs `tests/ksu_adapter.sh`, `tests/magisk_adapter.sh`, and
+  `tests/cross_manager.sh` through `make test-adapters` in both `lint.yml`
+  and `build.yml`; the adapter suites now import the real detection function
+  from `customize.sh` instead of mirroring it.
   Windows/MSYS remains limited because `[ -x ]` does not reliably report
   `chmod +x` fixture files; README and CONTRIBUTING document this split.
+- Repository polish: Makefile help/headers and module banners no longer
+  hard-code v3.0.0, README wording matches the merged `main` tree, and
+  documentation/count typos were corrected.
 
 ### Added
 - KernelSU Next adapter (`ksu_adapter.sh`): verifies the `ksud` executable and
@@ -43,9 +48,23 @@ modified.
   (`/magisk` or `/sbin/.magisk`) and falls back gracefully when absent.
 - Shared upgrade/persistence logic (`srom_upgrade.sh`): state save/restore,
   additive media preservation, atomic rollback snapshot and recovery, and
-  post-upgrade settings verification for all root platforms.
+  post-upgrade settings verification for all root platforms. The additive
+  media helper is now loaded and used by `service.sh` on every boot.
 - Root-platform detection in `customize.sh` with priority
   KernelSU Next > KernelSU > Magisk > none (systemless fallback).
+
+### Fixed
+- Magisk detection and adapter now recognize `/sbin/.magisk` directories as
+  well as legacy files; adapters no longer claim "interface verification
+  complete" when falling back because the platform marker is absent.
+- `srom_upgrade.sh` now preserves `=` characters in theme source values,
+  talks to `settings` when the shared helper is not loaded, snapshots
+  overlays/settings/backups/wallpapers correctly, restores backup directories
+  and wallpapers to the right paths, and verifies live or legacy settings.
+- SystemUI crash guard reads `SROM_SYSUI_*` override names with fallback to
+  the earlier `SROM_SYSIUI_*` spelling; crash-guard behavior is tested.
+- Adapter tests expanded for real detection, fallback messaging, state-dir
+  isolation, and start/restore/recovery round-trips.
 
 ### Verification classification
 - Code-verified and simulated on a clean Linux checkout (`make lint`,

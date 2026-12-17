@@ -147,7 +147,7 @@ Test results at baseline:
 ### 2.3 Magisk
 
 **Detection expectations**
-- Markers: `/magisk` directory or `/sbin/.magisk` file (legacy)
+- Markers: `/magisk` directory or `/sbin/.magisk` path (directory or legacy file)
 - Modern: `/data/adb/magisk/magisk` binary, installer `$MAGISKTMP`
   env variable
 - Magisk probes run *after* KernelSU family checks so stale Magisk

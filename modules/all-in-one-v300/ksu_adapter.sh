@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# KernelSU Next adapter for SmoothROM v3.0.0 ALL-IN-ONE
+# KernelSU Next adapter for SmoothROM ALL-IN-ONE
 # Verifies KernelSU Next module interface and ensures required directories exist.
 # This adapter is sourced from customize.sh after root platform detection.
 # It uses ui_print (defined in customize.sh) and does NOT duplicate
@@ -32,6 +32,7 @@ else
     else
         ui_print "! KernelSU Next: uninstall.sh missing"
     fi
+    ui_print "- KernelSU Next adapter: interface verification complete"
 fi
 
 # KSNext-specific: ensure lock directory exists (defaults mirror
@@ -39,4 +40,3 @@ fi
 mkdir -p "${SROM_LOCK_DIR:-/data/local/tmp}" 2>/dev/null || true
 # KSNext-specific: ensure resource cache directory exists
 mkdir -p "${SROM_RESOURCE_CACHE:-/data/resource-cache}" 2>/dev/null || true
-ui_print "- KernelSU Next adapter: interface verification complete"

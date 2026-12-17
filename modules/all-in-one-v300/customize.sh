@@ -1,10 +1,12 @@
 #!/system/bin/sh
-# KernelSU installer hook for SmoothROM v3.0.0 — ALL-IN-ONE
+# KernelSU/Magisk installer hook for SmoothROM — ALL-IN-ONE
 # Automatic root-platform detection and adapter selection.
 ui_print() { printf '%s\n' "$1"; }
 srom_log() { ui_print "[srom] $1"; }
 [ -n "${MODPATH:-}" ] || { echo "MODPATH is not set - run from KernelSU"; exit 1; }
 MODULES_DIR=${SMOOTHROM_MODULES_DIR:-/data/adb/modules}
+MODULE_VERSION=$(sed -n 's/^version=//p' "$MODPATH/module.prop" 2>/dev/null | head -n 1 | tr -d '\r')
+[ -n "$MODULE_VERSION" ] || MODULE_VERSION="v3.x"
 
 # ── Root-platform detection ───────────────────────────────────────────
 # Detect the active root manager and set SROM_ROOT_PLATFORM.
@@ -47,11 +49,11 @@ srom_detect_root_platform() {
         return 0
     fi
 
-    # Magisk: /magisk mount or /sbin/.magisk marker, the installer's
-    # $MAGISKTMP environment, or the magisk binary under <adb>/magisk/.
-    # Checked after the KernelSU family so stale Magisk files left by a
-    # previous install cannot misclassify a KernelSU device.
-    if [ -d "/magisk" ] 2>/dev/null || [ -f "/sbin/.magisk" ] 2>/dev/null || [ -n "${MAGISKTMP:-}" ] || [ -x "$adb_dir/magisk/magisk" ] 2>/dev/null; then
+    # Magisk: /magisk mount or /sbin/.magisk marker (directory or file),
+    # the installer's $MAGISKTMP environment, or the magisk binary under
+    # <adb>/magisk/. Checked after the KernelSU family so stale Magisk files
+    # left by a previous install cannot misclassify a KernelSU device.
+    if [ -d "/magisk" ] 2>/dev/null || [ -d "/sbin/.magisk" ] 2>/dev/null || [ -f "/sbin/.magisk" ] 2>/dev/null || [ -n "${MAGISKTMP:-}" ] || [ -x "$adb_dir/magisk/magisk" ] 2>/dev/null; then
         SROM_ROOT_PLATFORM="magisk"
         srom_log "detected Magisk platform"
         return 0
@@ -74,7 +76,7 @@ if [ "$API" -lt 35 ]; then
   exit 1
 fi
 [ "$API" -ge 36 ] && ui_print "! SDK $API is best-effort and untested; Android 15 (SDK 35) is primary"
-ui_print "- SmoothROM v3.0.0 ALL-IN-ONE (Fresh Start)"
+ui_print "- SmoothROM $MODULE_VERSION ALL-IN-ONE"
 ui_print "- Systemless: no firmware partitions are modified"
 chmod 0755 "$MODPATH/service.sh" "$MODPATH/uninstall.sh" "$MODPATH/customize.sh" 2>/dev/null || true
 chmod 0755 "$MODPATH/system/bin/srom_lib.sh" 2>/dev/null || true
@@ -114,7 +116,17 @@ for legacy in \
 done
 if [ -d "$MODULES_DIR/smoothrom-lxx521" ]; then
     ui_print "! Legacy smoothrom-lxx521 found."
-    ui_print "! v3.0.0 disables its overlay names at boot. Uninstall it if not needed."
+    ui_print "! v3 disables its overlay names at boot. Uninstall it if not needed."
+fi
+
+# ── Upgrade detection: is this an upgrade from an existing installation? ──
+# Existing state, backups, or an installed v3 module means user settings and
+# shared-storage media must be preserved. Detect before seeding fresh state.
+export IS_UPGRADE=0
+if [ -f "$STATE_DIR/gestures.conf" ] || [ -d "$STATE_DIR/backup" ] \
+        || [ -f "$MODULES_DIR/smoothrom300-allinone/module.prop" ]; then
+    IS_UPGRADE=1
+    srom_log "detected upgrade from existing installation"
 fi
 
 mkdir -p "$STATE_DIR" 2>/dev/null || true
@@ -123,18 +135,9 @@ if [ ! -f "$STATE_DIR"/gestures.conf ] && [ -f "$MODPATH/assets/gestures.conf.sa
 fi
 ui_print "- Gestures are INACTIVE (enable in $STATE_DIR/gestures.conf)"
 
-# v3.0.0 Fresh Start - one module, eight styles, runtime tints/dimensions only
+# One module, eight styles, runtime colour tints only
 ui_print "- Liquid Glass Pro: up to 103 colour tints, 8 styles, 6 wallpapers, 5 tones, boot anim"
 ui_print "- Installation complete. Reboot to apply."
-
-# ── Upgrade detection: is this an upgrade from existing installation? ─────
-# If the module directory already exists with state from a previous v3.0.1 install,
-# this is an upgrade. We must preserve user settings.
-export IS_UPGRADE=0
-if [ -d "$MODPATH/overlay" ] && [ -f "$STATE_DIR/settings" ]; then
-    IS_UPGRADE=1
-    srom_log "detected upgrade from existing installation"
-fi
 
 # ── Platform-specific adapter delegation ─────────────────────────────────
 # Only runs when the corresponding platform is detected.

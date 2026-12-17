@@ -395,6 +395,35 @@ nav=$(grep -F 'navigation_mode=' "$L3/settings" | cut -d= -f2)
     && pass "legacy uninstall hook restores its backups" \
     || fail "legacy uninstall restore produced theme='$t' nav='$nav'"
 
+# SystemUI crash guard: restarts are throttled and module disables itself.
+GR="$TMP/guard"
+mkdir -p "$GR/state" "$GR/mod"
+res=$(ROOT="$ROOT" GR="$GR" sh -c '
+    . "$ROOT/lib/srom_lib.sh"
+    SROM_STATE_DIR="$GR/state"; SROM_LOG_FILE=/dev/null
+    MODDIR="$GR/mod"
+    SROM_SYSUI_MAX_RESTARTS=2; SROM_SYSUI_RESTART_WINDOW=600
+    SROM_SYSUI_GUARD_FILE="$GR/state/restarts"; export SROM_SYSUI_GUARD_FILE
+    srom_sysui_guard_blocked && echo initial-blocked
+    srom_sysui_guard_record
+    srom_sysui_guard_record
+    srom_sysui_guard_blocked && echo blocked
+    echo "count=$(srom_sysui_guard_count)"
+    [ -f "$GR/mod/disable" ] && echo disabled
+    SROM_SYSUI_GUARD_FILE="$GR/state/custom-restarts"
+    export SROM_SYSUI_GUARD_FILE
+    srom_sysui_guard_record
+    [ -s "$GR/state/custom-restarts" ] && echo custom-file-ok
+' 2>/dev/null)
+case "$res" in
+    initial-blocked*|*initial-blocked*)
+        fail "SystemUI guard blocked before restart threshold" ;;
+    *blocked*count=2*disabled*custom-file-ok*)
+        pass "SystemUI crash guard blocks after threshold and writes disable marker" ;;
+    *)
+        fail "SystemUI crash guard unexpected output: $res" ;;
+esac
+
 printf '\n'
 [ "$FAILED" -eq 0 ] && { echo "Runtime simulation passed."; exit 0; }
 echo "$FAILED simulation check(s) failed."

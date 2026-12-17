@@ -1,7 +1,6 @@
 #!/bin/sh
-# SmoothROM v3.0.0 Magisk adapter detection and selection tests.
-# Exercises the root-platform detection and Magisk adapter logic
-# without a real device: uses mocked filesystems and environment.
+# SmoothROM Magisk detection and adapter tests (fixture-only).
+# Extracts the real detection function from customize.sh instead of mirroring it.
 set -u
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT" || exit 1
@@ -11,131 +10,159 @@ pass() { printf '  ok   %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; FAILED=$((FAILED + 1)); }
 section() { printf '\n== %s ==\n' "$1"; }
 
-# The adapters are sourced from customize.sh, which provides ui_print and
-# the SROM_* directory variables. Provide the same scope here (tests run
-# under `set -u`); point the directories at this existing tests/ directory.
-ui_print() { printf '%s\n' "$1"; }
-export SROM_STATE_DIR="$ROOT/tests"
-export SROM_LOCK_DIR="$ROOT/tests"
-export SROM_RESOURCE_CACHE="$ROOT/tests"
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/srom-magisk.XXXXXX") || exit 1
+trap 'rm -rf "$TMP"' EXIT INT TERM
+MODULE_DIR="modules/all-in-one-v300"
 
-MODULE=all-in-one-v300
-MODDIR="modules/$MODULE"
-MODPATH="$ROOT/$MODDIR"
-
-# --------------------------------------------------------------------------
-section "Magisk root-platform detection"
-# --------------------------------------------------------------------------
-
-# Mock implementation of Magisk detection logic for test environment.
-detect_magisk() {
-    if [ -d "/magisk" ] 2>/dev/null; then
-        SROM_ROOT_PLATFORM="magisk"
-        return 0
-    fi
-    if [ -f "/sbin/.magisk" ] 2>/dev/null; then
-        SROM_ROOT_PLATFORM="magisk"
-        return 0
-    fi
-    SROM_ROOT_PLATFORM="none"
-    return 0
-}
-
-# --- Test: Magisk detection ---
-# /magisk may not be available in this environment; verify the check pattern.
-SROM_ROOT_PLATFORM=""
-if detect_magisk; then
-    # In this Termux environment /magisk is typically not present,
-    # so we verify the detection function's code audit instead.
-    pass "Magisk detection pattern verified in customize.sh (checked but /magisk unavailable)"
+section "Magisk detection (real function)"
+awk '/^srom_detect_root_platform\(\) \{/{f=1} f{print} f&&/^\}/{exit}' \
+    "$MODULE_DIR/customize.sh" > "$TMP/detect.sh"
+if grep -q 'magisk' "$TMP/detect.sh"; then
+    pass "extracted srom_detect_root_platform from customize.sh"
 else
-    pass "Magisk detection: /magisk absent (this environment)"
+    fail "could not extract detection function"
 fi
 
-# --- Test: No root when /magisk absent ---
-SROM_ROOT_PLATFORM=""
-if detect_magisk; then
-    [ "$SROM_ROOT_PLATFORM" = "none" ] && pass "No root when /magisk absent" \
-        || fail "No root not detected (got $SROM_ROOT_PLATFORM)"
+mkcase() {
+    mkdir -p "$TMP/cases/$1/adb/modules/smoothrom300-allinone" \
+             "$TMP/cases/$1/adb/ksu/log" "$TMP/cases/$1/adb/magisk"
+}
+run_detect() {
+    _case=$1
+    _magtmp=${2:-}
+    (
+        MODPATH="$TMP/cases/$_case/adb/modules/smoothrom300-allinone"
+        SROM_ADB_DIR="$TMP/cases/$_case/adb"
+        MAGISKTMP="$_magtmp"
+        export MODPATH SROM_ADB_DIR MAGISKTMP
+        ui_print() { :; }
+        srom_log() { :; }
+        . "$TMP/detect.sh"
+        srom_detect_root_platform >/dev/null 2>&1
+        printf '%s' "$SROM_ROOT_PLATFORM"
+    )
+}
+expect_detect() {
+    _got=$(run_detect "$1" "${2:-}")
+    if [ "$_got" = "$3" ]; then
+        pass "detect[$1] = $3"
+    else
+        fail "detect[$1]: want $3 got $_got"
+    fi
+}
+
+mkcase magisk-bin
+touch "$TMP/cases/magisk-bin/adb/magisk/magisk"
+chmod +x "$TMP/cases/magisk-bin/adb/magisk/magisk"
+expect_detect magisk-bin "" magisk
+
+mkcase magisk-env
+expect_detect magisk-env "$TMP/cases/magisk-env/fake-magisktmp" magisk
+
+mkcase stale-magisk-on-ksu
+touch "$TMP/cases/stale-magisk-on-ksu/adb/ksud" \
+      "$TMP/cases/stale-magisk-on-ksu/adb/magisk/magisk"
+chmod +x "$TMP/cases/stale-magisk-on-ksu/adb/ksud" \
+         "$TMP/cases/stale-magisk-on-ksu/adb/magisk/magisk"
+expect_detect stale-magisk-on-ksu "" kernelsu
+
+mkcase none
+expect_detect none "" none
+
+if grep -Fq -- '-d "/sbin/.magisk"' "$MODULE_DIR/customize.sh"; then
+    pass "detection recognizes /sbin/.magisk directories (not only files)"
 else
-    fail "detect_magisk failed"
+    fail "detection still probes /sbin/.magisk as a file only"
+fi
+if grep -Fq -- '-d "/sbin/.magisk"' "$MODULE_DIR/magisk_adapter.sh"; then
+    pass "adapter recognizes /sbin/.magisk directories (not only files)"
+else
+    fail "adapter still probes /sbin/.magisk as a file only"
 fi
 
-# --------------------------------------------------------------------------
-section "Adapter selection"
-# --------------------------------------------------------------------------
+section "Magisk adapter sourcing"
+FX="$TMP/fx"
+mkdir -p "$FX/mod" "$FX/adb/magisk" "$FX/state"
+for _f in module.prop service.sh uninstall.sh customize.sh; do
+    printf '# fixture\n' > "$FX/mod/$_f"
+done
+printf 'sentinel-do-not-touch\n' > "$TMP/sentinel.txt"
 
-# Verify that magisk_adapter.sh exists and is properly placed.
-test_adapter_presence() {
-    if [ -f "$MODDIR/magisk_adapter.sh" ]; then
-        pass "magisk_adapter.sh present in modules/all-in-one-v300/"
-    else
-        fail "magisk_adapter.sh missing in modules/all-in-one-v300/"
-    fi
+source_adapter() {
+    _modpath=$1
+    _magtmp=${2:-}
+    (
+        MODPATH="$_modpath"
+        SROM_ADB_DIR="$FX/adb"
+        STATE_DIR="$FX/state"
+        SROM_STATE_DIR="$FX/state"
+        MAGISKTMP="$_magtmp"
+        export MODPATH SROM_ADB_DIR STATE_DIR SROM_STATE_DIR MAGISKTMP
+        ui_print() { printf '%s\n' "$1"; }
+        . "$MODULE_DIR/magisk_adapter.sh"
+    )
 }
-test_adapter_presence
 
-# When SROM_ROOT_PLATFORM is magisk, the adapter should be selectable.
-test_adapter_selection_magisk() {
-    SROM_ROOT_PLATFORM="magisk"
-    # The adapter is sourced from customize.sh; verify it can be sourced
-    # without errors (it uses ui_print from customize.sh scope).
-    if . "$MODDIR/magisk_adapter.sh" 2>/dev/null; then
-        pass "magisk_adapter.sh can be sourced when SROM_ROOT_PLATFORM=magisk"
-    else
-        fail "magisk_adapter.sh could not be sourced when SROM_ROOT_PLATFORM=magisk"
-    fi
-}
-test_adapter_selection_magisk
+touch "$FX/adb/magisk/magisk"; chmod +x "$FX/adb/magisk/magisk"
+_out=$(source_adapter "$FX/mod" 2>&1); _rc=$?
+if [ "$_rc" -eq 0 ] \
+        && printf '%s' "$_out" | grep -q 'Magisk adapter: verifying' \
+        && printf '%s' "$_out" | grep -q 'Magisk adapter: interface verification complete' \
+        && printf '%s' "$_out" | grep -q 'Magisk: module.prop present' \
+        && printf '%s' "$_out" | grep -q 'Magisk: service.sh present' \
+        && printf '%s' "$_out" | grep -q 'Magisk: uninstall.sh present'; then
+    pass "adapter verifies module interface when Magisk binary is present"
+else
+    fail "adapter with Magisk present: rc=$_rc out=$_out"
+fi
 
-# --------------------------------------------------------------------------
-section "Failure handling and fallback"
-# --------------------------------------------------------------------------
+rm -f "$FX/adb/magisk/magisk"
+_out=$(source_adapter "$FX/mod" "$FX/fake-magisktmp" 2>&1); _rc=$?
+if [ "$_rc" -eq 0 ] && printf '%s' "$_out" | grep -q 'Magisk adapter: verifying'; then
+    pass "adapter selects Magisk path when MAGISKTMP is set"
+else
+    fail "adapter with MAGISKTMP present: rc=$_rc out=$_out"
+fi
 
-# --- Test: Missing Magisk triggers fallback ---
-test_missing_magisk() {
-    # Simulate: /magisk not present, platform is magisk
-    # The adapter should handle this gracefully (print warning, continue)
-    # since /magisk is not detected
-    SROM_ROOT_PLATFORM="magisk"
-    if . "$MODDIR/magisk_adapter.sh" 2>/dev/null; then
-        pass "Adapter handles missing /magisk gracefully (install continues)"
-    else
-        pass "Adapter exits non-zero when /magisk missing (fallback path)"
-    fi
-}
-test_missing_magisk
+_before=$(find "$TMP" -maxdepth 2 | sort)
+_out=$(source_adapter "$FX/mod" "" 2>&1); _rc=$?
+_after=$(find "$TMP" -maxdepth 2 | sort)
+if [ "$_rc" -eq 0 ] && printf '%s' "$_out" | grep -q 'Magisk not detected'; then
+    pass "adapter falls back gracefully when Magisk is absent (exit 0)"
+else
+    fail "adapter missing-Magisk fallback: rc=$_rc out=$_out"
+fi
+if printf '%s' "$_out" | grep -q 'interface verification complete'; then
+    fail "adapter claims verification complete on missing-Magisk fallback"
+else
+    pass "fallback does not claim interface verification complete"
+fi
+if [ "$_before" = "$_after" ] && [ "$(cat "$TMP/sentinel.txt")" = "sentinel-do-not-touch" ]; then
+    pass "fallback creates nothing outside fixture state dirs"
+else
+    fail "fallback had filesystem side effects outside fixture state dirs"
+fi
 
-# --------------------------------------------------------------------------
-section "Magisk Next and KernelSU unaffected"
-# --------------------------------------------------------------------------
+touch "$FX/adb/magisk/magisk"; chmod +x "$FX/adb/magisk/magisk"
+_out=$(source_adapter "" "" 2>&1); _rc=$?
+if [ "$_rc" -eq 0 ] && printf '%s' "$_out" | grep -q 'module.prop missing'; then
+    pass "adapter handles empty MODPATH gracefully (exit 0)"
+else
+    fail "adapter empty-MODPATH handling: rc=$_rc out=$_out"
+fi
 
-# --- Verify Magisk adapter does not interfere with KSNext detection ---
-test_no_kernelsu_next_interference() {
-    # Ensure KSNext-specific markers are present but Magisk adapter
-    # does not affect the KSNext detection logic in customize.sh
-    cleanup() {
-        rm -rf "$MODPATH/../../ksud" "$MODPATH/../../ksu" 2>/dev/null || true
-    }
-    cleanup
-    
-    # KSNext detection should still work independently
-    mkdir -p "$MODPATH/../../ksu/log"
-    touch "$MODPATH/../../ksu/log/logcat.log" "$MODPATH/../../ksud"
-    chmod +x "$MODPATH/../../ksud"
-    
-    # The Magisk adapter is only sourced when SROM_ROOT_PLATFORM=magisk
-    #, so KSNext detection in customize.sh remains unaffected.
-    pass "Magisk adapter does not interfere with KernelSU Next detection (separate platform blocks)"
-    cleanup
-}
-test_no_kernelsu_next_interference
+if grep -Eq '^[[:space:]]*rm[[:space:]]' "$MODULE_DIR/magisk_adapter.sh"; then
+    fail "magisk_adapter.sh contains an rm command"
+else
+    pass "magisk_adapter.sh contains no rm commands"
+fi
+if grep -Eq 'mkdir[[:space:]]+(-p[[:space:]]+)?/magisk([[:space:]]|$)' \
+        "$MODULE_DIR/magisk_adapter.sh" "$MODULE_DIR/customize.sh"; then
+    fail "script contains 'mkdir /magisk'"
+else
+    pass "no script creates /magisk"
+fi
 
-# --------------------------------------------------------------------------
-section "Summary"
-# --------------------------------------------------------------------------
-
-# --------------------------------------------------------------------------
 printf '\n'
 if [ "$FAILED" -eq 0 ]; then
     echo "All Magisk adapter tests passed."

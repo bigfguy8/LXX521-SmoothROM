@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# KernelSU uninstall hook for SmoothROM v3.0.0 — ALL-IN-ONE
-# Removes every v3.0.0 overlay pack and restores settings this module changed.
+# Uninstall hook for SmoothROM — ALL-IN-ONE
+# Removes every srom300_ overlay pack and restores settings this module changed.
 # Copied wallpapers/sounds in shared storage are intentionally kept.
 MODDIR=${0%/*}
 export SROM_LOG_FILE="${SROM_LOG_FILE:-/cache/smoothrom_v300_allinone.log}"

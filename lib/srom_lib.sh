@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # shellcheck shell=sh disable=SC3043,SC2034,SC2046
 # ==========================================================================
-# SmoothROM v3.0.0 "Liquid Glass Pro" shared runtime library.
+# SmoothROM v3.x "Liquid Glass Pro" shared runtime library.
 #
 # Recolors existing framework and SystemUI resources with runtime resource
 # overlays (RRO via `cmd overlay`). Colour tints only: this firmware's
@@ -16,6 +16,7 @@
 # Nothing in /system, /vendor or /product is ever written or remounted.
 # ==========================================================================
 
+# Overlay namespace version: srom300_* is the v3 overlay prefix contract.
 SROM_VERSION="3.0.0"
 SROM_STATE_DIR="${SROM_STATE_DIR:-/data/adb/smoothrom}"
 SROM_SDCARD="${SROM_SDCARD:-/sdcard}"
@@ -622,10 +623,10 @@ srom_sysui_guard_prune() {
 }
 
 srom_sysui_guard_count() {
-    _sgc_file=${SROM_SYSIUI_GUARD_FILE:-$SROM_STATE_DIR/sysui-restarts}
+    _sgc_file=${SROM_SYSUI_GUARD_FILE:-${SROM_SYSIUI_GUARD_FILE:-$SROM_STATE_DIR/sysui-restarts}}
     _sgc_now=$(date +%s 2>/dev/null || echo 0)
     case "$_sgc_now" in ''|*[!0-9]*) _sgc_now=0 ;; esac
-    _sgc_window=${SROM_SYSIUI_RESTART_WINDOW:-600}
+    _sgc_window=${SROM_SYSUI_RESTART_WINDOW:-${SROM_SYSIUI_RESTART_WINDOW:-600}}
     case "$_sgc_window" in ''|*[!0-9]*|0) _sgc_window=600 ;; esac
     srom_sysui_guard_prune "$_sgc_file" "$_sgc_now" "$_sgc_window"
     _sgc_count=0
@@ -638,9 +639,9 @@ srom_sysui_guard_count() {
 }
 
 srom_sysui_guard_blocked() {
-    _sgb_max=${SROM_SYSIUI_MAX_RESTARTS:-3}
+    _sgb_max=${SROM_SYSUI_MAX_RESTARTS:-${SROM_SYSIUI_MAX_RESTARTS:-3}}
     case "$_sgb_max" in ''|*[!0-9]*|0) _sgb_max=3 ;; esac
-    _sgb_window=${SROM_SYSIUI_RESTART_WINDOW:-600}
+    _sgb_window=${SROM_SYSUI_RESTART_WINDOW:-${SROM_SYSIUI_RESTART_WINDOW:-600}}
     case "$_sgb_window" in ''|*[!0-9]*|0) _sgb_window=600 ;; esac
     _sgb_count=$(srom_sysui_guard_count)
     if [ "$_sgb_count" -ge "$_sgb_max" ]; then
@@ -658,13 +659,13 @@ srom_sysui_guard_blocked() {
 }
 
 srom_sysui_guard_record() {
-    _sgr_file=${SROM_SYSIUI_GUARD_FILE:-$SROM_STATE_DIR/sysui-restarts}
+    _sgr_file=${SROM_SYSUI_GUARD_FILE:-${SROM_SYSIUI_GUARD_FILE:-$SROM_STATE_DIR/sysui-restarts}}
     _sgr_dir=${_sgr_file%/*}
     case "$_sgr_dir" in ''|"$_sgr_file") ;; *) mkdir -p "$_sgr_dir" 2>/dev/null || true ;; esac
     _sgr_now=$(date +%s 2>/dev/null || echo 0)
     case "$_sgr_now" in ''|*[!0-9]*) _sgr_now=0 ;; esac
     printf '%s\n' "$_sgr_now" >> "$_sgr_file" 2>/dev/null || true
-    _sgr_window=${SROM_SYSIUI_RESTART_WINDOW:-600}
+    _sgr_window=${SROM_SYSUI_RESTART_WINDOW:-${SROM_SYSIUI_RESTART_WINDOW:-600}}
     case "$_sgr_window" in ''|*[!0-9]*|0) _sgr_window=600 ;; esac
     srom_sysui_guard_prune "$_sgr_file" "$_sgr_now" "$_sgr_window"
     unset _sgr_file _sgr_dir _sgr_now _sgr_window

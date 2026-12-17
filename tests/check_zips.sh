@@ -33,7 +33,8 @@ for zip in $ZIPS; do
     fi
 
     entries=$(unzip -Z1 "$zip" 2>/dev/null || true)
-    for req in module.prop service.sh customize.sh uninstall.sh install-fonts.sh system/bin/srom_lib.sh; do
+    for req in module.prop service.sh customize.sh uninstall.sh install-fonts.sh \
+               srom_upgrade.sh ksu_adapter.sh magisk_adapter.sh system/bin/srom_lib.sh; do
         if printf '%s\n' "$entries" | grep -qx "$req"; then pass "$req"; else fail "$req missing"; fi
     done
     if printf '%s\n' "$entries" | grep -qE '^/|(^|/)\.\.(/|$)|(^|/)out/'; then

@@ -35,7 +35,7 @@ make lint                   # shellcheck + syntax + Python build-script compile
 make build                  # deterministic ALL-IN-ONE ZIP + sidecar
 make reproducibility-check  # two clean builds must share one SHA-256
 make test                   # static, simulation, lifecycle
-make test-adapters          # Linux: KernelSU adapter + cross-manager suites
+make test-adapters          # Linux: KernelSU + Magisk + cross-manager suites
 make sums                   # SHA256SUMS.txt
 make check                  # ZIP layout, metadata, permissions, assets, secrets
 make verify-release         # artifact must match EXPECTED_SHA256
@@ -45,8 +45,8 @@ make verify-release         # artifact must match EXPECTED_SHA256
 of the above, including `make test-adapters`. `make release` runs the build,
 test, sums, check, and hash gate.
 
-`make test-adapters` runs `tests/ksu_adapter.sh` and
-`tests/cross_manager.sh`. It is Linux-only in practice: on Windows Git
+`make test-adapters` runs `tests/ksu_adapter.sh`, `tests/magisk_adapter.sh`,
+and `tests/cross_manager.sh`. It is Linux-only in practice: on Windows Git
 Bash/MSYS, `[ -x ]` does not reliably report `chmod +x` fixture files.
 Both `.github/workflows/lint.yml` and `.github/workflows/build.yml` run it
 on `ubuntu-latest`. Local Windows/MSYS contributors should use `make test`

@@ -180,6 +180,21 @@ for fn in $(printf '%s\n' "$callers" | grep -oE 'srom_pack_[a-z]+|srom_gesture_c
         fail "$MODULE calls undefined $fn"
     fi
 done
+for fn in srom_upgrade_save_state srom_upgrade_restore_state \
+          srom_upgrade_preserve_media srom_upgrade_atomic srom_upgrade_recover \
+          srom_upgrade_verify_settings srom_upgrade_platform_check; do
+    if grep -q "^$fn()" "$MODDIR/srom_upgrade.sh"; then
+        pass "upgrade: $fn"
+    else
+        fail "upgrade: $fn missing"
+    fi
+done
+if grep -q 'srom_upgrade.sh' "$MODDIR/service.sh" \
+        && grep -q 'srom_upgrade_preserve_media' "$MODDIR/service.sh"; then
+    pass "service loads and uses shared upgrade media helper"
+else
+    fail "service does not use srom_upgrade.sh media helper"
+fi
 
 # --------------------------------------------------------------------------
 section "Dynamic palette disable-list parity"

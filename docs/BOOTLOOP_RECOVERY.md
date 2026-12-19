@@ -1,122 +1,201 @@
-# SmoothROM v2.9.0 Bootloop Recovery Guide
+# SmoothROM LXX521 — Safe Recovery Guide
 
-## Overview
+This guide covers the v3.1.1 release candidate:
 
-SmoothROM v2.9.0 is designed to be completely safe and reversible. All modifications are made via systemless Runtime Resource Overlays (RRO) using `cmd overlay fabricate`. No system partitions are modified. However, in the unlikely event of a bootloop or system instability, the following recovery procedures are available.
+| | |
+|---|---|
+| File | `LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip` |
+| Size | `2,046,822` bytes |
+| SHA-256 | `efac361d97c7a85a212d9b1e529873160fafc6678463c68e9faf2213a6ab5612` |
+| Module ID | `smoothrom300-allinone` |
+| Module folder | `/data/adb/modules/smoothrom300-allinone` |
 
-## Automatic SystemUI restart fail-safe (v3.1.0)
+SmoothROM only uses runtime overlays and backed-up Secure Settings. It does
+not write firmware partitions or remount `/system`, `/vendor`, or `/product`.
+Runtime overlays disappear on reboot, but settings changes can remain until
+they are restored.
 
-The active v3.1.0 module tracks successful SystemUI restarts in
-`/data/adb/smoothrom/sysui-restarts`. If 3 restarts occur within 10 minutes,
-it stops sending `kill -9` and creates the KernelSU disable marker:
+If you are reinstalling, verify the ZIP first from the folder containing it:
 
-```text
-/data/adb/modules/smoothrom300-allinone/disable
+```sh
+sha256sum LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip
+sha256sum -c LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip.sha256
+sha256sum -c SHA256SUMS.txt
 ```
 
-The module is then skipped on the next boot. To recover safely:
+The SHA-256 must be
+`efac361d97c7a85a212d9b1e529873160fafc6678463c68e9faf2213a6ab5612`.
 
-```bash
-# 1. Confirm the marker and inspect the restart log.
+## 1. Automatic crash-loop guard (`SROM_SYSUI_*`)
+
+When SmoothROM applies changes, it restarts SystemUI. If a bad tint makes
+SystemUI crash repeatedly, the guard:
+
+- records successful restarts in `/data/adb/smoothrom/sysui-restarts`;
+- after **3 restarts within 10 minutes**, stops killing SystemUI so the loop
+  can settle;
+- creates `/data/adb/modules/smoothrom300-allinone/disable`, so your root
+  manager skips the module on the next boot.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `SROM_SYSUI_MAX_RESTARTS` | `3` | Restarts allowed before blocking further SystemUI kills |
+| `SROM_SYSUI_RESTART_WINDOW` | `600` | Time window in seconds (10 minutes) |
+| `SROM_SYSUI_GUARD_FILE` | `/data/adb/smoothrom/sysui-restarts` | Restart timestamp file |
+
+The older `SROM_SYSIUI_*` names still work as fallbacks. Defaults suit normal
+use; only export these names before `service.sh` starts if you are wrapping or
+debugging module startup.
+
+The guard stops the restart loop but does not repair the bad pack. Disable the
+offending pack or uninstall the module before removing the `disable` marker.
+
+Inspect on a computer with rooted `adb`:
+
+```sh
 adb shell su -c "ls -l /data/adb/modules/smoothrom300-allinone/disable"
 adb shell su -c "tail -n 20 /cache/smoothrom_v300_allinone.log"
+adb shell su -c "cat /data/adb/smoothrom/sysui-restarts"
+```
 
-# 2. Disable the offending pack (example: dynamic_island) before re-enabling.
-adb shell su -c "echo dynamic_island >> /data/adb/smoothrom/disabled.conf"
+On the phone in Termux, run the same commands inside `su -c "..."` without
+`adb shell`.
 
-# 3. Remove the fail-safe marker only after the cause is addressed.
+## 2. If the phone still boots: disable or roll back
+
+### Option A — Disable the module (fast, keeps files)
+
+In your root manager:
+
+- **KernelSU / KernelSU Next / APatch:** Manager → Modules → SmoothROM v3.1.1
+  → disable, or create the marker file below.
+- **Magisk:** Magisk app → Modules → disable SmoothROM, or create the marker
+  file below.
+
+Create the one-step disable marker from a computer with `adb`:
+
+```sh
+adb shell su -c "touch /data/adb/modules/smoothrom300-allinone/disable"
+```
+
+On the phone in Termux:
+
+```sh
+su -c "touch /data/adb/modules/smoothrom300-allinone/disable"
+```
+
+Then reboot the phone normally. SmoothROM is skipped on the next boot.
+
+Only after fixing the cause, re-enable it by removing the marker:
+
+```sh
 adb shell su -c "rm -f /data/adb/modules/smoothrom300-allinone/disable"
-
-# 4. Reboot and verify.
-adb reboot
 ```
 
-Deleting `disable` without fixing the overlay or pack configuration can let the
-same restart loop return.
+Then reboot. Deleting `disable` without fixing the bad pack can bring the
+restart loop back.
 
-## Recovery Methods
+### Option B — Disable only the bad pack
 
-### Method 1: KernelSU Manager Module Uninstall (Recommended)
+Put one pack name per line in `/data/adb/smoothrom/disabled.conf`. Example for
+`dynamic_island`:
 
-If you can boot into the system:
-
-1. Open KernelSU Manager app
-2. Go to **Modules**
-3. Find **SmoothROM v2.9.0 ALL-IN-ONE (Liquid Glass Ultra)**
-4. Tap **Uninstall**
-5. Reboot the device
-
-This will:
-- Disable all SmoothROM overlays
-- Restore secure settings to their original values
-- Restart SystemUI
-- Return the device to stock appearance
-
-### Method 2: Recovery Script
-
-If you have ADB access with root:
-
-```bash
-adb shell su -c "sh /data/adb/modules/smoothrom250-allinone/recovery.sh recover"
+```sh
+adb shell su -c "echo dynamic_island >> /data/adb/smoothrom/disabled.conf"
 ```
 
-This will:
-- Disable all SmoothROM overlays
-- Restore theme customization source
-- Restore gesture settings
-- Restart SystemUI
-- Return the device to stock appearance
+Available pack names: `palette`, `systemui`, `dynamic_island`,
+`floating_panels`, `lockscreen`, `controlcenter`, `statusbar`,
+`live_activities`, `charging`, `edge_lighting`, `volume`, `power`, `battery`,
+`brightness`, `navbar`, `dialogs`.
 
-### Method 3: Manual Overlay Removal
+If the crash guard created `/data/adb/modules/smoothrom300-allinone/disable`,
+remove that marker after updating the pack list, then reboot:
 
-If you have ADB root access but the module is not functioning:
-
-```bash
-# List all SmoothROM overlays
-adb shell su -c "cmd overlay list | grep com.android.shell:srom290"
-
-# Disable all SmoothROM overlays
-adb shell su -c "cmd overlay list | grep 'com.android.shell:srom290' | awk '{print \$2}' | sed 's/com.android.shell://' | while read overlay; do cmd overlay disable \"$overlay\" 2>/dev/null; done"
-
-# Restart SystemUI
-adb shell su -c "kill -9 $(pidof com.android.systemui)"
+```sh
+adb shell su -c "rm -f /data/adb/modules/smoothrom300-allinone/disable"
 ```
 
-### Method 4: KernelSU Manager Safe Mode
+### Option C — Clean rollback / uninstall (recommended if unsure)
 
-If the device is stuck in a bootloop:
+1. Open your root manager → Modules → SmoothROM v3.1.1 → Uninstall (or
+   remove).
+2. Reboot the phone.
 
-1. Boot into recovery mode
-2. Access KernelSU Manager (if available in recovery)
-3. Disable/uninstall the SmoothROM module
-4. Reboot normally
+The uninstall hook disables all `srom300_*` overlays, restores settings saved
+in `/data/adb/smoothrom/backup/`, re-enables the dynamic palette, and restarts
+SystemUI. Your wallpapers and tones are kept in shared storage:
 
-### Method 5: Factory Reset (Last Resort)
+- `/sdcard/Pictures/SmoothROM/Wallpapers/`
+- `/sdcard/Ringtones/`
+- `/sdcard/Notifications/`
+- `/sdcard/Alarms/`
 
-If all else fails:
+State files under `/data/adb/smoothrom/` may remain. To roll back to an older
+SmoothROM release, uninstall this module, reboot, install the previous
+verified ZIP, and reboot again.
 
-1. Boot into recovery mode
-2. Perform a factory reset
-3. This will remove all KernelSU modules including SmoothROM
-4. Reinstall KernelSU and SmoothROM if desired
+## 3. If the phone will not boot
 
-**Warning:** Factory reset will erase all user data.
+1. **Use the automatic guard:** if the guard already created
+   `/data/adb/modules/smoothrom300-allinone/disable`, the next boot skips
+   SmoothROM. If needed, disable the bad pack or uninstall through your root
+   manager before removing the marker.
+2. **Use root-manager safe mode:** KernelSU, APatch, and Magisk can disable
+   modules at boot/recovery when available. Disable SmoothROM, then reboot.
+3. **Use recovery/rooted `adb`:** if `/data` is mounted and you have a root
+   shell (or recovery file manager), create the disable marker, then reboot:
 
-## Prevention
+   ```sh
+   touch /data/adb/modules/smoothrom300-allinone/disable
+   ```
 
-To minimize the risk of bootloops:
+   If the module directory itself must be removed as a last resort:
 
-1. **Test on a secondary device first** if possible
-2. **Start with minimal overlays** - disable packs you don't need via `/data/adb/smoothrom/disabled.conf`
-3. **Keep a backup** of your important data before installing
-4. **Have ADB access** enabled before installing modules
+   ```sh
+   rm -rf /data/adb/modules/smoothrom300-allinone
+   ```
 
-## Support
+   Manual removal skips the uninstall hook. Overlays disappear after reboot,
+   but settings can stay changed; prefer manager Uninstall once the phone
+   boots, or restore originals from `/data/adb/smoothrom/backup/` with root
+   access.
+4. **Factory reset (last resort):** only if you accept losing all user data.
 
-For issues, please report them to the SmoothROM project repository with:
-- Device model and Android version
-- KernelSU version
-- SmoothROM version
-- Bootloader/unlock status
-- Logcat output (if available)
-- Steps to reproduce the issue
+## 4. Verify recovery
+
+From a checkout of this repository:
+
+- **On the phone (Termux):**
+
+  ```sh
+  sh tools/check_smoothrom.sh
+  ```
+
+  This shows the module entry, active `srom300_*` overlays, running state,
+  and log tail. The `ksud module list` section applies only where `ksud`
+  exists (KernelSU / KernelSU Next); on APatch or Magisk use the manager's
+  module list.
+- **From a computer with `adb`:**
+
+  ```sh
+  sh tools/test_after_reboot.sh
+  ```
+
+  **This script runs `adb reboot` itself**, then compares pre-reboot and
+  post-reboot overlay counts, values, and logs. Run it only when ready for
+  that reboot.
+
+You can also inspect directly:
+
+```sh
+adb shell su -c "cmd overlay list | grep 'com.android.shell:srom300_'"
+adb shell su -c "tail -n 20 /cache/smoothrom_v300_allinone.log"
+```
+
+A healthy install shows `com.android.shell:srom300_*` overlays and
+`ALL-IN-ONE complete` near the end of the log. It should not have
+`/data/adb/modules/smoothrom300-allinone/disable` unless you intentionally
+disabled the module.
+
+See also [README.md](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).

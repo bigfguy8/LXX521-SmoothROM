@@ -1,251 +1,185 @@
-# SmoothROM LXX521
+# SmoothROM LXX521 — Quick Start
 
-Systemless KernelSU customization for the **LAVA LXX521 (MT6878)**, built on
-runtime resource overlays (RRO). One module, one ZIP, no firmware writes.
+Systemless colour tints, wallpapers, tones, and a boot animation for the
+**LAVA LXX521 on stock firmware `SW_V13`**. Nothing is written to firmware
+partitions.
 
-The module recolors existing framework and SystemUI resources with colour
-tints. It does not add new SystemUI features, animations, or hardware effects,
-and it does not override dimension resources: this firmware's `cmd overlay
-fabricate` API rejects `TYPE_DIMENSION` (type IDs below 16).
+## Artifact
 
-## Current status
-
-This README describes the v3.1.1 release-candidate tree on `main`
-(merged from `release/v3.1.1-rc`).
-
-| Item | Value |
+| | |
 |---|---|
-| `VERSION` in this tree | `3.1.1` (release candidate; not published) |
-| Latest tag | `v3.1.0` (2026-12-09) |
-| Latest GitHub release (pre-release) | **SmoothROM v3.1.0 — Development Preview** — assets: `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip`, `.sha256`, `SHA256SUMS.txt` |
-| Stable line | v3.0.x — tag `v3.0.1` is the stable target; GitHub's "Latest" release marker currently points at **SmoothROM v3.0.0 — LXX521** (tag `v3.0.0`; `v3.0.1` has no GitHub release object) |
-| Archived tags | `v2.2.3-fix` (legacy v2 line) |
+| File | `LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip` |
+| Size | `2,046,822` bytes |
+| SHA-256 | `efac361d97c7a85a212d9b1e529873160fafc6678463c68e9faf2213a6ab5612` |
+| Module ID | `smoothrom300-allinone` |
 
-`v3.1.1` is a **release candidate**, not a stable release and not yet
-published; it requires approval before any tag or release. The published
-`v3.1.0` pre-release is unchanged, and the stable line remains v3.0.x
-(`v3.0.1` tag). Use the `v3.1.0` pre-release to test KernelSU Next /
-KernelSU / Magisk adapter selection today.
+This tree is the **v3.1.1 release candidate** (not tagged or published yet).
+The published v3.1.0 preview and v3.0.1 stable release are unchanged.
 
-Check the live state any time:
+## What it does (real scope)
 
-- Latest release: <https://github.com/bigfguy8/LXX521-SmoothROM/releases/latest>
-- All releases: <https://github.com/bigfguy8/LXX521-SmoothROM/releases>
-- Tags: <https://github.com/bigfguy8/LXX521-SmoothROM/tags>
+- **Colour tints:** 103 runtime overlay definitions recolour existing
+  framework and SystemUI elements. **96 resolve on LXX521 SW_V13**; missing
+  targets are skipped.
+- **Styles:** eight selectable palettes: `ios`, `crystal`, `frosted`, `neon`,
+  `aqua`, `minimal`, `aurora`, `sunrise`.
+- **Media:** 6 original wallpapers (1080×2400 JPEG), 5 tones (Ogg Vorbis), and
+  a 3-second boot animation (720×1600, 36 frames, 12 fps).
+- **Systemless:** no `/system`, `/vendor`, or `/product` writes or remounts.
+  It uses runtime overlays plus backed-up Secure Settings for the
+  dynamic-palette source and opt-in gestures.
+- **Real limits:** these are colour tints on existing UI elements, not new
+  features. "Dynamic Island", "live activities", "charging", and "edge
+  lighting" are names for tint groups. Dimension overrides are rejected by
+  this firmware and are not included. Font and icon slots are empty
+  placeholders. Android 16 is best-effort and untested.
+- **Honest verification:** code-verified and simulated on Linux/Termux; not
+  device-verified for every root manager.
 
-## Requirements
+## Before you flash (prerequisites)
 
-- LAVA LXX521 on stock **SW_V13** firmware
-- Android 15 (SDK 35); the installer rejects older SDKs
-- Android 16 is best-effort and untested
-- KernelSU-Next for the stable v3.0.x line; the v3.1.x line adds standard
-  KernelSU and Magisk adapters (see the platform note below)
+- **Device/firmware:** LAVA LXX521 only, stock `SW_V13`.
+- **Android version:** Android 15 (SDK 35). The installer rejects older SDKs.
+- **Root manager:** one working root manager already installed:
+  **KernelSU Next, KernelSU, APatch, or Magisk**. KernelSU Next, KernelSU,
+  and Magisk handling is code-simulated only. APatch uses the shared
+  KernelSU-compatible fallback and is untested. No compatibility claim is
+  made without physical device testing.
+- **Safety net:** USB debugging (`adb`) or custom recovery access, plus a
+  current backup of your data.
+- **Verify the ZIP** in the folder containing the download:
 
-Other devices and firmware are unsupported. There is no OTA survival guarantee.
+  ```sh
+  sha256sum LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip
+  ```
 
-## Platform support (v3.1.1 release candidate)
+  It must print:
 
-`v3.1.1` is a release candidate on `main` (merged from
-`release/v3.1.1-rc`); it has no tag or GitHub release yet. The published
-`v3.1.0` pre-release is unchanged, and the stable v3.0.x line (tag `v3.0.1`)
-remains the supported stable install.
+  ```text
+  efac361d97c7a85a212d9b1e529873160fafc6678463c68e9faf2213a6ab5612  LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip
+  ```
 
-The v3.1.x installer detects the root platform in this priority order and
-delegates only when the corresponding markers are present:
+  Or check the sidecar file:
 
-1. **KernelSU Next** — `ksud` executable plus its log/interface markers;
-   handled by `modules/all-in-one-v300/ksu_adapter.sh`.
-2. **KernelSU** — standard KernelSU executable; handled by the shared
-   `srom_lib.sh` systemless path.
-3. **Magisk** — `/magisk` or `/sbin/.magisk` (directory or legacy file);
-   handled by `modules/all-in-one-v300/magisk_adapter.sh`.
-4. **None** — no root-manager markers; the default systemless path applies.
+  ```sh
+  sha256sum -c LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip.sha256
+  ```
 
-Shared upgrade/persistence helpers (settings save/restore, additive media
-copy used by `service.sh` on every boot, rollback snapshot/recovery, and
-post-upgrade verification) live in `srom_upgrade.sh` and are common to all
-four cases. Every adapter falls back gracefully (warning, install continues)
-when its platform components are missing.
+  Do not install if verification fails.
 
-**Verification status:** the adapter selection, fallback behaviour,
-reproducibility, and ZIP integrity are **code-verified and simulated** on a
-clean Linux checkout and in earlier Termux/Linux CI runs: `make lint`,
-`make build`, `make reproducibility-check`, `make sums`, `make check`,
-`make verify-release`, `make test` (`tests/run.sh`, `tests/simulate.sh`,
-`tests/lifecycle.sh`), and `make test-adapters` (`tests/ksu_adapter.sh`,
-`tests/magisk_adapter.sh`, `tests/cross_manager.sh`). `tests/check_zips.sh`
-runs via `make check`. They are **not device-verified**: no KernelSU Next,
-KernelSU, or Magisk compatibility claim is made without physical LAVA
-LXX521 hardware testing.
+## Step-by-step install
 
-## Install
+1. Copy the verified ZIP to the phone.
+2. Open your root manager and choose the ZIP:
+   - **KernelSU / KernelSU Next / APatch:** Modules → Install (or Install from
+     storage) → select the ZIP.
+   - **Magisk:** Modules → Install from storage → select the ZIP.
+3. Confirm the install, then **reboot once** when prompted.
+4. Verify after booting, from a checkout of this repository:
+   - **On the phone (Termux):**
 
-1. Pick a release from the [Releases page](https://github.com/bigfguy8/LXX521-SmoothROM/releases)
-   and download its ZIP, `.sha256` sidecar, and `SHA256SUMS.txt`.
-   - Stable v3.0.x: `LXX521_SmoothROM_v3.0.0_ALL_IN_ONE_KSU.zip` is the
-     current GitHub "Latest" release asset; tag `v3.0.1` is the stable
-     v3.0.x target and can be built with `make build` from that tag.
-   - Published development preview: `LXX521_SmoothROM_v3.1.0_ALL_IN_ONE_KSU.zip`
-     from the `v3.1.0` pre-release.
-   - v3.1.1 release candidate: not published; build from this tree and
-     await approval before creating a tag or release.
-2. Verify the archive:
-   ```sh
-   sha256sum -c SHA256SUMS.txt
-   ```
-3. Open KernelSU Manager → Modules → Install from storage.
-4. Select the ZIP, install, and reboot.
+     ```sh
+     sh tools/check_smoothrom.sh
+     ```
 
-The installer removes superseded v2.4.x through v2.9.x module IDs automatically.
-Shared-storage wallpapers and tones are additive and are never deleted.
+     This shows the module entry, active `srom300_*` overlays, running state,
+     and log tail. The `ksud module list` section applies only where `ksud`
+     exists (KernelSU / KernelSU Next); on APatch or Magisk use the manager's
+     module list.
+   - **From a computer with `adb`:**
 
-## What it does
+     ```sh
+     sh tools/test_after_reboot.sh
+     ```
 
-- **103 colour-tint overlay definitions** across the framework palette and
-  SystemUI surfaces: status bar, Quick Settings / Control Center, notification
-  surfaces, lock screen, volume, power, brightness, navigation, dialogs,
-  battery/charging indicators, and related elements. **96 resolve on LXX521
-  SW_V13**; targets absent from the firmware are skipped.
-- **Eight selectable styles:** `ios`, `crystal`, `frosted`, `neon`, `aqua`,
-  `minimal`, `aurora`, `sunrise`.
-- **Media:** 6 original wallpapers (1080×2400 JPEG), 5 tones (Ogg Vorbis), and a
-  boot animation (720×1600, 36 frames, 12 fps, 3 seconds).
-- **Opt-in gestures** via `/data/adb/smoothrom/gestures.conf` (`ENABLE=1`).
-- **Per-pack opt-out** via `/data/adb/smoothrom/disabled.conf`.
+     **This script runs `adb reboot` itself**, then compares pre-reboot and
+     post-reboot overlay counts, values, and logs. Run it only when you are
+     ready for that extra reboot.
 
-Nothing in `/system`, `/vendor`, or `/product` is written or remounted. The
-module uses runtime overlays plus backed-up Secure Settings changes for the
-dynamic-palette source and opt-in gestures.
+   A healthy install shows `com.android.shell:srom300_*` overlays and
+   `ALL-IN-ONE complete` near the end of
+   `/cache/smoothrom_v300_allinone.log`.
 
-The visual packs are colour tints. "Dynamic Island", "live activities",
-"charging", and "edge lighting" are labels for groups of existing UI resources,
-not new features. The palette pack clears the wallpaper-derived color source for
-a deterministic static palette and restores it on uninstall; it does not add
-adaptive wallpaper colors.
+### Upgrade instead of a fresh install
 
-## Verify
+Install this ZIP over the existing SmoothROM module in the same root manager,
+then reboot once. The installer detects the upgrade, schedules superseded
+legacy modules for removal, and preserves your settings and shared-storage
+wallpapers/tones. Do not uninstall first if you want to keep those settings.
+
+## Customize safely
+
+Settings and state live in `/data/adb/smoothrom/` (root access required).
+
+- **Change style:** create `/data/adb/smoothrom/style.conf` with one line,
+  for example `STYLE=frosted`, then reboot. Valid values: `ios`, `crystal`,
+  `frosted`, `neon`, `aqua`, `minimal`, `aurora`, `sunrise`.
+- **Turn off individual packs:** put one pack name per line in
+  `/data/adb/smoothrom/disabled.conf`, then reboot. Pack names:
+  `palette`, `systemui`, `dynamic_island`, `floating_panels`, `lockscreen`,
+  `controlcenter`, `statusbar`, `live_activities`, `charging`,
+  `edge_lighting`, `volume`, `power`, `battery`, `brightness`, `navbar`,
+  `dialogs`.
+- **Gestures (off by default):** edit `/data/adb/smoothrom/gestures.conf`,
+  set `ENABLE=1`, keep only the `secure:` lines you want, then reboot.
+  Original values are backed up in `/data/adb/smoothrom/backup/` and restored
+  on uninstall.
+
+### Crash-loop protection (`SROM_SYSUI_*`)
+
+Applying overlays restarts SystemUI. If a bad overlay makes SystemUI crash
+repeatedly, the guard counts restarts in `/data/adb/smoothrom/sysui-restarts`.
+After **3 restarts within 10 minutes**, it stops killing SystemUI and creates
+`/data/adb/modules/smoothrom300-allinone/disable`. On the next boot the root
+manager skips the module.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `SROM_SYSUI_MAX_RESTARTS` | `3` | Restarts allowed before blocking further SystemUI kills |
+| `SROM_SYSUI_RESTART_WINDOW` | `600` | Time window in seconds (10 minutes) |
+| `SROM_SYSUI_GUARD_FILE` | `/data/adb/smoothrom/sysui-restarts` | Restart timestamp file |
+
+The older `SROM_SYSIUI_*` names still work as fallbacks. Defaults are right
+for normal use; only export these names before `service.sh` starts if you are
+wrapping or debugging module startup.
+
+### One-step disable and rollback
+
+- **Disable now (keeps files):** disable the module in your root manager, or
+  from a computer with `adb`:
+
+  ```sh
+  adb shell su -c "touch /data/adb/modules/smoothrom300-allinone/disable"
+  ```
+
+  On the phone in Termux, omit `adb shell`:
+
+  ```sh
+  su -c "touch /data/adb/modules/smoothrom300-allinone/disable"
+  ```
+
+  Reboot afterwards. The module is skipped on the next boot. Remove that
+  file only after you fix the offending pack or uninstall the module.
+- **Clean rollback / uninstall:** root manager → Modules → SmoothROM v3.1.1
+  → Uninstall, then reboot. The uninstall hook disables all `srom300_*`
+  overlays, restores captured settings, re-enables the dynamic palette, and
+  keeps your wallpapers and tones in shared storage. State files under
+  `/data/adb/smoothrom/` may remain.
+- **Bootloop or no boot:** see [docs/BOOTLOOP_RECOVERY.md](docs/BOOTLOOP_RECOVERY.md).
+
+## For contributors
 
 ```sh
-sha256sum -c LXX521_SmoothROM_v<version>_ALL_IN_ONE_KSU.zip.sha256
-# or, from the release directory:
-sha256sum -c SHA256SUMS.txt
+make check
+make verify-release
 ```
 
-The `v3.1.1` release-candidate artifact built from this tree is audited at
-SHA-256
-`efac361d97c7a85a212d9b1e529873160fafc6678463c68e9faf2213a6ab5612`
-(recorded in `EXPECTED_SHA256`). The published `v3.1.0` pre-release asset is
-unchanged and corresponds to tag `v3.1.0` (SHA-256
-`70d79998733b894b0cf399e250b94fc5eb9896f568a47f8a6ea596fa44431131`).
-
-## Build and test
-
-```sh
-make lint                   # shellcheck + syntax + Python build-script compile
-make build                  # deterministic single ALL-IN-ONE ZIP + sidecar
-make test                   # static, palette, overlay, simulation, lifecycle
-make test-adapters          # Linux: KernelSU + Magisk + cross-manager adapter suites
-make sums                   # SHA256SUMS.txt
-make check                  # ZIP layout, metadata, permissions, assets, secrets
-make verify-release         # require the ZIP to match EXPECTED_SHA256
-make reproducibility-check  # two clean builds must have the same SHA-256
-make release                # reproducible build + test + check + sums + hash gate
-```
-
-`make test-adapters` runs `tests/ksu_adapter.sh`, `tests/magisk_adapter.sh`,
-and `tests/cross_manager.sh`; both Linux CI workflows (`lint.yml` and
-`build.yml`) invoke it on `ubuntu-latest`. On Windows Git Bash/MSYS,
-`chmod +x` fixture files are not reliably reported by `[ -x ]`, so those
-suites fail locally. Use `make test` on Windows/MSYS and run
-`make test-adapters` on Linux, Termux, or Linux CI.
-
-Build output (name derives from `VERSION`, currently `3.1.1`):
-
-- `LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip`
-- `LXX521_SmoothROM_v3.1.1_ALL_IN_ONE_KSU.zip.sha256`
-- `SHA256SUMS.txt`
-
-`tools/build_zip.py` writes sorted entries with fixed timestamps, normalized
-modes (`0755` directories/scripts, `0644` other files), and stored compression
-so clean builds are byte-identical. `EXPECTED_SHA256` records the audited
-artifact hash. The release workflow runs the reproducibility check, test suite,
-artifact checks, and `make verify-release` before publishing. Both Linux CI
-workflows also run `make test-adapters`.
-
-## Upgrade, rollback, and recovery
-
-- **Upgrade from v2.4.x through v2.9.x:** install the current release over the
-  old module and reboot. Superseded module IDs are scheduled for removal; their
-  uninstall hooks restore legacy theme and gesture backups before v3 applies its
-  own. Orphaned `srom240_theme.*`, `srom240_gestures.*`, `srom280_gestures.*`,
-  and `srom290_gestures.*` backups are adopted on the next boot only when the
-  live value still matches what the old module applied.
-- **Upgrade from v3.0.x:** reinstall the ZIP and reboot. Overlay application is
-  idempotent.
-- **Rollback:** remove the installed module, reboot, install the previous ZIP,
-  and reboot.
-- **Uninstall:** remove the module in KernelSU Manager and reboot. The uninstall
-  hook disables the module's overlays, restores any settings it changed,
-  re-enables the dynamic-palette overlays it disabled, and keeps your
-  wallpapers and tones in shared storage. State files under
-  `/data/adb/smoothrom` may remain.
-- **No boot:** use the safe-mode or module-disable procedure supported by your
-  KernelSU-Next build, or create
-  `/data/adb/modules/smoothrom300-allinone/disable` from ADB/recovery and
-  reboot. If the SystemUI restart fail-safe already created that file, delete
-  it only after disabling the offending overlay pack or removing the module.
-  Removing the module directory is the fallback. Runtime overlays do not
-  survive a reboot, but Secure Settings changes may need manual restoration
-  from `/data/adb/smoothrom/backup/`. See `docs/BOOTLOOP_RECOVERY.md`.
-
-## Known limitations
-
-- Tints are limited to resources exposed by the installed firmware; missing
-  resources are skipped. On LXX521 SW_V13, 96 of the 103 colour overlay
-  definitions resolve.
-- Dimension overrides are unsupported: the firmware's `cmd overlay fabricate`
-  API rejects `TYPE_DIMENSION` (type IDs must be 16–31).
-- Android 16 is untested and may expose a different resource surface.
-- Fonts and icons are documentation-only slots; no font or icon files are
-  bundled.
-- Uninstall restores the settings values captured before installation. If you
-  change those settings while the module is installed, the backup wins.
-- SystemUI restarts when changes are applied; expect a brief visual reload.
-  After 3 restarts within 10 minutes the fail-safe stops issuing `kill -9`
-  and creates `/data/adb/modules/smoothrom300-allinone/disable`. Remove that
-  file only after fixing the cause (see `docs/BOOTLOOP_RECOVERY.md`).
-- No OTA survival guarantee.
-
-## Safety
-
-- No partition remounts, `setenforce`, `resetprop`, `dd`, or firmware writes.
-- No APK signing keys, keystores, or credentials are stored in the repository.
-- Overlays are runtime RROs; the release ZIP contains no system app/framework
-  payload.
-
-## Repository layout
-
-```text
-lib/srom_lib.sh                 shared runtime library
-modules/all-in-one-v300/        KernelSU module (scripts, assets, media)
-modules/smoothrom240-*          legacy v2.4-v2.9 module trees (not built)
-archive/                        superseded legacy trees, Phase 2 RRO, Termux evidence
-recovery-patches/               FBE decryption / recovery patch helpers
-docs/                           recovery, validation, and analysis docs
-docs/reports/                   historical audit, compatibility, and device-validation reports
-docs/release-notes/             per-version release notes (release_notes_v*.md)
-tools/                          deterministic ZIP builder, asset generators, device helpers
-tests/                          static, simulation, lifecycle, adapter tests
-.github/workflows/lint.yml      lint + reproducible build + test + Linux adapter tests + artifact checks
-.github/workflows/build.yml     tag/manual release build + hash gate
-Makefile                        single source of truth for builds
-EXPECTED_SHA256                 audited release artifact hash
-VERSION                         release version (3.1.1 release candidate)
-CHANGELOG.md                    release history
-CONTRIBUTING.md                 contribution and verification guidance
-```
+`make check` validates the built ZIP layout, metadata, permissions, assets,
+and secrets. `make verify-release` requires the ZIP to match
+`EXPECTED_SHA256`. Full build and test commands, rules, and release steps are
+in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Disclaimer
 
-Unofficial customization for the Lava LXX521. Not affiliated with Lava,
+Unofficial customization for the LAVA LXX521. Not affiliated with Lava,
 MediaTek, or Google. Use at your own risk.
